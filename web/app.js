@@ -119,11 +119,18 @@
       `${sum.ferries_tracked || 0} matkustaja-alusta viime/seuraavan 24 h aikana`;
 
     const compCount = sum.compensation_eligible_today || 0;
+    const flCompCount = sum.flights_eu261 || 0;
+    const totalComp = compCount + flCompCount;
     const compEl = document.getElementById("kpi-comp-val");
-    compEl.textContent = `${compCount} kpl`;
-    compEl.className = `kpi-value ${compCount > 0 ? "status-warn" : "status-ok"}`;
+    compEl.textContent = `${totalComp} kpl`;
+    compEl.className = `kpi-value ${totalComp > 0 ? "status-warn" : "status-ok"}`;
+    const compSub = document.getElementById("kpi-comp-sub");
+    if (compSub) {
+      compSub.textContent = `${compCount} VR-junaa (≥60m) • ${flCompCount} lentoa (EU261)`;
+    }
 
     renderCompensation(d);
+    renderFlightCompensation(d);
     renderTrainsTable(d);
     renderAirportsStrip(d.flights || {});
     renderFlightsTable(d);
@@ -159,6 +166,39 @@
           `+${item.max_delay_min} min → ${item.refund_pct} % hyvitys`
         )
       );
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+  }
+
+  function renderFlightCompensation(d) {
+    const box = document.getElementById("flight-comp-list");
+    if (!box) return;
+    box.textContent = "";
+    const list = (d.history && d.history.flight_eu261_today) || [];
+    if (list.length === 0) {
+      const empty = el("div", "comp-item");
+      empty.appendChild(el("span", "", "Tänään ei vielä yhtään ≥ 3 h myöhästynyttä tai peruttua lentoa."));
+      empty.appendChild(el("span", "pill-badge pill-ok", "Hyvä täsmällisyys"));
+      box.appendChild(empty);
+      return;
+    }
+
+    list.forEach((item) => {
+      const row = el("div", "comp-item");
+      const left = el("div");
+      const strong = el("strong", "", `${item.flight}`);
+      left.appendChild(strong);
+      left.appendChild(
+        document.createTextNode(` • ${item.route}${item.scheduled ? ` (klo ${item.scheduled})` : ""}`)
+      );
+      row.appendChild(left);
+
+      const right = el("div");
+      const statusText = item.cancelled ? "Peruttu" : `+${item.max_delay_min} min`;
+      right.appendChild(el("span", "pill-badge pill-bad", statusText));
+      right.appendChild(document.createTextNode(" "));
+      right.appendChild(el("span", "pill-badge pill-warn", `Mahd. ${item.eu261_eur || 250} €`));
       row.appendChild(right);
       box.appendChild(row);
     });

@@ -20,7 +20,7 @@
         <span>Kulkeeko Suomi</span>
       </a>
       <nav class="nav-links" aria-label="Päävalikko">
-        <a href="#korvaus">VR-korvausvahti</a>
+        <a href="#korvaus">Korvausvahdit</a>
         <a href="#junat">Junat</a>
         <a href="#lennot">Lennot</a>
         <a href="#kaupungit">Bussit (19)</a>
@@ -72,22 +72,33 @@
           <div id="kpi-ships-sub" class="kpi-sub">Helsinki, Turku, Naantali, Ahvenanmaa, Vaasa</div>
         </article>
         <article class="kpi-card">
-          <div class="kpi-kicker">VR Viivästyskorvaus (≥60 min)</div>
+          <div class="kpi-kicker">Korvausvahti (VR &amp; EU261)</div>
           <div id="kpi-comp-val" class="kpi-value">0</div>
-          <div id="kpi-comp-sub" class="kpi-sub">Korvaukseen oikeuttavaa junaa tänään</div>
+          <div id="kpi-comp-sub" class="kpi-sub">Junaa (≥60m) &amp; lentoa (≥3h/peruttu) tänään</div>
         </article>
       </div>
     </section>
 
-    <!-- VR Delay Compensation Tracker -->
+    <!-- VR & EU261 Delay Compensation Trackers -->
     <section id="korvaus" class="section">
-      <div class="comp-box">
-        <div class="section-head" style="margin-block-end: 0.45rem;">
-          <h2 class="section-title">VR Viivästyskorvausvahti tänään</h2>
-          <a href="https://www.vr.fi/asiakaspalvelu/korvaukset-ja-hyvitykset" target="_blank" rel="noopener">Hae korvausta VR:ltä →</a>
+      <div class="comp-grid">
+        <div class="comp-box">
+          <div class="section-head" style="margin-block-end: 0.45rem;">
+            <h2 class="section-title">VR Viivästyskorvausvahti tänään</h2>
+            <a href="https://www.vr.fi/asiakaspalvelu/korvaukset-ja-hyvitykset" target="_blank" rel="noopener">Hae VR:ltä →</a>
+          </div>
+          <p class="section-note">Kaukoliikenteen junasta maksetaan <strong>25 % korvaus</strong> (≥ 60 min) ja <strong>50 % korvaus</strong> (≥ 120 min).</p>
+          <div id="comp-list" class="comp-list"></div>
         </div>
-        <p class="section-note">Kaukoliikenteen junasta maksetaan <strong>25 % korvaus</strong> kun saapuminen myöhästyy ≥ 60 min, ja <strong>50 % korvaus</strong> kun myöhästyminen on ≥ 120 min.</p>
-        <div id="comp-list" class="comp-list"></div>
+
+        <div class="comp-box comp-box-flight">
+          <div class="section-head" style="margin-block-end: 0.45rem;">
+            <h2 class="section-title">Lentojen EU261-korvausvahti tänään</h2>
+            <a href="#eu261">Hakuohje (250–600 €) →</a>
+          </div>
+          <p class="section-note">Lennoista, jotka myöhästyvät <strong>≥ 3 h</strong> tai <strong>perutaan</strong> (lentoyhtiön syy), maksetaan <strong>250–600 €</strong> EU261-vakiokorvaus.</p>
+          <div id="flight-comp-list" class="comp-list"></div>
+        </div>
       </div>
     </section>
 

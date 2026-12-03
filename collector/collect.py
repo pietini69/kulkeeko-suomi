@@ -812,6 +812,30 @@ def collect_waltti_cities() -> List[Dict[str, Any]]:
     return out
 
 
+SHORT_HAUL_EU261_250 = set(FINAVIA_AIRPORTS.keys()) | {
+    "ARN", "BMA", "GOT", "MMX", "LLA", "UME", "OSL", "BGO", "TRD", "TOS", "SVG",
+    "CPH", "AAL", "BLL", "TLL", "TAY", "RIX", "VNO", "KUN", "PLQ", "GDN", "WAW",
+    "WRO", "POZ", "BER", "HAM", "BRE", "HAJ", "PRG",
+}
+
+LONG_HAUL_EU261_600 = {
+    "HND", "NRT", "KIX", "NGO", "ICN", "PVG", "PEK", "HKG", "SIN", "BKK", "HKT",
+    "KBV", "DEL", "BOM", "DOH", "DXB", "AUH", "JFK", "EWR", "ORD", "DFW", "LAX",
+    "SEA", "MIA", "BOS", "IAD", "SFO", "YYZ", "YVR", "CUN", "PUJ", "MEL", "SYD",
+}
+
+
+def _estimate_eu261_eur(dest_code: str, delay_min: int, cancelled: bool) -> int:
+    code = (dest_code or "").upper().strip()
+    if code in SHORT_HAUL_EU261_250:
+        return 250
+    if code in LONG_HAUL_EU261_600:
+        if not cancelled and 180 <= delay_min < 240:
+            return 300
+        return 600
+    return 400
+
+
 # ---------------------------------------------------------------------------
 # 4. Finavia Public Flights API (All Finnish Airports)
 # ---------------------------------------------------------------------------
@@ -944,6 +968,7 @@ def collect_flights() -> Dict[str, Any]:
                 "cancelled": cancelled,
                 "status": status_text,
                 "eu261": cancelled or delay_min >= 180,
+                "eu261_eur": _estimate_eu261_eur(dest_code, delay_min, cancelled) if (cancelled or delay_min >= 180) else 0,
             }
 
             if cancelled:
@@ -1040,6 +1065,20 @@ def init_db(db_path: Path) -> sqlite3.Connection:
             PRIMARY KEY (date_fi, train_id)
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS flight_daily_eu261 (
+            date_fi TEXT NOT NULL,
+            flight_key TEXT NOT NULL,
+            flight TEXT NOT NULL,
+            route TEXT NOT NULL,
+            airport TEXT NOT NULL,
+            scheduled TEXT NOT NULL,
+            max_delay_min INTEGER NOT NULL,
+            cancelled INTEGER NOT NULL,
+            eu261_eur INTEGER NOT NULL,
+            PRIMARY KEY (date_fi, flight_key)
+        )
+    """)
     conn.commit()
     return conn
 
@@ -1050,6 +1089,7 @@ def save_snapshot_and_build_history(
     trains: Dict[str, Any],
     cities: List[Dict[str, Any]],
     ships: Dict[str, Any],
+    flights: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     now_ts = int(time.time())
     fi_now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
@@ -1089,9 +1129,40 @@ def save_snapshot_and_build_history(
             (today_fi, tr["train_id"], tr["train"], tr["category"], tr["route"], tr["max_delay_min"]),
         )
 
+    for fl in (flights or {}).get("eu261", []):
+        # Deduplicate domestic flights appearing at both departure and arrival Finavia airports
+        pair = sorted([fl.get("airport", ""), fl.get("dest_code", "")])
+        fkey = f"{fl['flight']}_{pair[0]}_{pair[1]}"
+        if fl.get("direction") == "dep":
+            route_str = f"{fl.get('airport_name', fl.get('airport', ''))} → {fl.get('dest', '')}"
+        else:
+            route_str = f"{fl.get('dest', '')} → {fl.get('airport_name', fl.get('airport', ''))}"
+        conn.execute(
+            """INSERT INTO flight_daily_eu261 (date_fi, flight_key, flight, route, airport, scheduled, max_delay_min, cancelled, eu261_eur)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(date_fi, flight_key) DO UPDATE SET
+                 max_delay_min = MAX(flight_daily_eu261.max_delay_min, excluded.max_delay_min),
+                 cancelled = MAX(flight_daily_eu261.cancelled, excluded.cancelled),
+                 eu261_eur = MAX(flight_daily_eu261.eu261_eur, excluded.eu261_eur)""",
+            (
+                today_fi,
+                fkey,
+                fl["flight"],
+                route_str,
+                fl.get("airport", ""),
+                fl.get("scheduled", ""),
+                int(fl.get("delay_min") or 0),
+                1 if fl.get("cancelled") else 0,
+                int(fl.get("eu261_eur") or 250),
+            ),
+        )
+
     # Prune >35 days old
     cutoff = now_ts - 35 * 86400
+    cutoff_date = (fi_now - datetime.timedelta(days=35)).strftime("%Y-%m-%d")
     conn.execute("DELETE FROM snapshots WHERE ts < ?", (cutoff,))
+    conn.execute("DELETE FROM train_daily_worst WHERE date_fi < ?", (cutoff_date,))
+    conn.execute("DELETE FROM flight_daily_eu261 WHERE date_fi < ?", (cutoff_date,))
     conn.commit()
 
     # Build 24h series (sampled cleanly)
@@ -1152,11 +1223,31 @@ def save_snapshot_and_build_history(
         for r in cur_rep.fetchall()
     ]
 
+    # Today's EU261 flight compensation candidates from DB (survives even after flight completes!)
+    cur_fl = conn.execute(
+        """SELECT flight, route, scheduled, max_delay_min, cancelled, eu261_eur FROM flight_daily_eu261
+           WHERE date_fi = ?
+           ORDER BY cancelled DESC, max_delay_min DESC, scheduled ASC LIMIT 20""",
+        (today_fi,),
+    )
+    flight_eu261_today = [
+        {
+            "flight": r[0],
+            "route": r[1],
+            "scheduled": r[2],
+            "max_delay_min": r[3],
+            "cancelled": bool(r[4]),
+            "eu261_eur": r[5],
+        }
+        for r in cur_fl.fetchall()
+    ]
+
     return {
         "updated_fi": fi_now.strftime("%d.%m.%Y klo %H:%M"),
         "series_24h": series_24h,
         "daily_30d": daily_30d,
         "compensation_today": comp_today,
+        "flight_eu261_today": flight_eu261_today,
         "repeat_offenders_30d": repeat_offenders,
     }
 
@@ -1221,7 +1312,7 @@ def main() -> None:
     )
 
     conn = init_db(db_path)
-    history = save_snapshot_and_build_history(conn, overall_index, trains, cities, ships)
+    history = save_snapshot_and_build_history(conn, overall_index, trains, cities, ships, flights)
     conn.close()
 
     fi_now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
@@ -1250,7 +1341,7 @@ def main() -> None:
             "flights_on_time_pct": flights.get("on_time_pct", 100.0),
             "flights_delayed_15m": flights.get("delayed_15m_count", 0),
             "flights_cancelled": flights.get("cancelled_count", 0),
-            "flights_eu261": flights.get("eu261_count", 0),
+            "flights_eu261": len(history["flight_eu261_today"]),
             "ferries_tracked": ships.get("total_ferries", 0),
             "ferries_on_time_pct": ships.get("on_time_pct", 100.0),
         },
