@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kulkeeko.pietiniart.com/sitemap.xml
+Sitemap: https://kulkeekosuomi.fi/sitemap.xml
