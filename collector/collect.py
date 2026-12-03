@@ -69,6 +69,27 @@ PASSENGER_PORTS = {
     "FILAN": "Långnäs",
 }
 
+FINAVIA_AIRPORTS = {
+    "HEL": "Helsinki-Vantaa",
+    "RVN": "Rovaniemi",
+    "KTT": "Kittilä",
+    "OUL": "Oulu",
+    "TKU": "Turku",
+    "TMP": "Tampere-Pirkkala",
+    "VAA": "Vaasa",
+    "IVL": "Ivalo",
+    "KAO": "Kuusamo",
+    "KUO": "Kuopio",
+    "MHQ": "Maarianhamina",
+    "KOK": "Kokkola-Pietarsaari",
+    "JOE": "Joensuu",
+    "JYV": "Jyväskylä",
+    "KAJ": "Kajaani",
+    "KEM": "Kemi-Tornio",
+    "POR": "Pori",
+    "SVL": "Savonlinna",
+}
+
 FERRY_KEYWORDS = (
     "VIKING", "SILJA", "BALTIC PRINCESS", "MEGASTAR", "MYSTAR", "VICTORIA",
     "FINLANDIA", "AURORA BOTNIA", "FINNSIRIUS", "FINNCANOPUS", "FINNSTAR",
@@ -792,7 +813,184 @@ def collect_waltti_cities() -> List[Dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# 4. FMI Weather & Road Alerts RSS
+# 4. Finavia Public Flights API (All Finnish Airports)
+# ---------------------------------------------------------------------------
+
+def collect_flights() -> Dict[str, Any]:
+    keys = [
+        os.environ.get("FINAVIA_API_KEY", "").strip(),
+        os.environ.get("FINAVIA_API_KEY_SECONDARY", "").strip(),
+    ]
+    keys = [k for k in keys if k]
+    if not keys:
+        return {
+            "ok": False,
+            "total_flights": 0,
+            "on_time_pct": 100.0,
+            "delayed_15m_count": 0,
+            "cancelled_count": 0,
+            "eu261_count": 0,
+            "avg_delay_min": 0.0,
+            "airports": [],
+            "delayed": [],
+            "cancelled": [],
+            "eu261": [],
+        }
+
+    raw = None
+    last_err = None
+    for k in keys:
+        try:
+            raw = http_get(
+                "https://apigw.finavia.fi/flights/public/v0/flights/all/all",
+                headers={"app_key": k},
+                timeout=15,
+            )
+            break
+        except Exception as e:
+            last_err = e
+    if raw is None:
+        raise RuntimeError(f"Finavia API failed: {last_err}")
+
+    root = ET.fromstring(raw)
+    ns = {"f": "http://www.finavia.fi/FlightsService.xsd"}
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    fi_tz = datetime.timezone(datetime.timedelta(hours=2))
+
+    total = 0
+    on_time = 0
+    delays_all: List[int] = []
+    delayed_list: List[Dict[str, Any]] = []
+    cancelled_list: List[Dict[str, Any]] = []
+    eu261_list: List[Dict[str, Any]] = []
+    apt_stats: Dict[str, Dict[str, int]] = defaultdict(lambda: {"total": 0, "delayed": 0, "cancelled": 0})
+    seen = set()
+
+    for kind in ("dep", "arr"):
+        dir_fi = "Lähtevä" if kind == "dep" else "Saapuva"
+        for fl in root.findall(f".//f:{kind}/f:body/f:flight", ns):
+            if (fl.findtext("f:mfltnr", "", ns) or "").strip():
+                continue  # skip codeshare duplicates
+            apt = (fl.findtext("f:h_apt", "", ns) or "").strip()
+            fltnr = (fl.findtext("f:fltnr", "", ns) or "").strip()
+            sdt_s = (fl.findtext("f:sdt", "", ns) or "").strip()
+            sdt = _parse_iso_dt(sdt_s)
+            if not apt or not fltnr or not sdt:
+                continue
+
+            delta_h = (sdt - now_utc).total_seconds() / 3600.0
+            if delta_h < -12.0 or delta_h > 16.0:
+                continue
+
+            dedup = (kind, apt, fltnr, sdt_s)
+            if dedup in seen:
+                continue
+            seen.add(dedup)
+
+            est_d = _parse_iso_dt((fl.findtext("f:est_d", "", ns) or "").strip())
+            pest_d = _parse_iso_dt((fl.findtext("f:pest_d", "", ns) or "").strip())
+            act_d = _parse_iso_dt((fl.findtext("f:act_d", "", ns) or "").strip())
+            prm = (fl.findtext("f:prm", "", ns) or "").strip().upper()
+            prt_f = (fl.findtext("f:prt_f", "", ns) or "").strip()
+            prt = (fl.findtext("f:prt", "", ns) or "").strip()
+            gate = (fl.findtext("f:gate", "", ns) or "").strip()
+            dest = (
+                (fl.findtext("f:route_n_fi_1", "", ns) or "").strip()
+                or (fl.findtext("f:route_n_1", "", ns) or "").strip()
+                or (fl.findtext("f:route_1", "", ns) or "").strip()
+            )
+            dest_code = (fl.findtext("f:route_1", "", ns) or "").strip()
+
+            cancelled = (
+                "peruttu" in prt_f.lower()
+                or "cancel" in prt.lower()
+                or prm in ("CAN", "C")
+            )
+
+            ref_dt = act_d or est_d or pest_d
+            delay_min = 0
+            if ref_dt:
+                diff_m = int(round((ref_dt - sdt).total_seconds() / 60.0))
+                if -120 <= diff_m <= 1440:
+                    delay_min = max(0, diff_m)
+
+            total += 1
+            apt_stats[apt]["total"] += 1
+            if cancelled:
+                apt_stats[apt]["cancelled"] += 1
+            elif delay_min >= 15:
+                apt_stats[apt]["delayed"] += 1
+                delays_all.append(delay_min)
+            else:
+                on_time += 1
+                delays_all.append(delay_min)
+
+            sdt_fi = sdt.astimezone(fi_tz).strftime("%H:%M")
+            est_fi = ref_dt.astimezone(fi_tz).strftime("%H:%M") if ref_dt else ""
+            status_text = prt_f or prt or ("Aikataulussa" if delay_min < 15 else f"Myöhässä +{delay_min} min")
+
+            item = {
+                "flight": fltnr,
+                "airport": apt,
+                "airport_name": FINAVIA_AIRPORTS.get(apt, apt),
+                "direction": kind,
+                "direction_fi": dir_fi,
+                "dest": dest,
+                "dest_code": dest_code,
+                "scheduled": sdt_fi,
+                "estimated": est_fi,
+                "gate": gate,
+                "delay_min": delay_min,
+                "cancelled": cancelled,
+                "status": status_text,
+                "eu261": cancelled or delay_min >= 180,
+            }
+
+            if cancelled:
+                cancelled_list.append(item)
+                eu261_list.append(item)
+            elif delay_min >= 15:
+                delayed_list.append(item)
+                if delay_min >= 180:
+                    eu261_list.append(item)
+
+    delayed_list.sort(key=lambda x: (-x["delay_min"], x["scheduled"]))
+    cancelled_list.sort(key=lambda x: x["scheduled"])
+    eu261_list.sort(key=lambda x: (-int(x["cancelled"]), -x["delay_min"]))
+
+    airports_summary = []
+    for code, st in sorted(apt_stats.items(), key=lambda kv: -kv[1]["total"]):
+        t = st["total"]
+        ok_cnt = max(0, t - st["delayed"] - st["cancelled"])
+        airports_summary.append({
+            "code": code,
+            "name": FINAVIA_AIRPORTS.get(code, code),
+            "total": t,
+            "delayed": st["delayed"],
+            "cancelled": st["cancelled"],
+            "on_time_pct": round(100.0 * ok_cnt / t, 1) if t else 100.0,
+        })
+
+    on_time_pct = round(100.0 * on_time / total, 1) if total else 100.0
+    avg_delay = round(sum(delays_all) / len(delays_all), 1) if delays_all else 0.0
+
+    return {
+        "ok": True,
+        "total_flights": total,
+        "on_time_pct": on_time_pct,
+        "delayed_15m_count": len(delayed_list),
+        "cancelled_count": len(cancelled_list),
+        "eu261_count": len(eu261_list),
+        "avg_delay_min": avg_delay,
+        "airports": airports_summary[:12],
+        "delayed": delayed_list[:35],
+        "cancelled": cancelled_list[:20],
+        "eu261": eu261_list[:15],
+    }
+
+
+# ---------------------------------------------------------------------------
+# 5. FMI Weather & Road Alerts RSS
 # ---------------------------------------------------------------------------
 
 def collect_fmi_alerts() -> List[Dict[str, str]]:
@@ -993,19 +1191,29 @@ def main() -> None:
     print("[4/5] Collecting 15 Waltti cities (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, ...)...", flush=True)
     cities.extend(collect_waltti_cities())
 
-    print("[5/5] Collecting FMI official weather alerts...", flush=True)
+    print("[5/6] Collecting Finavia Public Flights (all Finnish airports)...", flush=True)
+    try:
+        flights = collect_flights()
+    except Exception as e:
+        print(f"  [WARN] Finavia flights failed: {e}", flush=True)
+        flights = {"ok": False, "error": str(e), "total_flights": 0, "on_time_pct": 100.0, "delayed_15m_count": 0, "cancelled_count": 0, "eu261_count": 0, "avg_delay_min": 0.0, "airports": [], "delayed": [], "cancelled": [], "eu261": []}
+
+    print("[6/6] Collecting FMI official weather alerts...", flush=True)
     alerts = collect_fmi_alerts()
 
     # Compute combined Finland Punctuality Index ("Suomen täsmällisyysindeksi")
+    has_flights = bool(flights.get("ok") and flights.get("total_flights", 0) > 0)
     components = []
     if trains.get("ok") and trains.get("total_active", 0) > 0:
-        components.append((trains["overall_on_time_pct"], 0.45))
+        components.append((trains["overall_on_time_pct"], 0.40 if has_flights else 0.45))
     bus_with_pct = [c for c in cities if c.get("on_time_pct") is not None and c.get("active_vehicles", 0) > 0]
     if bus_with_pct:
         bus_w_pct = sum(c["on_time_pct"] * c["active_vehicles"] for c in bus_with_pct) / sum(c["active_vehicles"] for c in bus_with_pct)
-        components.append((bus_w_pct, 0.40))
+        components.append((bus_w_pct, 0.35 if has_flights else 0.40))
+    if has_flights:
+        components.append((flights["on_time_pct"], 0.15))
     if ships.get("ok") and ships.get("total_ferries", 0) > 0:
-        components.append((ships["on_time_pct"], 0.15))
+        components.append((ships["on_time_pct"], 0.10 if has_flights else 0.15))
 
     overall_index = (
         round(sum(v * w for v, w in components) / sum(w for _, w in components), 1)
@@ -1038,12 +1246,18 @@ def main() -> None:
             "buses_active": total_bus_vehicles,
             "cities_monitored": len(cities),
             "cities_live": active_cities_count,
+            "flights_tracked": flights.get("total_flights", 0),
+            "flights_on_time_pct": flights.get("on_time_pct", 100.0),
+            "flights_delayed_15m": flights.get("delayed_15m_count", 0),
+            "flights_cancelled": flights.get("cancelled_count", 0),
+            "flights_eu261": flights.get("eu261_count", 0),
             "ferries_tracked": ships.get("total_ferries", 0),
             "ferries_on_time_pct": ships.get("on_time_pct", 100.0),
         },
         "alerts": alerts,
         "trains": trains,
         "cities": cities,
+        "flights": flights,
         "ships": ships,
         "history": history,
     }
@@ -1054,6 +1268,7 @@ def main() -> None:
     print(
         f"✅ Done! Index={overall_index}% | Trains={trains.get('total_active')} ({trains.get('overall_on_time_pct')}%) "
         f"| Buses={total_bus_vehicles} across {active_cities_count}/{len(cities)} cities "
+        f"| Flights={flights.get('total_flights')} ({flights.get('on_time_pct')}%, delayed={flights.get('delayed_15m_count')}, canc={flights.get('cancelled_count')}) "
         f"| Ferries={ships.get('total_ferries')} | JSON={out_file.stat().st_size:,} B",
         flush=True,
     )

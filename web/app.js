@@ -5,6 +5,9 @@
   let latestData = null;
   let currentTrainFilter = "all";
   let currentTrainQuery = "";
+  let currentFlightFilter = "all";
+  let currentFlightAirport = "ALL";
+  let currentFlightQuery = "";
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -96,6 +99,19 @@
     document.getElementById("kpi-buses-sub").textContent =
       `${sum.cities_live || 0} / ${sum.cities_monitored || 19} kaupunkia livenä nyt`;
 
+    const flPctEl = document.getElementById("kpi-flights-pct");
+    if (flPctEl) {
+      const hasFlights = (sum.flights_tracked || 0) > 0;
+      flPctEl.textContent = hasFlights ? `${Number(sum.flights_on_time_pct ?? 100).toFixed(1)} %` : "--";
+      flPctEl.className = `kpi-value ${hasFlights ? statusColorClass(sum.flights_on_time_pct) : ""}`;
+      const flSub = document.getElementById("kpi-flights-sub");
+      if (flSub) {
+        flSub.textContent = hasFlights
+          ? `${sum.flights_tracked} lentoa • ${sum.flights_delayed_15m || 0} myöhässä (≥15m) • ${sum.flights_cancelled || 0} peruttu`
+          : "Odotetaan Finavia-lentotietoja...";
+      }
+    }
+
     const shPctEl = document.getElementById("kpi-ships-pct");
     shPctEl.textContent = `${Number(sum.ferries_on_time_pct ?? 100).toFixed(1)} %`;
     shPctEl.className = `kpi-value ${statusColorClass(sum.ferries_on_time_pct)}`;
@@ -109,6 +125,8 @@
 
     renderCompensation(d);
     renderTrainsTable(d);
+    renderAirportsStrip(d.flights || {});
+    renderFlightsTable(d);
     renderCities(d.cities || []);
     renderShips(d.ships || {});
     renderHistory(d.history || {});
@@ -213,6 +231,137 @@
         tdDelay.appendChild(el("span", delayPillClass(r.delay_min), `+${r.delay_min} min`));
       }
       tr.appendChild(tdDelay);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderAirportsStrip(flights) {
+    const strip = document.getElementById("airports-strip");
+    if (!strip) return;
+    strip.textContent = "";
+    const airports = flights.airports || [];
+    if (airports.length === 0) return;
+
+    const allBtn = el("button", `airport-chip${currentFlightAirport === "ALL" ? " active" : ""}`);
+    allBtn.type = "button";
+    allBtn.appendChild(el("span", "", `Kaikki (${flights.total_flights || 0})`));
+    allBtn.addEventListener("click", () => {
+      currentFlightAirport = "ALL";
+      if (latestData) {
+        renderAirportsStrip(latestData.flights || {});
+        renderFlightsTable(latestData);
+      }
+    });
+    strip.appendChild(allBtn);
+
+    airports.forEach((a) => {
+      const btn = el("button", `airport-chip${currentFlightAirport === a.code ? " active" : ""}`);
+      btn.type = "button";
+      btn.appendChild(el("span", "", `${a.name} (${a.code})`));
+      const pctCls = currentFlightAirport === a.code ? "chip-pct" : `chip-pct ${statusColorClass(a.on_time_pct)}`;
+      btn.appendChild(el("span", pctCls, `${Number(a.on_time_pct).toFixed(0)} %`));
+      btn.addEventListener("click", () => {
+        currentFlightAirport = a.code;
+        if (latestData) {
+          renderAirportsStrip(latestData.flights || {});
+          renderFlightsTable(latestData);
+        }
+      });
+      strip.appendChild(btn);
+    });
+  }
+
+  function renderFlightsTable(d) {
+    const tbody = document.getElementById("flights-tbody");
+    if (!tbody) return;
+    tbody.textContent = "";
+    const fl = d.flights || {};
+
+    if (!fl.ok || (fl.total_flights || 0) === 0) {
+      const tr = el("tr");
+      const td = el("td", "", "Lentotietoja ladataan Finavian rajapinnasta...");
+      td.colSpan = 5;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    const note = document.getElementById("flights-summary-note");
+    if (note) {
+      note.textContent = `${fl.total_flights} lentoa seurannassa (${(fl.airports || []).length} kenttää) • Täsmällisyys ${Number(fl.on_time_pct).toFixed(1)} % (<15 min) • EU261-kynnys ≥ 3 h tai peruttu`;
+    }
+
+    const q = currentFlightQuery.trim().toLowerCase();
+    let rows = [];
+    if (currentFlightFilter === "cancelled") {
+      rows = (fl.cancelled || []).slice();
+    } else {
+      rows = (fl.delayed || []).slice();
+      if (currentFlightFilter === "dep" || currentFlightFilter === "arr") {
+        rows = rows.filter((r) => r.direction === currentFlightFilter);
+      }
+    }
+
+    if (currentFlightAirport !== "ALL") {
+      rows = rows.filter((r) => r.airport === currentFlightAirport);
+    }
+
+    if (q) {
+      rows = rows.filter(
+        (r) =>
+          (r.flight || "").toLowerCase().includes(q) ||
+          (r.airport || "").toLowerCase().includes(q) ||
+          (r.airport_name || "").toLowerCase().includes(q) ||
+          (r.dest || "").toLowerCase().includes(q)
+      );
+    }
+
+    if (rows.length === 0) {
+      const tr = el("tr");
+      const td = el(
+        "td",
+        "",
+        currentFlightFilter === "cancelled"
+          ? "Ei peruttuja lentoja valituilla suodattimilla."
+          : "Ei ≥ 15 min myöhässä olevia lentoja valituilla suodattimilla."
+      );
+      td.colSpan = 5;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    rows.forEach((r) => {
+      const tr = el("tr");
+      const th = el("th", "", r.flight);
+      th.scope = "row";
+      tr.appendChild(th);
+
+      const tdApt = el("td", "", `${r.airport_name} (${r.airport})`);
+      tdApt.setAttribute("data-label", "Kenttä");
+      tr.appendChild(tdApt);
+
+      const arrow = r.direction === "dep" ? "↗" : "↘";
+      const tdDest = el("td", "", `${arrow} ${r.direction_fi}: ${r.dest}${r.dest_code ? ` (${r.dest_code})` : ""}`);
+      tdDest.setAttribute("data-label", "Suunta & Kohde");
+      tr.appendChild(tdDest);
+
+      const timeStr = r.estimated && r.estimated !== r.scheduled ? `${r.scheduled} → ${r.estimated}` : r.scheduled;
+      const tdTime = el("td", "", r.gate ? `${timeStr} • Portti ${r.gate}` : timeStr);
+      tdTime.setAttribute("data-label", "Aikataulu");
+      tr.appendChild(tdTime);
+
+      const tdSt = el("td");
+      tdSt.setAttribute("data-label", "Tila / Viive");
+      if (r.cancelled) {
+        tdSt.appendChild(el("span", "pill-badge pill-bad", "Peruttu (EU261)"));
+      } else {
+        const cls = r.delay_min >= 180 ? "pill-badge pill-bad" : r.delay_min >= 45 ? "pill-badge pill-warn" : "pill-badge pill-info";
+        const lbl = r.delay_min >= 180 ? `+${r.delay_min} min (EU261)` : `+${r.delay_min} min • ${r.status}`;
+        tdSt.appendChild(el("span", cls, lbl));
+      }
+      tr.appendChild(tdSt);
+
       tbody.appendChild(tr);
     });
   }
@@ -457,6 +606,20 @@
   document.getElementById("train-search")?.addEventListener("input", (e) => {
     currentTrainQuery = e.target.value || "";
     if (latestData) renderTrainsTable(latestData);
+  });
+
+  document.querySelectorAll("[data-flight-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-flight-filter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentFlightFilter = btn.getAttribute("data-flight-filter") || "all";
+      if (latestData) renderFlightsTable(latestData);
+    });
+  });
+
+  document.getElementById("flight-search")?.addEventListener("input", (e) => {
+    currentFlightQuery = e.target.value || "";
+    if (latestData) renderFlightsTable(latestData);
   });
 
   fetchStatus();

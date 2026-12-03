@@ -27,19 +27,21 @@
     <article class="prose-card">
       <a class="back-link" href="/">← Takaisin reaaliaikaiseen seurantaan</a>
       <h1>Tietoa Kulkeeko Suomi -palvelusta</h1>
-      <p><strong>Kulkeeko Suomi</strong> on riippumaton suomalainen joukkoliikenteen seurantapalvelu, joka kokoaa yhdelle selkeälle sivulle VR:n kauko- ja lähijunien täsmällisyyden, 19 kaupungin bussi- ja raitiovaunuliikenteen, Suomen satamien matkustajalaivat sekä Ilmatieteen laitoksen liikenne- ja säävaroitukset.</p>
+      <p><strong>Kulkeeko Suomi</strong> on riippumaton suomalainen joukkoliikenteen seurantapalvelu, joka kokoaa yhdelle selkeälle sivulle VR:n kauko- ja lähijunien täsmällisyyden, Finavian lentokenttien lentoliikenteen, 19 kaupungin bussi- ja raitiovaunuliikenteen, Suomen satamien matkustajalaivat sekä Ilmatieteen laitoksen liikenne- ja säävaroitukset.</p>
 
       <h2>Miten täsmällisyysindeksi lasketaan?</h2>
       <p>Taustakerääjämme hakee uuden tilannekuvan automaattisesti <strong>3 minuutin välein</strong> ympäri vuorokauden ja tallentaa 30 vuorokauden tilastohistorian. Kokonaisindeksi (0–100 %) lasketaan painotetusti:</p>
       <ul>
-        <li><strong>Junaliikenne (45 %):</strong> Kaukoliikenne katsotaan täsmälliseksi, kun myöhästyminen on enintään 5 minuuttia, ja lähiliikenne kun myöhästyminen on enintään 3 minuuttia (Fintrafficin / VR:n virallinen määritelmä).</li>
-        <li><strong>Kaupunkiliikenne (40 %):</strong> Helsingin (HSL), Turun (Föli) ja Tampereen (Nysse) reaaliaikainen viivedata (täsmällinen ≤ 3 min myöhässä), sekä 16 Waltti-/Digitransit-kaupungin reaaliaikainen GPS-kalustoseuranta.</li>
-        <li><strong>Matkustajalaivat (15 %):</strong> Suomen päämatkustajasatamien (Helsinki, Turku, Naantali, Maarianhamina, Långnäs, Vaasa) matkustaja-alusten saapumis- ja lähtöaikatoteuma.</li>
+        <li><strong>Junaliikenne (40 %):</strong> Kaukoliikenne katsotaan täsmälliseksi, kun myöhästyminen on enintään 5 minuuttia, ja lähiliikenne kun myöhästyminen on enintään 3 minuuttia (Fintrafficin / VR:n virallinen määritelmä).</li>
+        <li><strong>Kaupunkiliikenne (35 %):</strong> Helsingin (HSL), Turun (Föli) ja Tampereen (Nysse) reaaliaikainen viivedata (täsmällinen ≤ 3 min myöhässä), sekä 16 Waltti-/Digitransit-kaupungin reaaliaikainen GPS-kalustoseuranta.</li>
+        <li><strong>Lentoliikenne (15 %):</strong> Finavian kaikkien Suomen lentoasemien lähtevät ja saapuvat lennot (virallinen ilmailun täsmällisyyskynnys &lt; 15 min myöhässä).</li>
+        <li><strong>Matkustajalaivat (10 %):</strong> Suomen päämatkustajasatamien (Helsinki, Turku, Naantali, Maarianhamina, Långnäs, Vaasa) matkustaja-alusten saapumis- ja lähtöaikatoteuma.</li>
       </ul>
 
       <h2>Avoimet datalähteet ja lisenssit</h2>
       <ul>
         <li><strong>Junat &amp; Meriliikenne:</strong> Fintraffic / Digitraffic (lisenssi: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC 4.0 BY</a>).</li>
+        <li><strong>Lentoliikenne:</strong> Finavia Public Flights API (Helsinki-Vantaa ja maakuntakentät).</li>
         <li><strong>Helsinki / PK-seutu:</strong> HSL High-Frequency Positioning (HFP v2).</li>
         <li><strong>Turku:</strong> Föli SIRI avoin data.</li>
         <li><strong>Tampere:</strong> Nysse / ITS Factory Journeys API.</li>

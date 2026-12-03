@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>Kulkeeko Suomi — Junien, bussien ja laivojen myöhästymiset &amp; täsmällisyys nyt</title>
-  <meta name="description" content="Suomen joukkoliikenteen reaaliaikainen tilannekuva: VR-junien myöhästymiset ja viivästyskorvausvahti (≥60 min), 19 kaupungin bussiliikenne sekä matkustajalaivat ja 30 pv historia.">
+  <title>Kulkeeko Suomi — Junien, lentojen, bussien ja laivojen myöhästymiset &amp; täsmällisyys nyt</title>
+  <meta name="description" content="Suomen joukkoliikenteen reaaliaikainen tilannekuva: VR-junien myöhästymiset ja korvausvahti (≥60 min), Finavian lentokenttien lennot, 19 kaupungin bussit sekä matkustajalaivat.">
   <link rel="canonical" href="https://kulkeekosuomi.fi/">
   <link rel="stylesheet" href="styles.css">
   <!-- Google AdSense: poista kommentit ja syötä oma ca-pub-XXXXXXXXXXXXXXXX -tunnus hyväksynnän jälkeen
@@ -22,7 +22,8 @@
       <nav class="nav-links" aria-label="Päävalikko">
         <a href="#korvaus">VR-korvausvahti</a>
         <a href="#junat">Junat</a>
-        <a href="#kaupungit">Bussit (19 kaupunkia)</a>
+        <a href="#lennot">Lennot</a>
+        <a href="#kaupungit">Bussit (19)</a>
         <a href="#laivat">Laivat</a>
         <a href="#historia">Historia</a>
         <button type="button" id="refresh-btn" class="btn-refresh">↻ Päivitä</button>
@@ -36,7 +37,7 @@
       <div class="hero-top">
         <div>
           <h1>Kulkeeko Suomi tänään?</h1>
-          <p class="subtitle">Reaaliaikainen liikenneseuranta: junat, 19 kaupungin bussit, matkustajalaivat ja VR-korvausvahti.</p>
+          <p class="subtitle">Reaaliaikainen liikenneseuranta: junat, lennot (Finavia), 19 kaupungin bussit, matkustajalaivat ja VR-korvausvahti.</p>
         </div>
         <div class="index-badge" aria-live="polite">
           <div id="overall-score" class="index-score status-ok">--%</div>
@@ -59,6 +60,11 @@
           <div class="kpi-kicker">Kaupunkibussit &amp; ratikat</div>
           <div id="kpi-buses-val" class="kpi-value">--</div>
           <div id="kpi-buses-sub" class="kpi-sub">19 suomalaista kaupunkia</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Lentoliikenne (Finavia)</div>
+          <div id="kpi-flights-pct" class="kpi-value">--%</div>
+          <div id="kpi-flights-sub" class="kpi-sub">Helsinki-Vantaa &amp; Suomen lentoasemat</div>
         </article>
         <article class="kpi-card">
           <div class="kpi-kicker">Matkustajalaivat (Satamat)</div>
@@ -124,7 +130,45 @@
       </div>
     </section>
 
-    <!-- All 18 Finnish Cities -->
+    <!-- Live Flights (Finavia All Airports) -->
+    <section id="lennot" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Lentoliikenne — Suomen lentoasemat (Finavia)</h2>
+        <p id="flights-summary-note" class="section-note">Virallinen ilmailukynnys: myöhässä ≥ 15 min • EU261-korvausraja ≥ 3 h tai peruttu</p>
+      </div>
+
+      <div id="airports-strip" class="airports-strip" role="group" aria-label="Suodata lentoasemittain"></div>
+
+      <div class="controls-row">
+        <div class="filter-group" role="group" aria-label="Suodata lentoja">
+          <button type="button" class="filter-btn active" data-flight-filter="all">Kaikki myöhässä</button>
+          <button type="button" class="filter-btn" data-flight-filter="dep">Lähtevät</button>
+          <button type="button" class="filter-btn" data-flight-filter="arr">Saapuvat</button>
+          <button type="button" class="filter-btn" data-flight-filter="cancelled">Perutut</button>
+        </div>
+        <input type="search" id="flight-search" class="search-input" placeholder="Hae lentoa tai kohdetta (esim. AY, Rovaniemi)..." aria-label="Hae lentoa tai kohdetta">
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="flights-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="flights-caption">Reaaliaikaiset myöhässä olevat ja perutut lennot Suomen lentoasemilla (Finavia)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Lento</th>
+              <th scope="col">Kenttä</th>
+              <th scope="col">Suunta &amp; Kohde</th>
+              <th scope="col">Aikataulu</th>
+              <th scope="col">Tila / Viive</th>
+            </tr>
+          </thead>
+          <tbody id="flights-tbody">
+            <tr><td colspan="5">Ladataan lentotietoja...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- All 19 Finnish Cities -->
     <section id="kaupungit" class="section">
       <div class="section-head">
         <h2 class="section-title">Kaupunkibussit &amp; ratikat — 19 kaupunkia</h2>
@@ -284,7 +328,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Toteutus: <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">Niko Pietinen / PietiniArt</a> • Data: Fintraffic Digitraffic (CC 4.0 BY), HSL, Föli, Nysse, Digitransit/Waltti &amp; FMI</p>
+      <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Toteutus: <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">Niko Pietinen / PietiniArt</a> • Data: Fintraffic Digitraffic (CC 4.0 BY), Finavia, HSL, Föli, Nysse, Digitransit/Waltti &amp; FMI</p>
       <div class="footer-links">
         <a href="/tietoa.html">Tietoa palvelusta &amp; datalähteet</a>
         <a href="/tietosuoja.html">Tietosuojaseloste (GDPR)</a>
