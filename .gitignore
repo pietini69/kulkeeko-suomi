@@ -1,0 +1,6 @@
+collector/local_test.db
+collector/stations_cache.json
+__pycache__/
+*.pyc
+.DS_Store
+.env

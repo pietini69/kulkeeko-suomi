@@ -1,0 +1,12 @@
+[Unit]
+Description=Kulkeeko Suomi — Finnish Public Transport Collector & Publisher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pietini
+EnvironmentFile=-/etc/kulkeeko.env
+ExecStart=/usr/bin/python3 /opt/kulkeeko/collect.py
+Nice=10
+TimeoutStartSec=90

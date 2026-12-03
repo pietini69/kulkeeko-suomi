@@ -1,0 +1,1084 @@
+#!/usr/bin/env python3
+"""
+Kulkeeko Suomi — Live Finnish Public Transport Delay & Punctuality Collector
+Collects real-time data from:
+  1. Fintraffic Digitraffic Rail (all Finnish trains + VR 60/120 min compensation tracker)
+  2. Fintraffic Digitraffic Marine (passenger ferries across Helsinki, Turku, Naantali, Mariehamn, Vaasa)
+  3. Open City Bus & Tram Feeds:
+     - Helsinki (HSL) GTFS-RT TripUpdates (no key)
+     - Turku (Föli) SIRI JSON (no key)
+     - Tampere (Nysse) Journeys JSON (no key)
+     - 15 Waltti Cities (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Hämeenlinna, Kotka, Kouvola,
+       Lappeenranta, Mikkeli, Pori, Rovaniemi, Salo, Vaasa, Kajaani):
+       * Exact TripUpdate delays when WALTTI_CLIENT_ID & WALTTI_CLIENT_SECRET are set
+       * Live active vehicle counts via open Digitransit MQTT fallback when no Waltti key is set!
+  4. FMI (Ilmatieteen laitos) official weather & traffic warnings RSS
+
+Stores snapshots in SQLite for 24h / 7d / 30d punctuality history and outputs
+compact static JSON files (`status.json`, `history.json`) for Cloudflare Pages!
+"""
+
+import base64
+import datetime
+import gzip
+import json
+import os
+import re
+import socket
+import sqlite3
+import ssl
+import struct
+import sys
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+USER_AGENT = "KulkeekoSuomi/1.0 (+https://kulkeeko.pietiniart.com)"
+DEFAULT_DB = os.environ.get("KULKEEKO_DB", "/var/lib/kulkeeko/kulkeeko.db")
+DEFAULT_OUT = os.environ.get("KULKEEKO_OUT", "/var/lib/kulkeeko/public")
+
+WALTTI_CITIES = [
+    ("oulu", "OULU", "Oulu", "OSL"),
+    ("jyvaskyla", "LINKKI", "Jyväskylä", "Linkki"),
+    ("kuopio", "Kuopio", "Kuopio", "Vilkku"),
+    ("lahti", "Lahti", "Lahti", "LSL"),
+    ("joensuu", "Joensuu", "Joensuu", "JOJO"),
+    ("hameenlinna", "Hameenlinna", "Hämeenlinna", "Waltti"),
+    ("kotka", "Kotka", "Kotka", "Jonnet"),
+    ("kouvola", "Kouvola", "Kouvola", "Koutsi"),
+    ("lappeenranta", "Lappeenranta", "Lappeenranta", "Jouko"),
+    ("mikkeli", "Mikkeli", "Mikkeli", "Waltti"),
+    ("pori", "Pori", "Pori", "PJL"),
+    ("rovaniemi", "Rovaniemi", "Rovaniemi", "Linkkari"),
+    ("salo", "Salo", "Salo", "Paikku"),
+    ("vaasa", "Vaasa", "Vaasa", "Lifti"),
+    ("kajaani", "Kajaani", "Kajaani", "Waltti"),
+]
+
+PASSENGER_PORTS = {
+    "FIHEL": "Helsinki",
+    "FITKU": "Turku",
+    "FINLI": "Naantali",
+    "FIMHQ": "Maarianhamina",
+    "FIVAA": "Vaasa",
+    "FILAN": "Långnäs",
+}
+
+FERRY_KEYWORDS = (
+    "VIKING", "SILJA", "BALTIC PRINCESS", "MEGASTAR", "MYSTAR", "VICTORIA",
+    "FINLANDIA", "AURORA BOTNIA", "FINNSIRIUS", "FINNCANOPUS", "FINNSTAR",
+    "FINNLADY", "FINNMAID", "FINNSWAN", "FINNFELLOW", "ECKER", "GABRIELLA",
+    "CINDERELLA", "GRACE", "GLORY", "XPRS", "SERENADE", "SYMPHONY", "WASALINE",
+)
+
+FALLBACK_STATIONS = {
+    "HKI": "Helsinki", "PSL": "Pasila", "TKL": "Tikkurila", "KRS": "Kerava",
+    "RI": "Riihimäki", "HL": "Hämeenlinna", "TL": "Toijala", "TPE": "Tampere",
+    "TKU": "Turku", "TUS": "Turku satama", "SLO": "Salo", "KR": "Karjaa",
+    "LH": "Lahti", "KV": "Kouvola", "LR": "Lappeenranta", "IMR": "Imatra",
+    "JNS": "Joensuu", "MI": "Mikkeli", "PM": "Pieksämäki", "KUO": "Kuopio",
+    "KAJ": "Kajaani", "JY": "Jyväskylä", "SK": "Seinäjoki", "VS": "Vaasa",
+    "KOK": "Kokkola", "YV": "Ylivieska", "OL": "Oulu", "KEM": "Kemi",
+    "ROI": "Rovaniemi", "KLI": "Kolari", "PRI": "Pori", "VNA": "Vainikkala",
+    "LPV": "Leppävaara", "EPO": "Espoo", "KKN": "Kirkkonummi", "LEN": "Lentoasema",
+}
+
+
+# ---------------------------------------------------------------------------
+# HTTP & Lightweight GTFS-RT Protobuf Helpers (Zero external deps!)
+# ---------------------------------------------------------------------------
+
+def http_get(url: str, headers: Optional[Dict[str, str]] = None, timeout: int = 12) -> bytes:
+    hdrs = {
+        "User-Agent": USER_AGENT,
+        "Digitraffic-User": USER_AGENT,
+        "Accept-Encoding": "gzip",
+    }
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read()
+        if resp.headers.get("Content-Encoding", "").lower() == "gzip":
+            raw = gzip.decompress(raw)
+        return raw
+
+
+def _read_varint(buf: bytes, pos: int) -> Tuple[int, int]:
+    val = 0
+    shift = 0
+    n = len(buf)
+    while pos < n:
+        b = buf[pos]
+        pos += 1
+        val |= (b & 0x7F) << shift
+        if not (b & 0x80):
+            return val, pos
+        shift += 7
+    return val, pos
+
+
+def _to_signed_i32(val: int) -> int:
+    val &= 0xFFFFFFFF
+    return val - 0x100000000 if val >= 0x80000000 else val
+
+
+def _iter_pb_fields(buf: bytes):
+    pos = 0
+    n = len(buf)
+    while pos < n:
+        key, pos = _read_varint(buf, pos)
+        field_num = key >> 3
+        wire_type = key & 7
+        if wire_type == 0:
+            v, pos = _read_varint(buf, pos)
+            yield field_num, wire_type, v
+        elif wire_type == 1:
+            yield field_num, wire_type, buf[pos : pos + 8]
+            pos += 8
+        elif wire_type == 2:
+            ln, pos = _read_varint(buf, pos)
+            yield field_num, wire_type, buf[pos : pos + ln]
+            pos += ln
+        elif wire_type == 5:
+            yield field_num, wire_type, buf[pos : pos + 4]
+            pos += 4
+        else:
+            break
+
+
+def parse_gtfs_rt_trip_updates(pb_bytes: bytes) -> List[Dict[str, Any]]:
+    """
+    Pure-Python GTFS-RT FeedMessage -> TripUpdate extractor.
+    Returns list of dicts: {route_id, trip_id, delay_sec, cancelled}.
+    """
+    results: List[Dict[str, Any]] = []
+    for fnum, wt, val in _iter_pb_fields(pb_bytes):
+        if fnum != 2 or wt != 2:  # FeedMessage.entity (field 2)
+            continue
+        for ef, ewt, eval_b in _iter_pb_fields(val):
+            if ef != 3 or ewt != 2:  # FeedEntity.trip_update (field 3)
+                continue
+            route_id = ""
+            trip_id = ""
+            cancelled = False
+            trip_delay: Optional[int] = None
+            stop_delays: List[int] = []
+
+            for tf, twt, tval in _iter_pb_fields(eval_b):
+                if tf == 1 and twt == 2:  # TripDescriptor
+                    for df, dwt, dval in _iter_pb_fields(tval):
+                        if df == 1 and dwt == 2:
+                            trip_id = dval.decode("utf-8", "ignore")
+                        elif df == 5 and dwt == 2:
+                            route_id = dval.decode("utf-8", "ignore")
+                        elif df == 4 and dwt == 0:
+                            if dval == 3:  # CANCELED
+                                cancelled = True
+                elif tf == 5 and twt == 0:  # TripUpdate.delay (int32)
+                    trip_delay = _to_signed_i32(tval)
+                elif tf == 2 and twt == 2:  # StopTimeUpdate
+                    for sf, swt, sval in _iter_pb_fields(tval):
+                        if sf in (2, 3) and swt == 2:  # arrival / departure StopTimeEvent
+                            for af, awt, aval in _iter_pb_fields(sval):
+                                if af == 1 and awt == 0:  # delay (int32)
+                                    stop_delays.append(_to_signed_i32(aval))
+
+            final_delay = trip_delay
+            if final_delay is None and stop_delays:
+                # Take the first upcoming stop delay (or most recent stop update)
+                final_delay = stop_delays[0]
+            if final_delay is not None and abs(final_delay) > 10800:
+                # Ignore bogus >3h GPS glitches
+                continue
+            results.append({
+                "route_id": route_id,
+                "trip_id": trip_id,
+                "delay_sec": final_delay if final_delay is not None else 0,
+                "cancelled": cancelled,
+            })
+    return results
+
+
+def parse_iso_duration_seconds(text: Optional[str]) -> Optional[int]:
+    """Parses SIRI ISO-8601 duration strings like 'PT562S', '-P0Y0M0DT0H0M21.000S', 'PT4M12S'."""
+    if not text or not isinstance(text, str):
+        return None
+    s = text.strip()
+    sign = -1 if s.startswith("-") else 1
+    m = re.search(r"T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?", s)
+    if not m:
+        return None
+    hrs = float(m.group(1) or 0.0)
+    mins = float(m.group(2) or 0.0)
+    secs = float(m.group(3) or 0.0)
+    total = int(round(sign * (hrs * 3600 + mins * 60 + secs)))
+    if abs(total) > 10800:
+        return None
+    return total
+
+
+# ---------------------------------------------------------------------------
+# 1. Digitraffic Rail Collector (All Finnish Trains + VR Compensation)
+# ---------------------------------------------------------------------------
+
+def load_station_names(cache_dir: Path) -> Dict[str, str]:
+    cache_file = cache_dir / "stations_cache.json"
+    if cache_file.exists() and (time.time() - cache_file.stat().st_mtime) < 86400 * 7:
+        try:
+            return json.loads(cache_file.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    stations = dict(FALLBACK_STATIONS)
+    try:
+        raw = http_get("https://rata.digitraffic.fi/api/v1/metadata/stations", timeout=10)
+        for st in json.loads(raw):
+            sc = st.get("stationShortCode")
+            nm = st.get("stationName", "")
+            if sc and nm:
+                nm = re.sub(r"\s+asema$", "", nm)
+                stations[sc] = nm
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps(stations, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    return stations
+
+
+def collect_trains(station_names: Dict[str, str]) -> Dict[str, Any]:
+    raw = http_get("https://rata.digitraffic.fi/api/v1/live-trains", timeout=18)
+    trains = json.loads(raw)
+
+    passenger_cats = {"Long-distance", "Commuter"}
+    total_active = 0
+    long_total = 0
+    long_on_time = 0
+    commuter_total = 0
+    commuter_on_time = 0
+    cancelled_list = []
+    delayed_trains = []
+    compensation_60 = []
+    compensation_120 = []
+    all_delays: List[int] = []
+
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+
+    for tr in trains:
+        cat = tr.get("trainCategory", "")
+        if cat not in passenger_cats:
+            continue
+
+        ttype = tr.get("trainType", "")
+        tnum = tr.get("trainNumber", "")
+        line_id = tr.get("commuterLineID") or ""
+        label = f"{ttype} {tnum}" if not line_id else f"{line_id}-juna ({ttype}{tnum})"
+        rows = tr.get("timeTableRows") or []
+        if not rows:
+            continue
+
+        origin_code = rows[0].get("stationShortCode", "")
+        dest_code = rows[-1].get("stationShortCode", "")
+        origin = station_names.get(origin_code, origin_code)
+        dest = station_names.get(dest_code, dest_code)
+        route_str = f"{origin} – {dest}"
+
+        if tr.get("cancelled"):
+            cancelled_list.append({
+                "train": label,
+                "category": "Kaukoliikenne" if cat == "Long-distance" else "Lähiliikenne",
+                "route": route_str,
+            })
+            continue
+
+        # Find latest passed/estimated stop with actualTime or liveEstimateTime
+        current_delay = 0
+        max_delay = 0
+        current_station = origin
+        has_live_data = False
+        for row in rows:
+            if not row.get("commercialStop", True):
+                continue
+            diff = row.get("differenceInMinutes")
+            if diff is not None:
+                if row.get("actualTime") or row.get("liveEstimateTime"):
+                    has_live_data = True
+                    current_delay = int(diff)
+                    current_station = station_names.get(row.get("stationShortCode", ""), row.get("stationShortCode", ""))
+                    if int(diff) > max_delay:
+                        max_delay = int(diff)
+
+        if not has_live_data and not tr.get("runningCurrently"):
+            continue
+
+        total_active += 1
+        eff_delay = max(0, current_delay)
+        all_delays.append(eff_delay)
+
+        # Official Finnish punctuality definition: Long-distance <= 5 min, Commuter <= 3 min
+        if cat == "Long-distance":
+            long_total += 1
+            if eff_delay <= 5:
+                long_on_time += 1
+        else:
+            commuter_total += 1
+            if eff_delay <= 3:
+                commuter_on_time += 1
+
+        # Final arrival delay check for VR compensation (long-distance >= 60 min / >= 120 min)
+        final_diff = rows[-1].get("differenceInMinutes")
+        comp_delay = max(eff_delay, int(final_diff) if final_diff is not None else 0, max_delay)
+
+        item = {
+            "train": label,
+            "train_id": f"{ttype}{tnum}",
+            "category": "Kaukoliikenne" if cat == "Long-distance" else "Lähiliikenne",
+            "route": route_str,
+            "station": current_station,
+            "delay_min": eff_delay,
+            "max_delay_min": comp_delay,
+            "running": bool(tr.get("runningCurrently")),
+        }
+
+        if eff_delay >= 5:
+            delayed_trains.append(item)
+
+        if cat == "Long-distance" and comp_delay >= 120:
+            compensation_120.append(item)
+        elif cat == "Long-distance" and comp_delay >= 60:
+            compensation_60.append(item)
+
+    delayed_trains.sort(key=lambda x: x["delay_min"], reverse=True)
+    compensation_120.sort(key=lambda x: x["max_delay_min"], reverse=True)
+    compensation_60.sort(key=lambda x: x["max_delay_min"], reverse=True)
+
+    long_pct = round(100.0 * long_on_time / long_total, 1) if long_total else 100.0
+    comm_pct = round(100.0 * commuter_on_time / commuter_total, 1) if commuter_total else 100.0
+    overall_pct = round(100.0 * (long_on_time + commuter_on_time) / total_active, 1) if total_active else 100.0
+    avg_delay = round(sum(all_delays) / len(all_delays), 1) if all_delays else 0.0
+
+    return {
+        "ok": True,
+        "updated_utc": now_utc.isoformat(),
+        "total_active": total_active,
+        "long_distance_total": long_total,
+        "long_distance_on_time_pct": long_pct,
+        "commuter_total": commuter_total,
+        "commuter_on_time_pct": comm_pct,
+        "overall_on_time_pct": overall_pct,
+        "avg_delay_min": avg_delay,
+        "delayed_5m_count": len(delayed_trains),
+        "cancelled_count": len(cancelled_list),
+        "top_delayed": delayed_trains[:25],
+        "cancelled": cancelled_list[:20],
+        "compensation_60_min": compensation_60[:15],
+        "compensation_120_min": compensation_120[:15],
+    }
+
+
+# ---------------------------------------------------------------------------
+# 2. Digitraffic Marine Collector (Finnish Passenger Ferries)
+# ---------------------------------------------------------------------------
+
+def _parse_iso_dt(s: Optional[str]) -> Optional[datetime.datetime]:
+    if not s:
+        return None
+    try:
+        return datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def collect_ships() -> Dict[str, Any]:
+    raw = http_get("https://meri.digitraffic.fi/api/port-call/v1/port-calls", timeout=15)
+    data = json.loads(raw)
+    pcs = data.get("portCalls", [])
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    ships = []
+    seen = set()
+
+    for pc in pcs:
+        port_code = pc.get("portToVisit", "")
+        if port_code not in PASSENGER_PORTS:
+            continue
+        vname = (pc.get("vesselName") or "").strip()
+        vtype = pc.get("vesselTypeCode")
+        is_pax = (vtype is not None and 60 <= int(vtype) <= 69) or any(k in vname.upper() for k in FERRY_KEYWORDS)
+        if not is_pax:
+            continue
+
+        areas = pc.get("portAreaDetails") or []
+        if not areas:
+            continue
+        area = areas[0]
+        eta = _parse_iso_dt(area.get("eta"))
+        ata = _parse_iso_dt(area.get("ata"))
+        etd = _parse_iso_dt(area.get("etd"))
+        atd = _parse_iso_dt(area.get("atd"))
+
+        ref_time = ata or eta or etd
+        if not ref_time:
+            continue
+        # Only recent/upcoming 24h window
+        delta_hours = (ref_time - now).total_seconds() / 3600.0
+        if delta_hours < -14 or delta_hours > 24:
+            continue
+
+        delay_min = 0
+        status = "Aikataulussa"
+        if eta and ata:
+            diff_m = int(round((ata - eta).total_seconds() / 60.0))
+            if abs(diff_m) <= 600:
+                delay_min = max(0, diff_m)
+            status = "Saapunut" if delay_min < 10 else f"Saapui +{delay_min} min"
+        elif etd and atd:
+            diff_m = int(round((atd - etd).total_seconds() / 60.0))
+            if abs(diff_m) <= 600:
+                delay_min = max(0, diff_m)
+            status = "Lähtenyt" if delay_min < 10 else f"Lähti +{delay_min} min"
+        elif eta:
+            status = "Matkalla"
+
+        dedup_key = (vname, port_code, ref_time.strftime("%Y-%m-%d %H"))
+        if dedup_key in seen:
+            continue
+        seen.add(dedup_key)
+
+        local_t = ref_time.astimezone(datetime.timezone(datetime.timedelta(hours=2)))
+        ships.append({
+            "vessel": vname,
+            "port": PASSENGER_PORTS[port_code],
+            "port_code": port_code,
+            "time_local": local_t.strftime("%H:%M"),
+            "delay_min": delay_min,
+            "status": status,
+            "sort_ts": ref_time.timestamp(),
+        })
+
+    ships.sort(key=lambda x: (-x["delay_min"], x["sort_ts"]))
+    delayed_count = sum(1 for s in ships if s["delay_min"] >= 10)
+    on_time_pct = round(100.0 * (len(ships) - delayed_count) / len(ships), 1) if ships else 100.0
+
+    return {
+        "ok": True,
+        "total_ferries": len(ships),
+        "delayed_10m_count": delayed_count,
+        "on_time_pct": on_time_pct,
+        "ferries": ships[:24],
+    }
+
+
+# ---------------------------------------------------------------------------
+# 3. City Bus & Tram Collectors (All Major Finnish Cities!)
+# ---------------------------------------------------------------------------
+
+def _summarize_city_delays(
+    city_id: str,
+    city_name: str,
+    operator: str,
+    samples: List[Tuple[str, int, str]],
+    source_mode: str = "live_delays",
+) -> Dict[str, Any]:
+    """samples: list of (line_name, delay_sec, dest)"""
+    total = len(samples)
+    if total == 0:
+        return {
+            "id": city_id,
+            "city": city_name,
+            "operator": operator,
+            "mode": source_mode,
+            "active_vehicles": 0,
+            "on_time_pct": None,
+            "avg_delay_min": None,
+            "delayed_3m_count": 0,
+            "worst_lines": [],
+        }
+
+    delays_min = [max(0.0, s[1] / 60.0) for s in samples]
+    # On-time for city buses: <= 3 min late
+    on_time = sum(1 for d in delays_min if d <= 3.0)
+    delayed_3m = total - on_time
+    avg_d = round(sum(delays_min) / total, 1)
+    on_time_pct = round(100.0 * on_time / total, 1)
+
+    # Top worst delayed vehicles / lines
+    worst = sorted(samples, key=lambda x: x[1], reverse=True)
+    worst_lines = []
+    seen_lines = set()
+    for ln, dsec, dst in worst:
+        dmin = round(dsec / 60.0, 1)
+        if dmin < 3.0:
+            break
+        key = (ln, dst)
+        if key in seen_lines:
+            continue
+        seen_lines.add(key)
+        worst_lines.append({"line": ln or "?", "delay_min": dmin, "dest": dst})
+        if len(worst_lines) >= 6:
+            break
+
+    return {
+        "id": city_id,
+        "city": city_name,
+        "operator": operator,
+        "mode": source_mode,
+        "active_vehicles": total,
+        "on_time_pct": on_time_pct,
+        "avg_delay_min": avg_d,
+        "delayed_3m_count": delayed_3m,
+        "worst_lines": worst_lines,
+    }
+
+
+def collect_hsl(duration_sec: float = 5.5) -> Dict[str, Any]:
+    """Collects exact live delays (seconds) across Greater Helsinki (buses, trams, metro, trains, ferry)
+    directly from HSL's open HFP v2 MQTT broker (mqtt.hsl.fi:8883, zero API key required!)."""
+    vehs: Dict[str, Tuple[str, int, str]] = {}
+    sock = socket.create_connection(("mqtt.hsl.fi", 8883), timeout=7)
+    ss = ssl.create_default_context().wrap_socket(sock, server_hostname="mqtt.hsl.fi")
+
+    def enc_varint(n: int) -> bytes:
+        out = bytearray()
+        while True:
+            b = n % 128
+            n //= 128
+            if n > 0:
+                b |= 0x80
+            out.append(b)
+            if n == 0:
+                break
+        return bytes(out)
+
+    cid = f"kulkeeko_hsl_{int(time.time()) % 99999}".encode()
+    vh = b"\x00\x04MQTT\x04\x02\x00\x20"
+    pl = struct.pack("!H", len(cid)) + cid
+    ss.sendall(b"\x10" + enc_varint(len(vh) + len(pl)) + vh + pl)
+    ss.settimeout(4.0)
+    ss.recv(4)
+
+    tb = b"/hfp/v2/journey/ongoing/vp/#"
+    sp = struct.pack("!HH", 1, len(tb)) + tb + b"\x00"
+    ss.sendall(b"\x82" + enc_varint(len(sp)) + sp)
+    ss.settimeout(1.2)
+
+    buf = bytearray()
+    t0 = time.time()
+    while time.time() - t0 < duration_sec:
+        try:
+            chunk = ss.recv(65536)
+            if not chunk:
+                break
+            buf.extend(chunk)
+        except socket.timeout:
+            pass
+        while len(buf) >= 2:
+            ptype = buf[0] >> 4
+            mult, rem, idx, ok = 1, 0, 1, False
+            while idx < len(buf) and idx <= 5:
+                b = buf[idx]
+                rem += (b & 0x7F) * mult
+                idx += 1
+                if not (b & 0x80):
+                    ok = True
+                    break
+                mult *= 128
+            if not ok or len(buf) < idx + rem:
+                break
+            pkt = bytes(buf[idx : idx + rem])
+            del buf[: idx + rem]
+            if ptype == 3:
+                tlen = struct.unpack("!H", pkt[:2])[0]
+                topic = pkt[2 : 2 + tlen].decode("utf-8", "ignore")
+                payload = pkt[2 + tlen :]
+                try:
+                    vp = json.loads(payload).get("VP", {})
+                    dl = vp.get("dl")
+                    veh = vp.get("veh")
+                    desi = vp.get("desi")
+                    if dl is not None and veh is not None:
+                        # In HSL HFP v2, negative dl = behind schedule (late)
+                        late_sec = -int(dl)
+                        if abs(late_sec) <= 5400:
+                            # Extract transport mode from topic (/hfp/v2/journey/ongoing/vp/<mode>/...)
+                            tparts = topic.split("/")
+                            tmode = tparts[6] if len(tparts) > 6 else ""
+                            mode_fi = {"bus": "Bussi", "tram": "Ratikka", "train": "Lähijuna", "metro": "Metro", "ferry": "Lautta"}.get(tmode, "")
+                            vehs[f"{vp.get('oper')}_{veh}"] = (str(desi or "?"), late_sec, mode_fi)
+                except Exception:
+                    pass
+    try:
+        ss.sendall(b"\xe0\x00")
+    except Exception:
+        pass
+    ss.close()
+    return _summarize_city_delays("hsl", "Helsinki / PK-seutu", "HSL", list(vehs.values()))
+
+
+def collect_foli() -> Dict[str, Any]:
+    raw = http_get("https://data.foli.fi/siri/vm", timeout=12)
+    data = json.loads(raw)
+    vehs = data.get("result", {}).get("vehicles", {})
+    samples = []
+    for _vid, v in vehs.items():
+        if not v.get("monitored"):
+            continue
+        dsec = parse_iso_duration_seconds(v.get("delay"))
+        if dsec is None:
+            continue
+        line = str(v.get("publishedlinename") or v.get("lineref") or "")
+        dest = str(v.get("destinationname") or "")
+        samples.append((line, dsec, dest))
+    return _summarize_city_delays("foli", "Turku", "Föli", samples)
+
+
+def collect_nysse() -> Dict[str, Any]:
+    raw = http_get("https://data.itsfactory.fi/journeys/api/1/vehicle-activity", timeout=12)
+    data = json.loads(raw)
+    samples = []
+    for item in data.get("body", []):
+        mvj = item.get("monitoredVehicleJourney") or {}
+        dsec = parse_iso_duration_seconds(mvj.get("delay"))
+        if dsec is None:
+            continue
+        line = str(mvj.get("lineRef") or "")
+        samples.append((line, dsec, ""))
+    return _summarize_city_delays("nysse", "Tampere", "Nysse", samples)
+
+
+def collect_waltti_mqtt_counts(duration_sec: float = 7.0) -> Dict[str, Dict[str, Any]]:
+    """
+    Connects briefly to open mqtt.digitransit.fi (no API key required!) to count
+    active live vehicles & routes across ALL 15 Waltti cities in real time.
+    """
+    counts: Dict[str, Dict[str, set]] = defaultdict(lambda: {"vehicles": set(), "routes": set()})
+    try:
+        sock = socket.create_connection(("mqtt.digitransit.fi", 8883), timeout=7)
+        ss = ssl.create_default_context().wrap_socket(sock, server_hostname="mqtt.digitransit.fi")
+
+        def enc_varint(n: int) -> bytes:
+            out = bytearray()
+            while True:
+                b = n % 128
+                n //= 128
+                if n > 0:
+                    b |= 0x80
+                out.append(b)
+                if n == 0:
+                    break
+            return bytes(out)
+
+        cid = f"kulkeeko_{int(time.time()) % 99999}".encode()
+        vh = b"\x00\x04MQTT\x04\x02\x00\x20"
+        pl = struct.pack("!H", len(cid)) + cid
+        ss.sendall(b"\x10" + enc_varint(len(vh) + len(pl)) + vh + pl)
+        ss.settimeout(4.0)
+        ss.recv(4)
+
+        tb = b"/gtfsrt/vp/#"
+        sp = struct.pack("!HH", 1, len(tb)) + tb + b"\x00"
+        ss.sendall(b"\x82" + enc_varint(len(sp)) + sp)
+        ss.settimeout(1.2)
+
+        buf = bytearray()
+        t0 = time.time()
+        while time.time() - t0 < duration_sec:
+            try:
+                chunk = ss.recv(65536)
+                if not chunk:
+                    break
+                buf.extend(chunk)
+            except socket.timeout:
+                pass
+            while len(buf) >= 2:
+                ptype = buf[0] >> 4
+                mult, rem, idx, ok = 1, 0, 1, False
+                while idx < len(buf) and idx <= 5:
+                    b = buf[idx]
+                    rem += (b & 0x7F) * mult
+                    idx += 1
+                    if not (b & 0x80):
+                        ok = True
+                        break
+                    mult *= 128
+                if not ok or len(buf) < idx + rem:
+                    break
+                pkt = bytes(buf[idx : idx + rem])
+                del buf[: idx + rem]
+                if ptype == 3:
+                    tlen = struct.unpack("!H", pkt[:2])[0]
+                    topic = pkt[2 : 2 + tlen].decode("utf-8", "ignore")
+                    # /gtfsrt/vp/<feed>/<agency>/<mode>/<route>/<dir>/<headsign>/<trip>/<stop>/<start>/<veh>/...
+                    parts = topic.split("/")
+                    if len(parts) >= 12:
+                        feed = parts[3]
+                        route = parts[6]
+                        veh = parts[11]
+                        counts[feed]["vehicles"].add(veh)
+                        if route:
+                            counts[feed]["routes"].add(route)
+        try:
+            ss.sendall(b"\xe0\x00")
+        except Exception:
+            pass
+        ss.close()
+    except Exception:
+        pass
+    return {
+        k: {"vehicles": len(v["vehicles"]), "routes": len(v["routes"])}
+        for k, v in counts.items()
+    }
+
+
+def collect_waltti_cities() -> List[Dict[str, Any]]:
+    cid = os.environ.get("WALTTI_CLIENT_ID", "").strip()
+    csec = os.environ.get("WALTTI_CLIENT_SECRET", "").strip()
+    out: List[Dict[str, Any]] = []
+
+    if cid and csec:
+        token = base64.b64encode(f"{cid}:{csec}".encode()).decode()
+        auth_hdr = {"Authorization": f"Basic {token}"}
+        for slug, _mqtt_feed, name, op in WALTTI_CITIES:
+            try:
+                raw = http_get(f"https://data.waltti.fi/{slug}/api/gtfsrealtime/v1.0/feed/tripupdate", headers=auth_hdr, timeout=8)
+                updates = parse_gtfs_rt_trip_updates(raw)
+                samples = [(u["route_id"], u["delay_sec"], "") for u in updates if not u["cancelled"]]
+                out.append(_summarize_city_delays(slug, name, op, samples, source_mode="live_delays"))
+            except Exception:
+                out.append(_summarize_city_delays(slug, name, op, [], source_mode="unavailable"))
+        return out
+
+    # Zero-key live mode via open Digitransit MQTT vehicle telemetry!
+    mqtt_stats = collect_waltti_mqtt_counts(duration_sec=6.5)
+    for slug, mqtt_feed, name, op in WALTTI_CITIES:
+        st = mqtt_stats.get(mqtt_feed, {"vehicles": 0, "routes": 0})
+        out.append({
+            "id": slug,
+            "city": name,
+            "operator": op,
+            "mode": "live_vehicles",
+            "active_vehicles": st["vehicles"],
+            "active_routes": st["routes"],
+            "on_time_pct": None,
+            "avg_delay_min": None,
+            "delayed_3m_count": None,
+            "worst_lines": [],
+        })
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 4. FMI Weather & Road Alerts RSS
+# ---------------------------------------------------------------------------
+
+def collect_fmi_alerts() -> List[Dict[str, str]]:
+    alerts = []
+    try:
+        raw = http_get("https://alerts.fmi.fi/cap/feed/rss_fi-FI.rss", timeout=8)
+        root = ET.fromstring(raw)
+        for item in root.findall(".//item")[:8]:
+            title = (item.findtext("title") or "").strip()
+            link = (item.findtext("link") or "").strip()
+            if title and not title.lower().startswith("ei voimassa"):
+                alerts.append({"title": title, "link": link})
+    except Exception:
+        pass
+    return alerts
+
+
+# ---------------------------------------------------------------------------
+# 5. SQLite 30-Day History Persistence & Rollups
+# ---------------------------------------------------------------------------
+
+def init_db(db_path: Path) -> sqlite3.Connection:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS snapshots (
+            ts INTEGER PRIMARY KEY,
+            date_fi TEXT NOT NULL,
+            overall_index REAL NOT NULL,
+            rail_pct REAL,
+            rail_avg_delay REAL,
+            rail_active INTEGER,
+            rail_cancelled INTEGER,
+            bus_pct REAL,
+            bus_active INTEGER,
+            ship_pct REAL
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS train_daily_worst (
+            date_fi TEXT NOT NULL,
+            train_id TEXT NOT NULL,
+            train_label TEXT NOT NULL,
+            category TEXT NOT NULL,
+            route TEXT NOT NULL,
+            max_delay_min INTEGER NOT NULL,
+            PRIMARY KEY (date_fi, train_id)
+        )
+    """)
+    conn.commit()
+    return conn
+
+
+def save_snapshot_and_build_history(
+    conn: sqlite3.Connection,
+    overall_index: float,
+    trains: Dict[str, Any],
+    cities: List[Dict[str, Any]],
+    ships: Dict[str, Any],
+) -> Dict[str, Any]:
+    now_ts = int(time.time())
+    fi_now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
+    today_fi = fi_now.strftime("%Y-%m-%d")
+
+    bus_with_pct = [c for c in cities if c.get("on_time_pct") is not None and c.get("active_vehicles", 0) > 0]
+    bus_pct = (
+        round(sum(c["on_time_pct"] * c["active_vehicles"] for c in bus_with_pct) / sum(c["active_vehicles"] for c in bus_with_pct), 1)
+        if bus_with_pct else None
+    )
+    bus_active = sum(int(c.get("active_vehicles") or 0) for c in cities)
+
+    conn.execute(
+        """INSERT OR REPLACE INTO snapshots
+           (ts, date_fi, overall_index, rail_pct, rail_avg_delay, rail_active, rail_cancelled, bus_pct, bus_active, ship_pct)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (
+            now_ts,
+            today_fi,
+            overall_index,
+            trains.get("overall_on_time_pct"),
+            trains.get("avg_delay_min"),
+            trains.get("total_active"),
+            trains.get("cancelled_count"),
+            bus_pct,
+            bus_active,
+            ships.get("on_time_pct"),
+        ),
+    )
+
+    for tr in trains.get("top_delayed", []) + trains.get("compensation_60_min", []) + trains.get("compensation_120_min", []):
+        conn.execute(
+            """INSERT INTO train_daily_worst (date_fi, train_id, train_label, category, route, max_delay_min)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(date_fi, train_id) DO UPDATE SET
+                 max_delay_min = MAX(train_daily_worst.max_delay_min, excluded.max_delay_min)""",
+            (today_fi, tr["train_id"], tr["train"], tr["category"], tr["route"], tr["max_delay_min"]),
+        )
+
+    # Prune >35 days old
+    cutoff = now_ts - 35 * 86400
+    conn.execute("DELETE FROM snapshots WHERE ts < ?", (cutoff,))
+    conn.commit()
+
+    # Build 24h series (sampled cleanly)
+    cur = conn.execute(
+        "SELECT ts, overall_index, rail_pct, bus_pct FROM snapshots WHERE ts >= ? ORDER BY ts ASC",
+        (now_ts - 86400,),
+    )
+    rows_24h = cur.fetchall()
+    step = max(1, len(rows_24h) // 48)
+    series_24h = [
+        {
+            "time": datetime.datetime.fromtimestamp(r[0], datetime.timezone(datetime.timedelta(hours=2))).strftime("%H:%M"),
+            "index": round(r[1], 1),
+            "rail": round(r[2], 1) if r[2] is not None else None,
+            "bus": round(r[3], 1) if r[3] is not None else None,
+        }
+        for r in rows_24h[::step]
+    ]
+
+    # Build 30d daily averages
+    cur_d = conn.execute(
+        """SELECT date_fi, ROUND(AVG(overall_index), 1), ROUND(AVG(rail_pct), 1), ROUND(AVG(bus_pct), 1), MAX(rail_cancelled)
+           FROM snapshots GROUP BY date_fi ORDER BY date_fi DESC LIMIT 30"""
+    )
+    daily_30d = [
+        {"date": r[0], "index": r[1], "rail": r[2], "bus": r[3], "cancelled": r[4]}
+        for r in reversed(cur_d.fetchall())
+    ]
+
+    # Today's worst & VR compensation summary from DB (survives even after train finishes!)
+    cur_comp = conn.execute(
+        """SELECT train_label, category, route, max_delay_min FROM train_daily_worst
+           WHERE date_fi = ? AND category = 'Kaukoliikenne' AND max_delay_min >= 60
+           ORDER BY max_delay_min DESC LIMIT 20""",
+        (today_fi,),
+    )
+    comp_today = [
+        {
+            "train": r[0],
+            "route": r[2],
+            "max_delay_min": r[3],
+            "refund_pct": 50 if r[3] >= 120 else 25,
+        }
+        for r in cur_comp.fetchall()
+    ]
+
+    # 30-day repeat offenders (most frequently >=15 min late trains)
+    cur_rep = conn.execute(
+        """SELECT train_label, route, COUNT(*) as days_late, MAX(max_delay_min) as worst_min, ROUND(AVG(max_delay_min), 1) as avg_min
+           FROM train_daily_worst
+           WHERE max_delay_min >= 15
+           GROUP BY train_id
+           ORDER BY days_late DESC, worst_min DESC
+           LIMIT 12"""
+    )
+    repeat_offenders = [
+        {"train": r[0], "route": r[1], "days_late": r[2], "worst_min": r[3], "avg_min": r[4]}
+        for r in cur_rep.fetchall()
+    ]
+
+    return {
+        "updated_fi": fi_now.strftime("%d.%m.%Y klo %H:%M"),
+        "series_24h": series_24h,
+        "daily_30d": daily_30d,
+        "compensation_today": comp_today,
+        "repeat_offenders_30d": repeat_offenders,
+    }
+
+
+def main() -> None:
+    db_path = Path(DEFAULT_DB)
+    out_dir = Path(DEFAULT_OUT)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    stations = load_station_names(db_path.parent)
+
+    print("[1/5] Collecting Digitraffic Rail (all Finnish trains)...", flush=True)
+    try:
+        trains = collect_trains(stations)
+    except Exception as e:
+        trains = {"ok": False, "error": str(e), "total_active": 0, "overall_on_time_pct": 100.0, "top_delayed": [], "cancelled": [], "compensation_60_min": [], "compensation_120_min": []}
+
+    print("[2/5] Collecting Digitraffic Marine (passenger ferries)...", flush=True)
+    try:
+        ships = collect_ships()
+    except Exception as e:
+        ships = {"ok": False, "error": str(e), "total_ferries": 0, "delayed_10m_count": 0, "on_time_pct": 100.0, "ferries": []}
+
+    print("[3/5] Collecting Helsinki HSL, Turku Föli & Tampere Nysse...", flush=True)
+    cities: List[Dict[str, Any]] = []
+    for name, fn in [("HSL", collect_hsl), ("Föli", collect_foli), ("Nysse", collect_nysse)]:
+        try:
+            cities.append(fn())
+        except Exception as e:
+            print(f"  [WARN] {name} failed: {e}", flush=True)
+
+    print("[4/5] Collecting 15 Waltti cities (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, ...)...", flush=True)
+    cities.extend(collect_waltti_cities())
+
+    print("[5/5] Collecting FMI official weather alerts...", flush=True)
+    alerts = collect_fmi_alerts()
+
+    # Compute combined Finland Punctuality Index ("Suomen täsmällisyysindeksi")
+    components = []
+    if trains.get("ok") and trains.get("total_active", 0) > 0:
+        components.append((trains["overall_on_time_pct"], 0.45))
+    bus_with_pct = [c for c in cities if c.get("on_time_pct") is not None and c.get("active_vehicles", 0) > 0]
+    if bus_with_pct:
+        bus_w_pct = sum(c["on_time_pct"] * c["active_vehicles"] for c in bus_with_pct) / sum(c["active_vehicles"] for c in bus_with_pct)
+        components.append((bus_w_pct, 0.40))
+    if ships.get("ok") and ships.get("total_ferries", 0) > 0:
+        components.append((ships["on_time_pct"], 0.15))
+
+    overall_index = (
+        round(sum(v * w for v, w in components) / sum(w for _, w in components), 1)
+        if components else 100.0
+    )
+
+    conn = init_db(db_path)
+    history = save_snapshot_and_build_history(conn, overall_index, trains, cities, ships)
+    conn.close()
+
+    fi_now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
+    total_bus_vehicles = sum(int(c.get("active_vehicles") or 0) for c in cities)
+    active_cities_count = sum(1 for c in cities if (c.get("active_vehicles") or 0) > 0)
+
+    status_payload = {
+        "updated_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "updated_fi": fi_now.strftime("%d.%m.%Y klo %H:%M"),
+        "overall_index": overall_index,
+        "overall_status": (
+            "Sujuvaa" if overall_index >= 90.0 else
+            "Pieniä viiveitä" if overall_index >= 78.0 else
+            "Merkittäviä häiriöitä"
+        ),
+        "summary": {
+            "trains_active": trains.get("total_active", 0),
+            "trains_on_time_pct": trains.get("overall_on_time_pct", 100.0),
+            "trains_delayed_5m": trains.get("delayed_5m_count", 0),
+            "trains_cancelled": trains.get("cancelled_count", 0),
+            "compensation_eligible_today": len(history["compensation_today"]),
+            "buses_active": total_bus_vehicles,
+            "cities_monitored": len(cities),
+            "cities_live": active_cities_count,
+            "ferries_tracked": ships.get("total_ferries", 0),
+            "ferries_on_time_pct": ships.get("on_time_pct", 100.0),
+        },
+        "alerts": alerts,
+        "trains": trains,
+        "cities": cities,
+        "ships": ships,
+        "history": history,
+    }
+
+    out_file = out_dir / "status.json"
+    json_text = json.dumps(status_payload, ensure_ascii=False, separators=(",", ":"))
+    out_file.write_text(json_text, encoding="utf-8")
+    print(
+        f"✅ Done! Index={overall_index}% | Trains={trains.get('total_active')} ({trains.get('overall_on_time_pct')}%) "
+        f"| Buses={total_bus_vehicles} across {active_cities_count}/{len(cities)} cities "
+        f"| Ferries={ships.get('total_ferries')} | JSON={out_file.stat().st_size:,} B",
+        flush=True,
+    )
+
+    # Optional outbound publish to GitHub Gist (zero home-IP exposure for Cloudflare Pages!)
+    gist_id = os.environ.get("KULKEEKO_GIST_ID", "").strip()
+    gh_token = os.environ.get("KULKEEKO_GH_TOKEN", "").strip()
+    if gist_id and gh_token:
+        try:
+            body = json.dumps({"files": {"status.json": {"content": json_text}}}).encode("utf-8")
+            req = urllib.request.Request(
+                f"https://api.github.com/gists/{gist_id}",
+                data=body,
+                method="PATCH",
+                headers={
+                    "Authorization": f"Bearer {gh_token}",
+                    "Accept": "application/vnd.github+json",
+                    "Content-Type": "application/json",
+                    "User-Agent": USER_AGENT,
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                print(f"☁️  Published status.json to GitHub Gist ({resp.status})", flush=True)
+        except Exception as e:
+            print(f"⚠️  Gist publish failed: {e}", flush=True)
+
+    # Optional outbound publish to Cloudflare Worker/R2 PUT endpoint
+    cf_put_url = os.environ.get("KULKEEKO_CF_PUT_URL", "").strip()
+    cf_token = os.environ.get("KULKEEKO_CF_TOKEN", "").strip()
+    if cf_put_url and cf_token:
+        try:
+            req = urllib.request.Request(
+                cf_put_url,
+                data=json_text.encode("utf-8"),
+                method="PUT",
+                headers={
+                    "Authorization": f"Bearer {cf_token}",
+                    "Content-Type": "application/json",
+                    "User-Agent": USER_AGENT,
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                print(f"☁️  Published status.json to Cloudflare ({resp.status})", flush=True)
+        except Exception as e:
+            print(f"⚠️  Cloudflare publish failed: {e}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

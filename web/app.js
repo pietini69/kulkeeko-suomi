@@ -1,0 +1,455 @@
+(() => {
+  const LIVE_GIST_URL =
+    "https://gist.githubusercontent.com/pietini69/c5cb920c3dec1c807e3a1eb22661b739/raw/status.json";
+
+  let latestData = null;
+  let currentTrainFilter = "all";
+  let currentTrainQuery = "";
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function statusColorClass(pct) {
+    if (pct === null || pct === undefined) return "";
+    if (pct >= 90) return "status-ok";
+    if (pct >= 78) return "status-warn";
+    return "status-bad";
+  }
+
+  function delayPillClass(min) {
+    if (min >= 60) return "pill-badge pill-bad";
+    if (min >= 15) return "pill-badge pill-warn";
+    return "pill-badge pill-info";
+  }
+
+  async function fetchStatus() {
+    const btn = document.getElementById("refresh-btn");
+    if (btn) btn.textContent = "Päivitetään...";
+
+    const urls =
+      location.protocol === "file:"
+        ? [`${LIVE_GIST_URL}?t=${Date.now()}`, "./data/status.json"]
+        : [`${LIVE_GIST_URL}?t=${Date.now()}`, `./data/status.json?t=${Date.now()}`];
+
+    let data = null;
+    for (const u of urls) {
+      try {
+        const resp = await fetch(u, { cache: "no-store" });
+        if (resp.ok) {
+          data = await resp.json();
+          break;
+        }
+      } catch {
+        // try next source
+      }
+    }
+
+    if (btn) btn.textContent = "↻ Päivitä";
+    if (!data) return;
+
+    latestData = data;
+    renderAll(data);
+  }
+
+  function renderAll(d) {
+    const sum = d.summary || {};
+
+    // Overall index badge
+    const scoreEl = document.getElementById("overall-score");
+    scoreEl.textContent = `${Number(d.overall_index ?? 100).toFixed(1)} %`;
+    scoreEl.className = `index-score ${statusColorClass(d.overall_index)}`;
+    document.getElementById("overall-label").textContent = d.overall_status || "Sujuvaa";
+    document.getElementById("updated-time").textContent = `Päivitetty: ${d.updated_fi || "--"}`;
+
+    // FMI Alerts
+    const alertBox = document.getElementById("fmi-alerts");
+    alertBox.textContent = "";
+    const alerts = d.alerts || [];
+    if (alerts.length > 0) {
+      alertBox.hidden = false;
+      const strong = el("strong", "", "Ilmatieteen laitoksen varoitukset: ");
+      alertBox.appendChild(strong);
+      alerts.slice(0, 3).forEach((a, idx) => {
+        if (idx > 0) alertBox.appendChild(document.createTextNode(" • "));
+        const link = el("a", "", a.title);
+        link.href = a.link || "https://www.ilmatieteenlaitos.fi/varoitukset";
+        link.target = "_blank";
+        link.rel = "noopener";
+        alertBox.appendChild(link);
+      });
+    } else {
+      alertBox.hidden = true;
+    }
+
+    // KPI Cards
+    const trPctEl = document.getElementById("kpi-trains-pct");
+    trPctEl.textContent = `${Number(sum.trains_on_time_pct ?? 100).toFixed(1)} %`;
+    trPctEl.className = `kpi-value ${statusColorClass(sum.trains_on_time_pct)}`;
+    document.getElementById("kpi-trains-sub").textContent =
+      `${sum.trains_active || 0} junaa seurannassa • ${sum.trains_delayed_5m || 0} myöhässä (≥5m) • ${sum.trains_cancelled || 0} peruttu`;
+
+    document.getElementById("kpi-buses-val").textContent = `${sum.buses_active || 0} ajoneuvoa`;
+    document.getElementById("kpi-buses-sub").textContent =
+      `${sum.cities_live || 0} / ${sum.cities_monitored || 18} kaupunkia livenä nyt`;
+
+    const shPctEl = document.getElementById("kpi-ships-pct");
+    shPctEl.textContent = `${Number(sum.ferries_on_time_pct ?? 100).toFixed(1)} %`;
+    shPctEl.className = `kpi-value ${statusColorClass(sum.ferries_on_time_pct)}`;
+    document.getElementById("kpi-ships-sub").textContent =
+      `${sum.ferries_tracked || 0} matkustaja-alusta viime/seuraavan 24 h aikana`;
+
+    const compCount = sum.compensation_eligible_today || 0;
+    const compEl = document.getElementById("kpi-comp-val");
+    compEl.textContent = `${compCount} kpl`;
+    compEl.className = `kpi-value ${compCount > 0 ? "status-warn" : "status-ok"}`;
+
+    renderCompensation(d);
+    renderTrainsTable(d);
+    renderCities(d.cities || []);
+    renderShips(d.ships || {});
+    renderHistory(d.history || {});
+  }
+
+  function renderCompensation(d) {
+    const box = document.getElementById("comp-list");
+    box.textContent = "";
+    const list = (d.history && d.history.compensation_today) || [];
+    if (list.length === 0) {
+      const empty = el("div", "comp-item");
+      empty.appendChild(el("span", "", "Tänään ei vielä yhtään ≥ 60 min myöhästynyttä kaukoliikenteen junaa."));
+      empty.appendChild(el("span", "pill-badge pill-ok", "Hyvä täsmällisyys"));
+      box.appendChild(empty);
+      return;
+    }
+
+    list.forEach((item) => {
+      const row = el("div", "comp-item");
+      const left = el("div");
+      left.appendChild(el("strong", "", item.train));
+      left.appendChild(document.createTextNode(`  •  ${item.route}`));
+      row.appendChild(left);
+
+      const right = el("div");
+      right.appendChild(
+        el(
+          "span",
+          item.refund_pct >= 50 ? "pill-badge pill-bad" : "pill-badge pill-warn",
+          `+${item.max_delay_min} min → ${item.refund_pct} % hyvitys`
+        )
+      );
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+  }
+
+  function renderTrainsTable(d) {
+    const tbody = document.getElementById("trains-tbody");
+    tbody.textContent = "";
+    const trains = d.trains || {};
+    const q = currentTrainQuery.trim().toLowerCase();
+
+    let rows = [];
+    if (currentTrainFilter === "cancelled") {
+      rows = (trains.cancelled || []).map((c) => ({
+        train: c.train,
+        route: c.route,
+        category: c.category,
+        station: "—",
+        delay_min: null,
+        cancelled: true,
+      }));
+    } else {
+      rows = (trains.top_delayed || []).filter((t) => {
+        if (currentTrainFilter !== "all" && t.category !== currentTrainFilter) return false;
+        return true;
+      });
+    }
+
+    if (q) {
+      rows = rows.filter(
+        (r) =>
+          (r.train || "").toLowerCase().includes(q) ||
+          (r.route || "").toLowerCase().includes(q) ||
+          (r.station || "").toLowerCase().includes(q)
+      );
+    }
+
+    if (rows.length === 0) {
+      const tr = el("tr");
+      const td = el("td", "", currentTrainFilter === "cancelled" ? "Ei peruttuja junia hakuehdoilla." : "Ei ≥ 5 min myöhässä olevia junia hakuehdoilla.");
+      td.colSpan = 5;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    rows.forEach((r) => {
+      const tr = el("tr");
+      const th = el("th", "", r.train);
+      th.scope = "row";
+      tr.appendChild(th);
+
+      const tdRoute = el("td", "", r.route);
+      tdRoute.setAttribute("data-label", "Reitti");
+      tr.appendChild(tdRoute);
+
+      const tdCat = el("td", "", r.category);
+      tdCat.setAttribute("data-label", "Tyyppi");
+      tr.appendChild(tdCat);
+
+      const tdSt = el("td", "", r.station || "—");
+      tdSt.setAttribute("data-label", "Sijainti");
+      tr.appendChild(tdSt);
+
+      const tdDelay = el("td");
+      tdDelay.setAttribute("data-label", "Viive");
+      if (r.cancelled) {
+        tdDelay.appendChild(el("span", "pill-badge pill-bad", "Peruttu"));
+      } else {
+        tdDelay.appendChild(el("span", delayPillClass(r.delay_min), `+${r.delay_min} min`));
+      }
+      tr.appendChild(tdDelay);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderCities(cities) {
+    const grid = document.getElementById("cities-grid");
+    grid.textContent = "";
+
+    cities.forEach((c) => {
+      const card = el("article", "city-card");
+
+      const top = el("div", "city-top");
+      top.appendChild(el("span", "city-name", c.city));
+      top.appendChild(el("span", "city-op", c.operator));
+      card.appendChild(top);
+
+      const metrics = el("div", "city-metrics");
+      if (c.mode === "live_delays" && c.on_time_pct !== null) {
+        const pct = el("span", `city-pct ${statusColorClass(c.on_time_pct)}`, `${Number(c.on_time_pct).toFixed(1)} %`);
+        metrics.appendChild(pct);
+        metrics.appendChild(el("span", "", `${c.active_vehicles} ajon. • ka. +${c.avg_delay_min} min`));
+        card.appendChild(metrics);
+
+        const bar = el("div", "meter-bar");
+        const fill = el("div", "meter-fill");
+        fill.style.inlineSize = `${Math.max(0, Math.min(100, c.on_time_pct))}%`;
+        fill.style.background =
+          c.on_time_pct >= 90 ? "var(--ok)" : c.on_time_pct >= 78 ? "var(--warn)" : "var(--bad)";
+        bar.appendChild(fill);
+        card.appendChild(bar);
+
+        if (c.worst_lines && c.worst_lines.length > 0) {
+          const worstStr = c.worst_lines
+            .slice(0, 3)
+            .map((w) => `Linja ${w.line} (+${w.delay_min}m)`)
+            .join(" • ");
+          card.appendChild(el("div", "city-worst", `Pahimmat nyt: ${worstStr}`));
+        } else {
+          card.appendChild(el("div", "city-worst", "Kaikki linjat lähes aikataulussa"));
+        }
+      } else {
+        const vehCount = c.active_vehicles || 0;
+        const pct = el("span", "city-pct status-ok", `${vehCount} bussia`);
+        metrics.appendChild(pct);
+        metrics.appendChild(el("span", "", `${c.active_routes || 0} linjaa livenä`));
+        card.appendChild(metrics);
+
+        const bar = el("div", "meter-bar");
+        const fill = el("div", "meter-fill");
+        fill.style.inlineSize = vehCount > 0 ? "100%" : "0%";
+        fill.style.background = "var(--accent)";
+        bar.appendChild(fill);
+        card.appendChild(bar);
+
+        card.appendChild(el("div", "city-worst", "Live GPS-seuranta (Digitransit / Waltti)"));
+      }
+
+      grid.appendChild(card);
+    });
+  }
+
+  function renderShips(ships) {
+    const tbody = document.getElementById("ships-tbody");
+    tbody.textContent = "";
+    const list = ships.ferries || [];
+    if (list.length === 0) {
+      const tr = el("tr");
+      const td = el("td", "", "Ei satamakäyntejä viime/seuraavan 24 tunnin sisällä.");
+      td.colSpan = 4;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    list.forEach((s) => {
+      const tr = el("tr");
+      const th = el("th", "", s.vessel);
+      th.scope = "row";
+      tr.appendChild(th);
+
+      const tdPort = el("td", "", s.port);
+      tdPort.setAttribute("data-label", "Satama");
+      tr.appendChild(tdPort);
+
+      const tdTime = el("td", "", s.time_local);
+      tdTime.setAttribute("data-label", "Aika");
+      tr.appendChild(tdTime);
+
+      const tdSt = el("td");
+      tdSt.setAttribute("data-label", "Tila / Viive");
+      const cls = s.delay_min >= 20 ? "pill-badge pill-warn" : "pill-badge pill-ok";
+      tdSt.appendChild(el("span", cls, s.status));
+      tr.appendChild(tdSt);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderHistory(history) {
+    const chartBox = document.getElementById("history-chart");
+    chartBox.textContent = "";
+    const series = history.series_24h || [];
+
+    if (series.length < 2) {
+      chartBox.appendChild(
+        el(
+          "p",
+          "section-note",
+          `Keräys käynnissä! Käyrä piirtyy automaattisesti heti kun vähintään 2 aikapistettä (6 min) on tallentunut. Nykyinen indeksi: ${latestData?.overall_index ?? "--"} %.`
+        )
+      );
+    } else {
+      const w = 960;
+      const h = 190;
+      const padL = 44;
+      const padR = 16;
+      const padT = 16;
+      const padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.setAttribute("width", "100%");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Suomen täsmällisyysindeksin 24 tunnin kehitys");
+
+      [50, 75, 90, 100].forEach((val) => {
+        const y = padT + plotH * (1 - (val - 50) / 50);
+        const line = document.createElementNS(svgNS, "line");
+        line.setAttribute("x1", padL);
+        line.setAttribute("x2", w - padR);
+        line.setAttribute("y1", y);
+        line.setAttribute("y2", y);
+        line.setAttribute("stroke", "currentColor");
+        line.setAttribute("stroke-opacity", "0.14");
+        svg.appendChild(line);
+
+        const lbl = document.createElementNS(svgNS, "text");
+        lbl.setAttribute("x", padL - 6);
+        lbl.setAttribute("y", y + 4);
+        lbl.setAttribute("text-anchor", "end");
+        lbl.setAttribute("fill", "currentColor");
+        lbl.setAttribute("opacity", "0.6");
+        lbl.setAttribute("font-size", "11");
+        lbl.textContent = `${val}%`;
+        svg.appendChild(lbl);
+      });
+
+      const pts = series.map((pt, i) => {
+        const x = padL + (plotW * i) / Math.max(1, series.length - 1);
+        const clamped = Math.max(50, Math.min(100, pt.index));
+        const y = padT + plotH * (1 - (clamped - 50) / 50);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+
+      const poly = document.createElementNS(svgNS, "polyline");
+      poly.setAttribute("fill", "none");
+      poly.setAttribute("stroke", "#38bdf8");
+      poly.setAttribute("stroke-width", "3");
+      poly.setAttribute("points", pts.join(" "));
+      svg.appendChild(poly);
+
+      // Start & end time labels
+      [0, series.length - 1].forEach((idx) => {
+        const x = padL + (plotW * idx) / Math.max(1, series.length - 1);
+        const t = document.createElementNS(svgNS, "text");
+        t.setAttribute("x", x);
+        t.setAttribute("y", h - 6);
+        t.setAttribute("text-anchor", idx === 0 ? "start" : "end");
+        t.setAttribute("fill", "currentColor");
+        t.setAttribute("opacity", "0.65");
+        t.setAttribute("font-size", "11");
+        t.textContent = series[idx].time;
+        svg.appendChild(t);
+      });
+
+      chartBox.appendChild(svg);
+    }
+
+    const repBody = document.getElementById("repeat-tbody");
+    repBody.textContent = "";
+    const reps = history.repeat_offenders_30d || [];
+    if (reps.length === 0) {
+      const tr = el("tr");
+      const td = el("td", "", "Ei vielä ≥ 15 min myöhästymisiä tallennettuna 30 pv historiaan.");
+      td.colSpan = 5;
+      tr.appendChild(td);
+      repBody.appendChild(tr);
+      return;
+    }
+
+    reps.forEach((r) => {
+      const tr = el("tr");
+      const th = el("th", "", r.train);
+      th.scope = "row";
+      tr.appendChild(th);
+
+      const tdRoute = el("td", "", r.route);
+      tdRoute.setAttribute("data-label", "Reitti");
+      tr.appendChild(tdRoute);
+
+      const tdDays = el("td", "", `${r.days_late} pv`);
+      tdDays.setAttribute("data-label", "Myöhässä (pv)");
+      tr.appendChild(tdDays);
+
+      const tdWorst = el("td");
+      tdWorst.setAttribute("data-label", "Pahin viive");
+      tdWorst.appendChild(el("span", delayPillClass(r.worst_min), `+${r.worst_min} min`));
+      tr.appendChild(tdWorst);
+
+      const tdAvg = el("td", "", `+${r.avg_min} min`);
+      tdAvg.setAttribute("data-label", "Keskiarvo");
+      tr.appendChild(tdAvg);
+
+      repBody.appendChild(tr);
+    });
+  }
+
+  // Event listeners
+  document.getElementById("refresh-btn")?.addEventListener("click", fetchStatus);
+
+  document.querySelectorAll("[data-train-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-train-filter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentTrainFilter = btn.getAttribute("data-train-filter") || "all";
+      if (latestData) renderTrainsTable(latestData);
+    });
+  });
+
+  document.getElementById("train-search")?.addEventListener("input", (e) => {
+    currentTrainQuery = e.target.value || "";
+    if (latestData) renderTrainsTable(latestData);
+  });
+
+  fetchStatus();
+  setInterval(fetchStatus, 180000);
+})();
