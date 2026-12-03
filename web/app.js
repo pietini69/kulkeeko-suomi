@@ -255,9 +255,12 @@
         }
       } else {
         const vehCount = c.active_vehicles || 0;
-        const pct = el("span", "city-pct status-ok", `${vehCount} bussia`);
+        const routeCount = c.active_routes || 0;
+        const vehLabel = vehCount === 1 ? "1 bussi" : `${vehCount} bussia`;
+        const routeLabel = routeCount === 1 ? "1 linja livenä" : `${routeCount} linjaa livenä`;
+        const pct = el("span", `city-pct ${vehCount > 0 ? "status-ok" : "status-warn"}`, vehLabel);
         metrics.appendChild(pct);
-        metrics.appendChild(el("span", "", `${c.active_routes || 0} linjaa livenä`));
+        metrics.appendChild(el("span", "", routeLabel));
         card.appendChild(metrics);
 
         const bar = el("div", "meter-bar");
@@ -267,7 +270,13 @@
         bar.appendChild(fill);
         card.appendChild(bar);
 
-        card.appendChild(el("div", "city-worst", "Live GPS-seuranta (Digitransit / Waltti)"));
+        const sampleRoutes = Array.isArray(c.sample_routes) ? c.sample_routes : [];
+        if (sampleRoutes.length > 0) {
+          const suffix = routeCount > sampleRoutes.length ? "…" : "";
+          card.appendChild(el("div", "city-worst", `Linjoja ajossa: ${sampleRoutes.slice(0, 6).join(", ")}${suffix}`));
+        } else {
+          card.appendChild(el("div", "city-worst", vehCount > 0 ? "Live GPS-seuranta (Digitransit / Waltti)" : "Ei aktiivisia vuoroja juuri nyt"));
+        }
       }
 
       grid.appendChild(card);

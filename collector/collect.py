@@ -53,6 +53,7 @@ WALTTI_CITIES = [
     ("lappeenranta", "Lappeenranta", "Lappeenranta", "Jouko"),
     ("mikkeli", "Mikkeli", "Mikkeli", "Waltti"),
     ("pori", "Pori", "Pori", "PJL"),
+    ("rauma", "Rauma", "Rauma", "Gyyt"),
     ("rovaniemi", "Rovaniemi", "Rovaniemi", "Linkkari"),
     ("salo", "Salo", "Salo", "Paikku"),
     ("vaasa", "Vaasa", "Vaasa", "Lifti"),
@@ -649,86 +650,105 @@ def collect_nysse() -> Dict[str, Any]:
     return _summarize_city_delays("nysse", "Tampere", "Nysse", samples)
 
 
-def collect_waltti_mqtt_counts(duration_sec: float = 7.0) -> Dict[str, Dict[str, Any]]:
+def _route_sort_key(route: str) -> Tuple[int, int, str]:
+    m = re.match(r"^(\d+)(.*)$", route)
+    if m:
+        return (0, int(m.group(1)), m.group(2))
+    return (1, 0, route)
+
+
+def collect_waltti_mqtt_counts(duration_sec: float = 10.0) -> Dict[str, Dict[str, Any]]:
     """
     Connects briefly to open mqtt.digitransit.fi (no API key required!) to count
-    active live vehicles & routes across ALL 15 Waltti cities in real time.
+    active live vehicles & routes across ALL 16 Waltti/Digitransit cities in real time.
     """
     counts: Dict[str, Dict[str, set]] = defaultdict(lambda: {"vehicles": set(), "routes": set()})
-    try:
-        sock = socket.create_connection(("mqtt.digitransit.fi", 8883), timeout=7)
-        ss = ssl.create_default_context().wrap_socket(sock, server_hostname="mqtt.digitransit.fi")
-
-        def enc_varint(n: int) -> bytes:
-            out = bytearray()
-            while True:
-                b = n % 128
-                n //= 128
-                if n > 0:
-                    b |= 0x80
-                out.append(b)
-                if n == 0:
-                    break
-            return bytes(out)
-
-        cid = f"kulkeeko_{int(time.time()) % 99999}".encode()
-        vh = b"\x00\x04MQTT\x04\x02\x00\x20"
-        pl = struct.pack("!H", len(cid)) + cid
-        ss.sendall(b"\x10" + enc_varint(len(vh) + len(pl)) + vh + pl)
-        ss.settimeout(4.0)
-        ss.recv(4)
-
-        tb = b"/gtfsrt/vp/#"
-        sp = struct.pack("!HH", 1, len(tb)) + tb + b"\x00"
-        ss.sendall(b"\x82" + enc_varint(len(sp)) + sp)
-        ss.settimeout(1.2)
-
-        buf = bytearray()
-        t0 = time.time()
-        while time.time() - t0 < duration_sec:
-            try:
-                chunk = ss.recv(65536)
-                if not chunk:
-                    break
-                buf.extend(chunk)
-            except socket.timeout:
-                pass
-            while len(buf) >= 2:
-                ptype = buf[0] >> 4
-                mult, rem, idx, ok = 1, 0, 1, False
-                while idx < len(buf) and idx <= 5:
-                    b = buf[idx]
-                    rem += (b & 0x7F) * mult
-                    idx += 1
-                    if not (b & 0x80):
-                        ok = True
-                        break
-                    mult *= 128
-                if not ok or len(buf) < idx + rem:
-                    break
-                pkt = bytes(buf[idx : idx + rem])
-                del buf[: idx + rem]
-                if ptype == 3:
-                    tlen = struct.unpack("!H", pkt[:2])[0]
-                    topic = pkt[2 : 2 + tlen].decode("utf-8", "ignore")
-                    # /gtfsrt/vp/<feed>/<agency>/<mode>/<route>/<dir>/<headsign>/<trip>/<stop>/<start>/<veh>/...
-                    parts = topic.split("/")
-                    if len(parts) >= 12:
-                        feed = parts[3]
-                        route = parts[6]
-                        veh = parts[11]
-                        counts[feed]["vehicles"].add(veh)
-                        if route:
-                            counts[feed]["routes"].add(route)
+    for attempt in range(2):
         try:
-            ss.sendall(b"\xe0\x00")
+            sock = socket.create_connection(("mqtt.digitransit.fi", 8883), timeout=10)
+            ss = ssl.create_default_context().wrap_socket(sock, server_hostname="mqtt.digitransit.fi")
+
+            def enc_varint(n: int) -> bytes:
+                out = bytearray()
+                while True:
+                    b = n % 128
+                    n //= 128
+                    if n > 0:
+                        b |= 0x80
+                    out.append(b)
+                    if n == 0:
+                        break
+                return bytes(out)
+
+            cid = f"kulkeeko_{int(time.time()) % 99999}_{attempt}".encode()
+            vh = b"\x00\x04MQTT\x04\x02\x00\x20"
+            pl = struct.pack("!H", len(cid)) + cid
+            ss.sendall(b"\x10" + enc_varint(len(vh) + len(pl)) + vh + pl)
+            ss.settimeout(8.0)
+            ss.recv(4)
+
+            tb = b"/gtfsrt/vp/#"
+            sp = struct.pack("!HH", 1, len(tb)) + tb + b"\x00"
+            ss.sendall(b"\x82" + enc_varint(len(sp)) + sp)
+            ss.settimeout(1.2)
+
+            buf = bytearray()
+            t0 = time.time()
+            while time.time() - t0 < duration_sec:
+                try:
+                    chunk = ss.recv(65536)
+                    if not chunk:
+                        break
+                    buf.extend(chunk)
+                except socket.timeout:
+                    pass
+                while len(buf) >= 2:
+                    ptype = buf[0] >> 4
+                    mult, rem, idx, ok = 1, 0, 1, False
+                    while idx < len(buf) and idx <= 5:
+                        b = buf[idx]
+                        rem += (b & 0x7F) * mult
+                        idx += 1
+                        if not (b & 0x80):
+                            ok = True
+                            break
+                        mult *= 128
+                    if not ok or len(buf) < idx + rem:
+                        break
+                    pkt = bytes(buf[idx : idx + rem])
+                    del buf[: idx + rem]
+                    if ptype == 3:
+                        tlen = struct.unpack("!H", pkt[:2])[0]
+                        topic = pkt[2 : 2 + tlen].decode("utf-8", "ignore")
+                        # Actual Digitransit /gtfsrt/vp topic layout:
+                        # [0]='' [1]='gtfsrt' [2]='vp' [3]=feed [4]='' [5]='' [6]=mode('BUS')
+                        # [7]=route_id [8]=dir [9]=headsign [10]=trip [11]=stop [12]=start
+                        # [13]=vehicle_id [14..17]=geohash [18]=route_short_name [19]=color
+                        parts = topic.split("/")
+                        if len(parts) >= 14:
+                            feed = parts[3]
+                            route = (parts[18] if len(parts) > 18 and parts[18] else parts[7]).strip()
+                            veh = (parts[13] if parts[13] else parts[10]).strip()
+                            if veh:
+                                counts[feed]["vehicles"].add(veh)
+                            if route:
+                                counts[feed]["routes"].add(route)
+            try:
+                ss.sendall(b"\xe0\x00")
+            except Exception:
+                pass
+            ss.close()
+            if counts:
+                break
         except Exception:
-            pass
-        ss.close()
-    except Exception:
-        pass
+            if attempt == 0:
+                time.sleep(1.0)
     return {
-        k: {"vehicles": len(v["vehicles"]), "routes": len(v["routes"])}
+        k: {
+            "vehicles": len(v["vehicles"]),
+            "routes": len(v["routes"]),
+            "sample_routes": sorted(v["routes"], key=_route_sort_key)[:8],
+        }
         for k, v in counts.items()
     }
 
@@ -752,9 +772,9 @@ def collect_waltti_cities() -> List[Dict[str, Any]]:
         return out
 
     # Zero-key live mode via open Digitransit MQTT vehicle telemetry!
-    mqtt_stats = collect_waltti_mqtt_counts(duration_sec=6.5)
+    mqtt_stats = collect_waltti_mqtt_counts(duration_sec=10.0)
     for slug, mqtt_feed, name, op in WALTTI_CITIES:
-        st = mqtt_stats.get(mqtt_feed, {"vehicles": 0, "routes": 0})
+        st = mqtt_stats.get(mqtt_feed, {"vehicles": 0, "routes": 0, "sample_routes": []})
         out.append({
             "id": slug,
             "city": name,
@@ -762,6 +782,7 @@ def collect_waltti_cities() -> List[Dict[str, Any]]:
             "mode": "live_vehicles",
             "active_vehicles": st["vehicles"],
             "active_routes": st["routes"],
+            "sample_routes": st.get("sample_routes", []),
             "on_time_pct": None,
             "avg_delay_min": None,
             "delayed_3m_count": None,
