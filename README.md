@@ -1,6 +1,6 @@
-# Kulkeeko Suomi — Suomen joukkoliikenteen tilannehuone
+# Kulkeeko Suomi — Suomen joukkoliikenteen tilannekuva
 
-Reaaliaikainen, 0 €/kk avoimen datan tilannehuone Suomen junille, 18 kaupungin busseille ja matkustajalaivoille:
+Reaaliaikainen, 0 €/kk avoimen datan liikenneseuranta Suomen junille, 19 kaupungin busseille ja matkustajalaivoille:
 - **Junat (Digitraffic Rail):** kaikki kauko- ja lähijunat, peruutukset sekä päivän **VR-viivästyskorvausvahti (≥ 60 min / ≥ 120 min)**.
 - **18 kaupungin bussit & ratikat:** Helsinki (HSL HFP v2), Turku (Föli SIRI), Tampere (Nysse), Oulu (OSL), Jyväskylä (Linkki), Kuopio (Vilkku), Lahti (LSL), Joensuu (JOJO), Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rovaniemi, Salo, Vaasa ja Kajaani.
 - **Matkustajalaivat (Digitraffic Marine):** Helsinki, Turku, Naantali, Maarianhamina, Vaasa.
