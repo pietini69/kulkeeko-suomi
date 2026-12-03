@@ -94,7 +94,7 @@
 
     document.getElementById("kpi-buses-val").textContent = `${sum.buses_active || 0} ajoneuvoa`;
     document.getElementById("kpi-buses-sub").textContent =
-      `${sum.cities_live || 0} / ${sum.cities_monitored || 18} kaupunkia livenä nyt`;
+      `${sum.cities_live || 0} / ${sum.cities_monitored || 19} kaupunkia livenä nyt`;
 
     const shPctEl = document.getElementById("kpi-ships-pct");
     shPctEl.textContent = `${Number(sum.ferries_on_time_pct ?? 100).toFixed(1)} %`;
