@@ -556,3 +556,163 @@ h1 {
   font-size: 0.85rem;
   color: var(--muted);
 }
+
+.footer-links {
+  display: flex;
+  justify-content: center;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+  margin-block-start: 0.65rem;
+  font-size: 0.85rem;
+}
+
+/* Guide & Content Grid (SEO + AdSense Quality Content) */
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.95rem;
+}
+
+.guide-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.15rem 1.25rem;
+}
+
+.guide-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.guide-card p,
+.guide-card li {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0.35rem 0;
+}
+
+.guide-card ol,
+.guide-card ul {
+  margin: 0.45rem 0 0;
+  padding-inline-start: 1.2rem;
+}
+
+/* Creator / PietiniArt Promo Strip (Kohta 2) */
+.promo-box {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 11%, var(--surface)),
+    var(--surface)
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  border-radius: var(--radius);
+  padding: 1.35rem;
+}
+
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem;
+  margin-block-start: 0.95rem;
+}
+
+.promo-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.promo-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+.promo-tag {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.promo-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.promo-card p {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+
+.promo-cta {
+  font-size: 0.85rem;
+  font-weight: 750;
+  color: var(--accent);
+  margin-block-start: 0.25rem;
+}
+
+/* AdSense Slot Wrapper (hidden until Publisher ID is configured) */
+.ad-slot {
+  margin-block: 1.5rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  min-block-size: 90px;
+}
+
+/* Subpages (Tietoa & Tietosuoja) */
+.prose-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: clamp(1.3rem, 3vw, 2.1rem);
+  margin-block: 1.6rem 2.5rem;
+  max-inline-size: 820px;
+}
+
+.prose-card h1 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.55rem, 3vw, 2.1rem);
+}
+
+.prose-card h2 {
+  margin: 1.6rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.prose-card p,
+.prose-card li {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.prose-card ul {
+  padding-inline-start: 1.3rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-block-end: 1rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+}

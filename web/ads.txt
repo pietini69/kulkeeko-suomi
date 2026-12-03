@@ -1,0 +1,4 @@
+# Google AdSense ads.txt
+# Korvaa alla oleva tunnus omalla AdSense Publisher ID:lläsi (pub-XXXXXXXXXXXXXXXX),
+# kun Google AdSense -tili on aktivoitu:
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

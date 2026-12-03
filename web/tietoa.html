@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Tietoa palvelusta &amp; datalähteet — Kulkeeko Suomi</title>
+  <meta name="description" content="Miten Kulkeeko Suomi laskee junien, 19 kaupungin bussien ja matkustajalaivojen täsmällisyyden. Avoimet rajapinnat, lisenssit ja yhteystiedot.">
+  <link rel="canonical" href="https://kulkeeko.pietiniart.com/tietoa.html">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="/">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Kulkeeko Suomi</span>
+      </a>
+      <nav class="nav-links" aria-label="Päävalikko">
+        <a href="/">← Tilannehuone</a>
+        <a href="/tietosuoja.html">Tietosuojaseloste</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="prose-card">
+      <a class="back-link" href="/">← Takaisin reaaliaikaiseen seurantaan</a>
+      <h1>Tietoa Kulkeeko Suomi -palvelusta</h1>
+      <p><strong>Kulkeeko Suomi</strong> on riippumaton suomalainen joukkoliikenteen tilannehuone, joka kokoaa yhdelle selkeälle sivulle VR:n kauko- ja lähijunien täsmällisyyden, 19 kaupungin bussi- ja raitiovaunuliikenteen, Suomen satamien matkustajalaivat sekä Ilmatieteen laitoksen liikenne- ja säävaroitukset.</p>
+
+      <h2>Miten täsmällisyysindeksi lasketaan?</h2>
+      <p>Taustakerääjämme hakee uuden tilannekuvan automaattisesti <strong>3 minuutin välein</strong> ympäri vuorokauden ja tallentaa 30 vuorokauden tilastohistorian. Kokonaisindeksi (0–100 %) lasketaan painotetusti:</p>
+      <ul>
+        <li><strong>Junaliikenne (45 %):</strong> Kaukoliikenne katsotaan täsmälliseksi, kun myöhästyminen on enintään 5 minuuttia, ja lähiliikenne kun myöhästyminen on enintään 3 minuuttia (Fintrafficin / VR:n virallinen määritelmä).</li>
+        <li><strong>Kaupunkiliikenne (40 %):</strong> Helsingin (HSL), Turun (Föli) ja Tampereen (Nysse) reaaliaikainen viivedata (täsmällinen ≤ 3 min myöhässä), sekä 16 Waltti-/Digitransit-kaupungin reaaliaikainen GPS-kalustoseuranta.</li>
+        <li><strong>Matkustajalaivat (15 %):</strong> Suomen päämatkustajasatamien (Helsinki, Turku, Naantali, Maarianhamina, Långnäs, Vaasa) matkustaja-alusten saapumis- ja lähtöaikatoteuma.</li>
+      </ul>
+
+      <h2>Avoimet datalähteet ja lisenssit</h2>
+      <ul>
+        <li><strong>Junat &amp; Meriliikenne:</strong> Fintraffic / Digitraffic (lisenssi: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC 4.0 BY</a>).</li>
+        <li><strong>Helsinki / PK-seutu:</strong> HSL High-Frequency Positioning (HFP v2).</li>
+        <li><strong>Turku:</strong> Föli SIRI avoin data.</li>
+        <li><strong>Tampere:</strong> Nysse / ITS Factory Journeys API.</li>
+        <li><strong>16 muuta kaupunkia:</strong> Digitransit / Waltti GTFS-RT avoin MQTT-syöte (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa ja Kajaani).</li>
+        <li><strong>Säävaroitukset:</strong> Ilmatieteen laitos (FMI CAP/RSS).</li>
+      </ul>
+
+      <h2>Vastuuvapauslauseke</h2>
+      <p>Kulkeeko Suomi on epävirallinen tilannepalvelu eikä se edusta VR:ää, Fintrafficia, HSL:ää tai muita liikennöitsijöitä. Tarkista aina sitovat lähtöajat ja korvausehdot suoraan liikennöitsijän omasta palvelusta ennen matkaa tai korvaushakemusta.</p>
+
+      <h2>Tekijä &amp; yhteystiedot</h2>
+      <p>Palvelun on suunnitellut ja toteuttanut <strong>Niko Pietinen (PietiniArt)</strong>.<br>
+      Palaute, bugi-ilmoitukset ja yhteistyöehdotukset: <a href="mailto:niko.pietinen@gmail.com">niko.pietinen@gmail.com</a></p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannehuone</p>
+      <div class="footer-links">
+        <a href="/">Tilannehuone</a>
+        <a href="/tietoa.html">Tietoa palvelusta</a>
+        <a href="/tietosuoja.html">Tietosuojaseloste</a>
+        <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">PietiniArt-kauppa</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
