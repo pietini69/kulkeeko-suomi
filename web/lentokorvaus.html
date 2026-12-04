@@ -23,7 +23,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
-  <link rel="stylesheet" href="styles.css?v=20261204b">
+  <link rel="stylesheet" href="styles.css?v=20261204i">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -69,7 +69,7 @@
   <header class="site-header">
     <div class="container nav-row">
       <a class="brand" href="/">
-        <span class="live-dot" aria-hidden="true"></span>
+        <span id="header-live-dot" class="live-dot" aria-hidden="true"></span>
         <span>Kulkeeko Suomi</span>
       </a>
       <nav class="nav-links" aria-label="Päävalikko">
@@ -184,6 +184,12 @@
 
   <footer class="site-footer">
     <div class="container">
+      <div id="sys-status-bar" class="sys-status-bar" role="status" aria-live="polite">
+        <span class="sys-status-main">
+          <span class="sys-dot" aria-hidden="true"></span>
+          <strong id="sys-status-text">Tarkistetaan taustajärjestelmän tilaa...</strong>
+        </span>
+      </div>
       <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Data: Finavia Public Flights</p>
       <div class="footer-links">
         <a href="/">Etusivu</a>
@@ -194,6 +200,6 @@
     </div>
   </footer>
 
-  <script src="live-landing.js?v=20261204b" defer></script>
+  <script src="live-landing.js?v=20261204i" defer></script>
 </body>
 </html>

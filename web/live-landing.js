@@ -273,16 +273,54 @@
     if (latestData) renderRoadsPage(latestData);
   });
 
+  function renderLandingHealth(d) {
+    const bar = document.getElementById("sys-status-bar");
+    const txt = document.getElementById("sys-status-text");
+    const hdrDot = document.getElementById("header-live-dot");
+    if (!bar || !txt) return;
+    bar.classList.remove("sys-ok", "sys-warn", "sys-bad");
+    if (hdrDot) hdrDot.classList.remove("dot-warn", "dot-bad");
+
+    if (!d || !d.updated_utc) {
+      bar.classList.add("sys-bad");
+      if (hdrDot) hdrDot.classList.add("dot-bad");
+      txt.textContent = "Taustajärjestelmään ei saatu yhteyttä";
+      return;
+    }
+    const updatedMs = Date.parse(d.updated_utc);
+    const ageMin = Number.isFinite(updatedMs) ? Math.max(0, (Date.now() - updatedMs) / 60000) : 0;
+    const ageLabel = ageMin < 1 ? "alle 1 min sitten" : `${Math.round(ageMin)} min sitten`;
+    if (ageMin > 25) {
+      bar.classList.add("sys-bad");
+      if (hdrDot) hdrDot.classList.add("dot-bad");
+      txt.textContent = `Taustakeräys viivästynyt — viimeisin päivitys ${ageLabel}`;
+    } else if (ageMin > 10) {
+      bar.classList.add("sys-warn");
+      if (hdrDot) hdrDot.classList.add("dot-warn");
+      txt.textContent = `Taustapäivitys hieman viivästynyt (${ageLabel})`;
+    } else {
+      bar.classList.add("sys-ok");
+      txt.textContent = `Taustajärjestelmä kunnossa • päivitetty ${ageLabel}`;
+    }
+  }
+
   async function init() {
     const mode = document.body.getAttribute("data-landing");
     const data = await fetchLive();
-    if (!data) return;
+    if (!data) {
+      renderLandingHealth(null);
+      return;
+    }
     latestData = data;
     if (mode === "vr") renderVrPage(data);
     if (mode === "flights") renderFlightPage(data);
     if (mode === "roads") renderRoadsPage(data);
+    renderLandingHealth(data);
   }
 
   init();
   setInterval(init, 180000);
+  setInterval(() => {
+    if (latestData) renderLandingHealth(latestData);
+  }, 30000);
 })();

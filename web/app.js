@@ -53,10 +53,80 @@
     }
 
     if (btn) btn.textContent = "↻ Päivitä";
-    if (!data) return;
+    if (!data) {
+      renderSystemHealth(null);
+      return;
+    }
 
     latestData = data;
     renderAll(data);
+  }
+
+  function renderSystemHealth(d) {
+    const bar = document.getElementById("sys-status-bar");
+    const txt = document.getElementById("sys-status-text");
+    const srcWrap = document.getElementById("sys-status-sources");
+    const hdrDot = document.getElementById("header-live-dot");
+    if (!bar || !txt) return;
+
+    bar.classList.remove("sys-ok", "sys-warn", "sys-bad");
+    if (hdrDot) hdrDot.classList.remove("dot-warn", "dot-bad");
+    if (srcWrap) srcWrap.textContent = "";
+
+    if (!d || !d.updated_utc) {
+      bar.classList.add("sys-bad");
+      if (hdrDot) hdrDot.classList.add("dot-bad");
+      txt.textContent = "Taustajärjestelmään ei saatu yhteyttä";
+      return;
+    }
+
+    const updatedMs = Date.parse(d.updated_utc);
+    const ageMin = Number.isFinite(updatedMs) ? Math.max(0, (Date.now() - updatedMs) / 60000) : 0;
+    const ageLabel = ageMin < 1 ? "alle 1 min sitten" : `${Math.round(ageMin)} min sitten`;
+
+    const sum = d.summary || {};
+    const trainsOk = Boolean(d.trains && d.trains.ok !== false);
+    const busesLive = Number(sum.cities_live || 0);
+    const busesTotal = Number(sum.cities_monitored || 19);
+    const flightsOk = Boolean(d.flights && d.flights.ok !== false);
+    const roadsOk = Boolean(d.roads && d.roads.ok !== false);
+    const shipsOk = Boolean(d.ships && d.ships.ok !== false);
+
+    const broken = [];
+    if (!trainsOk) broken.push("Junat");
+    if (!flightsOk) broken.push("Lennot");
+    if (!roadsOk) broken.push("Tieliikenne");
+    if (!shipsOk) broken.push("Laivat");
+
+    if (ageMin > 25) {
+      bar.classList.add("sys-bad");
+      if (hdrDot) hdrDot.classList.add("dot-bad");
+      txt.textContent = `Taustakeräys viivästynyt — viimeisin päivitys ${ageLabel}`;
+    } else if (ageMin > 10) {
+      bar.classList.add("sys-warn");
+      if (hdrDot) hdrDot.classList.add("dot-warn");
+      txt.textContent = `Taustapäivitys hieman viivästynyt (${ageLabel})`;
+    } else if (broken.length > 0) {
+      bar.classList.add("sys-warn");
+      if (hdrDot) hdrDot.classList.add("dot-warn");
+      txt.textContent = `Taustajärjestelmä käynnissä (${ageLabel}) — häiriö lähteessä: ${broken.join(", ")}`;
+    } else {
+      bar.classList.add("sys-ok");
+      txt.textContent = `Taustajärjestelmä kunnossa • päivitetty ${ageLabel}`;
+    }
+
+    if (srcWrap) {
+      const chips = [
+        { label: trainsOk ? "Junat OK" : "Junat häiriö", ok: trainsOk },
+        { label: `Bussit ${busesLive}/${busesTotal}`, ok: true },
+        { label: flightsOk ? "Lennot OK" : "Lennot häiriö", ok: flightsOk },
+        { label: roadsOk ? "Tieliikenne OK" : "Tieliikenne häiriö", ok: roadsOk },
+        { label: shipsOk ? "Laivat OK" : "Laivat häiriö", ok: shipsOk },
+      ];
+      chips.forEach((c) => {
+        srcWrap.appendChild(el("span", `sys-chip ${c.ok ? "chip-ok" : "chip-warn"}`, c.label));
+      });
+    }
   }
 
   function renderAll(d) {
@@ -153,6 +223,7 @@
     renderRoads(d.roads || {});
     renderShips(d.ships || {});
     renderHistory(d.history || {});
+    renderSystemHealth(d);
   }
 
   function renderCompensation(d) {
@@ -970,4 +1041,7 @@
 
   fetchStatus();
   setInterval(fetchStatus, 180000);
+  setInterval(() => {
+    if (latestData) renderSystemHealth(latestData);
+  }, 30000);
 })();
