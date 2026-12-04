@@ -938,15 +938,9 @@ p, .subtitle, .section-note { text-wrap: pretty; }
 /* Road Traffic Congestion & Incidents */
 .roads-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  gap: 1.15rem;
+  grid-template-columns: 1fr;
+  gap: 1.45rem;
   align-items: start;
-}
-
-@media (max-width: 960px) {
-  .roads-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .roads-subhead {
@@ -962,16 +956,19 @@ p, .subtitle, .section-note { text-wrap: pretty; }
 
 .incident-list {
   display: grid;
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 0.75rem;
+  align-items: stretch;
 }
 
 .incident-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 0.85rem 1rem;
-  display: grid;
-  gap: 0.3rem;
+  padding: 0.72rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
 }
 
 .incident-card.incident-accident {
