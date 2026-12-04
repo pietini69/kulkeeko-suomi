@@ -1075,9 +1075,81 @@ def _collect_mqtt_gtfs_delays(
     return samples
 
 
+def _ensure_digitransit_trips_in_gtfs(
+    mqtt_feed: str,
+    vp_map: Dict[str, Tuple[str, str, str, Optional[int], Optional[int], int]],
+    gtfs_conn: sqlite3.Connection,
+    api_key: str,
+) -> None:
+    """
+    For non-Waltti Digitransit feeds (like Rauma Gyyt), fetches today's stop_times
+    for currently active MQTT trip_ids via Digitransit Finland GraphQL and caches them
+    in waltti_gtfs.db so each trip is fetched at most once per day.
+    """
+    if not api_key or not vp_map:
+        return
+    trip_ids = list(dict.fromkeys(t[1] for t in vp_map.values() if t[1]))
+    missing: List[str] = []
+    for tid in trip_ids:
+        row = gtfs_conn.execute(
+            "SELECT 1 FROM stop_times WHERE feed = ? AND trip_id = ? LIMIT 1",
+            (mqtt_feed, tid),
+        ).fetchone()
+        if not row:
+            missing.append(tid)
+    if not missing:
+        return
+
+    today_str = datetime.datetime.now(FI_TZ).strftime("%Y%m%d")
+    batch = missing[:25]
+    parts = []
+    for i, tid in enumerate(batch):
+        safe_id = f"{mqtt_feed}:{tid}".replace("\\", "\\\\").replace('"', '\\"')
+        parts.append(
+            f't{i}: trip(id: "{safe_id}") {{ '
+            f'stoptimesForDate(serviceDate: "{today_str}") {{ '
+            f'stopPosition scheduledArrival stop {{ gtfsId }} }} }}'
+        )
+    gql_body = json.dumps({"query": "{ " + " ".join(parts) + " }"}).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.digitransit.fi/routing/v2/finland/gtfs/v1",
+        data=gql_body,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+            "digitransit-subscription-key": api_key,
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+
+    data_obj = payload.get("data") or {}
+    to_insert: List[Tuple[str, str, int, str, int]] = []
+    prefix = f"{mqtt_feed}:"
+    for i, tid in enumerate(batch):
+        tr = data_obj.get(f"t{i}")
+        if not tr:
+            continue
+        for st in tr.get("stoptimesForDate") or []:
+            seq = st.get("stopPosition")
+            arr = st.get("scheduledArrival")
+            raw_stop = (st.get("stop") or {}).get("gtfsId") or ""
+            stop_id = raw_stop[len(prefix):] if raw_stop.startswith(prefix) else raw_stop
+            if seq is not None and arr is not None:
+                to_insert.append((mqtt_feed, tid, int(seq), stop_id, int(arr)))
+    if to_insert:
+        gtfs_conn.executemany(
+            "INSERT OR IGNORE INTO stop_times(feed, trip_id, seq, stop_id, arr_sec) VALUES (?, ?, ?, ?, ?)",
+            to_insert,
+        )
+        gtfs_conn.commit()
+
+
 def collect_waltti_cities(cache_dir: Path) -> List[Dict[str, Any]]:
     cid = os.environ.get("WALTTI_CLIENT_ID", "").strip()
     csec = os.environ.get("WALTTI_CLIENT_SECRET", "").strip()
+    digitransit_key = os.environ.get("DIGITRANSIT_API_KEY", "").strip()
     auth_hdr = (
         {
             "Authorization": "Basic " + base64.b64encode(f"{cid}:{csec}".encode()).decode(),
@@ -1102,9 +1174,11 @@ def collect_waltti_cities(cache_dir: Path) -> List[Dict[str, Any]]:
             except Exception as e:
                 print(f"    [WARN] Waltti TripUpdate {name} fallback to MQTT: {e}", flush=True)
 
-        # 2. For all other Waltti cities (and fallback), compute live delays via MQTT + GTFS schedule!
-        if not samples and gtfs_conn and gtfs_id and st["vp"]:
+        # 2. For all other Waltti/Digitransit cities (incl. Rauma via Digitransit GraphQL), compute live delays!
+        if not samples and gtfs_conn and st["vp"] and (gtfs_id or digitransit_key):
             try:
+                if not gtfs_id and digitransit_key:
+                    _ensure_digitransit_trips_in_gtfs(mqtt_feed, st["vp"], gtfs_conn, digitransit_key)
                 samples = _collect_mqtt_gtfs_delays(mqtt_feed, st["vp"], gtfs_conn)
             except Exception as e:
                 print(f"    [WARN] MQTT+GTFS delay {name}: {e}", flush=True)
