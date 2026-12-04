@@ -1795,7 +1795,7 @@ def collect_roads(cache_dir: Path) -> Dict[str, Any]:
             if rel_iso:
                 try:
                     dt = datetime.datetime.fromisoformat(rel_iso.replace("Z", "+00:00")).astimezone(FI_TZ)
-                    updated_fi = dt.strftime("%H:%M")
+                    updated_fi = f"{dt.day}.{dt.month}. klo {dt.strftime('%H:%M')}"
                 except Exception:
                     pass
             incidents.append({

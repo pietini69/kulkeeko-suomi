@@ -228,7 +228,10 @@
           const card = el("article", `incident-card${it.is_accident ? " incident-accident" : ""}`);
           const top = el("div", "incident-top");
           top.appendChild(el("span", it.is_accident ? "pill-badge pill-bad" : "pill-badge pill-warn", it.kind || "Tiedote"));
-          if (it.time_fi) top.appendChild(el("span", "incident-time", `klo ${it.time_fi}`));
+          if (it.time_fi) {
+            const tLabel = String(it.time_fi).includes("klo") ? it.time_fi : `klo ${it.time_fi}`;
+            top.appendChild(el("span", "incident-time", tLabel));
+          }
           card.appendChild(top);
           card.appendChild(el("strong", "incident-title", it.title || it.road || "Liikennetiedote"));
           if (it.description) card.appendChild(el("p", "incident-desc", it.description));
