@@ -204,7 +204,11 @@ h1 {
   font-size: clamp(1.75rem, 3.8vw, 2.55rem);
   line-height: 1.12;
   letter-spacing: -0.03em;
+  text-wrap: balance;
 }
+
+h2, h3 { text-wrap: balance; }
+p, .subtitle, .section-note { text-wrap: pretty; }
 
 .subtitle { color: var(--muted); margin: 0; font-size: 0.98rem; }
 
@@ -223,6 +227,8 @@ h1 {
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .index-meta { font-size: 0.82rem; color: var(--muted); }
@@ -269,6 +275,8 @@ h1 {
   font-weight: 850;
   margin: 0.25rem 0 0.2rem;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .kpi-sub { font-size: 0.84rem; color: var(--muted); }
@@ -324,11 +332,16 @@ h1 {
 }
 
 .pill-badge {
-  display: inline-block;
-  padding: 0.18rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .pill-ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
@@ -422,6 +435,7 @@ h1 {
 .data-table td {
   padding: 0.7rem 0.95rem;
   text-align: start;
+  vertical-align: middle;
   border-block-end: 1px solid var(--border);
 }
 
@@ -430,6 +444,12 @@ h1 {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
+  white-space: nowrap;
+}
+
+.data-table .cell-nowrap {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .data-table tbody th {
@@ -813,12 +833,12 @@ h1 {
 /* Road Traffic Congestion & Incidents */
 .roads-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 1.15rem;
   align-items: start;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .roads-grid {
     grid-template-columns: 1fr;
   }

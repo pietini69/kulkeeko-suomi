@@ -693,19 +693,21 @@
           th.scope = "row";
           tr.appendChild(th);
 
-          const tdDir = el("td", "", r.direction_label || "—");
+          const tdDir = el("td", "cell-nowrap", (r.direction_label || "—").replace("→ ", "→\u00A0"));
           tdDir.setAttribute("data-label", "Suunta");
           tr.appendChild(tdDir);
 
-          const freeNote = r.free_speed_kmh ? ` / ${r.free_speed_kmh}` : "";
-          const tdSpd = el("td", "", `${r.speed_kmh} km/h${freeNote}`);
+          const speedText = r.free_speed_kmh
+            ? `${r.speed_kmh} / ${r.free_speed_kmh}\u00A0km/h`
+            : `${r.speed_kmh}\u00A0km/h`;
+          const tdSpd = el("td", "cell-nowrap", speedText);
           tdSpd.setAttribute("data-label", "Nopeus");
           tr.appendChild(tdSpd);
 
-          const tdStat = el("td");
+          const tdStat = el("td", "cell-nowrap");
           tdStat.setAttribute("data-label", "Tilanne");
           const pClass = r.pct_of_free < 50 ? "pill-badge pill-bad" : "pill-badge pill-warn";
-          tdStat.appendChild(el("span", pClass, `${r.severity} (${r.pct_of_free} %)`));
+          tdStat.appendChild(el("span", pClass, `${r.severity} (${r.pct_of_free}\u00A0%)`));
           tr.appendChild(tdStat);
           tbody.appendChild(tr);
         });
@@ -753,12 +755,12 @@
         card.appendChild(el("div", "corridor-region", c.region || ""));
         card.appendChild(el("div", "corridor-name", c.label || ""));
         const row = el("div", "corridor-metrics");
-        row.appendChild(el("strong", "", `${c.speed_kmh} km/h`));
+        row.appendChild(el("strong", "cell-nowrap", `${c.speed_kmh}\u00A0km/h`));
         const pCls =
           c.pct_of_free < 50 ? "pill-badge pill-bad" :
           c.pct_of_free < 75 ? "pill-badge pill-warn" :
           "pill-badge pill-ok";
-        row.appendChild(el("span", pCls, `${c.status} (${c.pct_of_free} %)`));
+        row.appendChild(el("span", pCls, `${c.status} (${c.pct_of_free}\u00A0%)`));
         card.appendChild(row);
         if (c.volume_h) {
           card.appendChild(el("div", "corridor-vol", `${Number(c.volume_h).toLocaleString("fi-FI")} autoa/h`));
