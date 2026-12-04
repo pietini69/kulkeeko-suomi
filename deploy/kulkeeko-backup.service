@@ -1,0 +1,12 @@
+[Unit]
+Description=Kulkeeko Suomi — Daily SQLite Backup to Private GitHub Repo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=-/etc/kulkeeko.env
+EnvironmentFile=-/etc/kulkeeko-watchdog.env
+ExecStart=/usr/bin/python3 /opt/kulkeeko/backup_db.py
+TimeoutStartSec=120

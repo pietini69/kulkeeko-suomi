@@ -1,0 +1,11 @@
+[Unit]
+Description=Kulkeeko Suomi — SSD SMART & Disk Space Health Monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=-/etc/kulkeeko-watchdog.env
+ExecStart=/usr/bin/python3 /opt/kulkeeko/disk_health.py
+TimeoutStartSec=60

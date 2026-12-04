@@ -37,4 +37,8 @@ Jos haluat myös tarkat pysäkkiviiveet (sekuntitasolla) Oululle, Jyväskylälle
   ```bash
   sudo python3 /opt/kulkeeko/watchdog.py --status
   sudo python3 /opt/kulkeeko/watchdog.py --test-email
+  sudo python3 /opt/kulkeeko/disk_health.py --status
   ```
+- **Sähkökatkon jälkeinen käynnistys (`Macmini3,1` MCP79):** [deploy/macmini-poweron.service](deploy/macmini-poweron.service) asettaa `setpci -s 00:03.0 0x7b.b=0x19` joka käynnistyksessä.
+- **SSD SMART -valvonta:** [collector/disk_health.py](collector/disk_health.py) (`kulkeeko-disk-health.timer`, päivittäin klo 07:30 + bootissa) ja `smartd` (viikoittainen short-testi).
+- **Päivittäinen SQLite-varmuuskopio GitHubiin:** [collector/backup_db.py](collector/backup_db.py) (`kulkeeko-backup.timer`, klo 04:15) tekee eheystarkistetun kuumavarmuuskopion privaattiin `pietini69/kulkeeko-suomi-backup`-repoon.

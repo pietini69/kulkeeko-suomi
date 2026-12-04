@@ -1,0 +1,11 @@
+[Unit]
+Description=Macmini3,1 (NVIDIA MCP79) — Enable automatic power-on after AC power failure
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/setpci -s 00:03.0 0x7b.b=0x19
+
+[Install]
+WantedBy=multi-user.target
