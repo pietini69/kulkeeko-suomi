@@ -250,7 +250,7 @@
         <details>
           <summary>Mistä data tulee ja kuinka usein se päivittyy?</summary>
           <div class="accordion-body">
-            <p>Taustakerääjä päivittää tiedot automaattisesti <strong>3 minuutin välein</strong> suoraan virallisista suomalaisista avoimista rajapinnoista: <strong>Fintraffic Digitraffic</strong> (junat &amp; meriliikenne, CC 4.0 BY), <strong>HSL HFP v2</strong> (Helsinki/PK-seutu), <strong>Turku Föli SIRI</strong>, <strong>Tampere Nysse Journeys</strong>, <strong>Digitransit / Waltti</strong> (15 suomalaista kaupunkia) sekä <strong>Ilmatieteen laitos (FMI)</strong>.</p>
+            <p>Taustakerääjä päivittää tiedot automaattisesti <strong>3 minuutin välein</strong> suoraan virallisista suomalaisista avoimista rajapinnoista: <strong>Fintraffic Digitraffic</strong> (junat &amp; meriliikenne, CC 4.0 BY), <strong>Finavia Public Flights</strong> (kaikki Suomen lentoasemat), <strong>HSL HFP v2</strong> (Helsinki/PK-seutu), <strong>Turku Föli SIRI</strong>, <strong>Tampere Nysse Journeys</strong>, <strong>Waltti Open Data &amp; Digitransit</strong> (16 muuta kaupunkia) sekä <strong>Ilmatieteen laitos (FMI)</strong>.</p>
           </div>
         </details>
         <details>
@@ -260,9 +260,9 @@
           </div>
         </details>
         <details>
-          <summary>Miksi osassa Waltti-kaupunkeja näkyy ensin aktiiviset bussit ja linjat?</summary>
+          <summary>Miten pienempien Waltti-kaupunkien bussien myöhästymiset lasketaan?</summary>
           <div class="accordion-body">
-            <p>Kaikki 16 Waltti/Digitransit-kaupunkia (mm. Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Vaasa, Pori, Rauma, Rovaniemi) näkyvät livenä avoimesta Digitransit MQTT -syötteestä. Tarkat pysäkkikohtaiset viivesekunnit (<code>TripUpdate</code>) aktivoituvat automaattisesti, kun kerääjään syötetään maksuton Waltti Open Data -tunnus.</p>
+            <p>Oulun, Jyväskylän, Lahden ja Joensuun viiveet tulevat suoraan Waltin virallisesta <code>GTFS-RT TripUpdate</code> -rajapinnasta, ja 11 muun Waltti-kaupungin (Kuopio, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rovaniemi, Salo, Vaasa, Kajaani) myöhästymiset lasketaan vertaamalla kunkin bussin reaaliaikaista pysäkkisijaintia ja aikaleimaa saman päivän viralliseen GTFS-aikatauluun. Rauma näkyy live-GPS-kalustoseurantana.</p>
           </div>
         </details>
       </div>

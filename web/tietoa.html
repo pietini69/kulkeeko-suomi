@@ -35,7 +35,7 @@
       <p>Taustakerääjämme hakee uuden tilannekuvan automaattisesti <strong>3 minuutin välein</strong> ympäri vuorokauden ja tallentaa 30 vuorokauden tilastohistorian. Kokonaisindeksi (0–100 %) lasketaan painotetusti:</p>
       <ul>
         <li><strong>Junaliikenne (40 %):</strong> Kaukoliikenne katsotaan täsmälliseksi, kun myöhästyminen on enintään 5 minuuttia, ja lähiliikenne kun myöhästyminen on enintään 3 minuuttia (Fintrafficin / VR:n virallinen määritelmä).</li>
-        <li><strong>Kaupunkiliikenne (35 %):</strong> Helsingin (HSL), Turun (Föli) ja Tampereen (Nysse) reaaliaikainen viivedata (täsmällinen ≤ 3 min myöhässä), sekä 16 Waltti-/Digitransit-kaupungin reaaliaikainen GPS-kalustoseuranta.</li>
+        <li><strong>Kaupunkiliikenne (35 %):</strong> 18 suomalaisen kaupungin reaaliaikainen viiveseuranta (Helsinki HSL, Turku Föli, Tampere Nysse sekä 15 Waltti-kaupunkia; täsmällinen ≤ 3 min myöhässä) ja Rauman live-GPS-seuranta.</li>
         <li><strong>Lentoliikenne (15 %):</strong> Finavian kaikkien Suomen lentoasemien lähtevät ja saapuvat lennot (virallinen ilmailun täsmällisyyskynnys &lt; 15 min myöhässä).</li>
         <li><strong>Matkustajalaivat (10 %):</strong> Suomen päämatkustajasatamien (Helsinki, Turku, Naantali, Maarianhamina, Långnäs, Vaasa) matkustaja-alusten saapumis- ja lähtöaikatoteuma.</li>
       </ul>
@@ -47,7 +47,7 @@
         <li><strong>Helsinki / PK-seutu:</strong> HSL High-Frequency Positioning (HFP v2).</li>
         <li><strong>Turku:</strong> Föli SIRI avoin data.</li>
         <li><strong>Tampere:</strong> Nysse / ITS Factory Journeys API.</li>
-        <li><strong>16 muuta kaupunkia:</strong> Digitransit / Waltti GTFS-RT avoin MQTT-syöte (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa ja Kajaani).</li>
+        <li><strong>16 muuta kaupunkia:</strong> Waltti Open Data GTFS-RT (<code>TripUpdate</code>), yölliset GTFS-aikataulut ja Digitransit avoin MQTT-syöte (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa ja Kajaani).</li>
         <li><strong>Säävaroitukset:</strong> Ilmatieteen laitos (FMI CAP/RSS).</li>
       </ul>
 

@@ -19,8 +19,10 @@ compact static JSON files (`status.json`, `history.json`) for Cloudflare Pages!
 """
 
 import base64
+import csv
 import datetime
 import gzip
+import io
 import json
 import os
 import re
@@ -33,31 +35,35 @@ import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+import zipfile
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from zoneinfo import ZoneInfo
 
-USER_AGENT = "KulkeekoSuomi/1.0 (+https://kulkeeko.pietiniart.com)"
+FI_TZ = ZoneInfo("Europe/Helsinki")
+USER_AGENT = "KulkeekoSuomi/1.0 (+https://kulkeekosuomi.fi)"
 DEFAULT_DB = os.environ.get("KULKEEKO_DB", "/var/lib/kulkeeko/kulkeeko.db")
 DEFAULT_OUT = os.environ.get("KULKEEKO_OUT", "/var/lib/kulkeeko/public")
 
+# (slug, mqtt_feed, city_name, operator, tvv_gtfs_id, has_waltti_tripupdate)
 WALTTI_CITIES = [
-    ("oulu", "OULU", "Oulu", "OSL"),
-    ("jyvaskyla", "LINKKI", "Jyväskylä", "Linkki"),
-    ("kuopio", "Kuopio", "Kuopio", "Vilkku"),
-    ("lahti", "Lahti", "Lahti", "LSL"),
-    ("joensuu", "Joensuu", "Joensuu", "JOJO"),
-    ("hameenlinna", "Hameenlinna", "Hämeenlinna", "Waltti"),
-    ("kotka", "Kotka", "Kotka", "Jonnet"),
-    ("kouvola", "Kouvola", "Kouvola", "Koutsi"),
-    ("lappeenranta", "Lappeenranta", "Lappeenranta", "Jouko"),
-    ("mikkeli", "Mikkeli", "Mikkeli", "Waltti"),
-    ("pori", "Pori", "Pori", "PJL"),
-    ("rauma", "Rauma", "Rauma", "Gyyt"),
-    ("rovaniemi", "Rovaniemi", "Rovaniemi", "Linkkari"),
-    ("salo", "Salo", "Salo", "Paikku"),
-    ("vaasa", "Vaasa", "Vaasa", "Lifti"),
-    ("kajaani", "Kajaani", "Kajaani", "Waltti"),
+    ("oulu", "OULU", "Oulu", "OSL", 229, True),
+    ("jyvaskyla", "LINKKI", "Jyväskylä", "Linkki", 209, True),
+    ("kuopio", "Kuopio", "Kuopio", "Vilkku", 221, False),
+    ("lahti", "Lahti", "Lahti", "LSL", 223, True),
+    ("joensuu", "Joensuu", "Joensuu", "JOJO", 207, True),
+    ("hameenlinna", "Hameenlinna", "Hämeenlinna", "Waltti", 203, False),
+    ("kotka", "Kotka", "Kotka", "Jonnet", 217, False),
+    ("kouvola", "Kouvola", "Kouvola", "Koutsi", 219, False),
+    ("lappeenranta", "Lappeenranta", "Lappeenranta", "Jouko", 225, False),
+    ("mikkeli", "Mikkeli", "Mikkeli", "Waltti", 227, False),
+    ("pori", "Pori", "Pori", "PJL", 231, False),
+    ("rauma", "Rauma", "Rauma", "Gyyt", None, False),
+    ("rovaniemi", "Rovaniemi", "Rovaniemi", "Linkkari", 237, False),
+    ("salo", "Salo", "Salo", "Paikku", 239, False),
+    ("vaasa", "Vaasa", "Vaasa", "Lifti", 249, False),
+    ("kajaani", "Kajaani", "Kajaani", "Waltti", 211, False),
 ]
 
 PASSENGER_PORTS = {
@@ -678,12 +684,154 @@ def _route_sort_key(route: str) -> Tuple[int, int, str]:
     return (1, 0, route)
 
 
-def collect_waltti_mqtt_counts(duration_sec: float = 10.0) -> Dict[str, Dict[str, Any]]:
+def _parse_gtfs_hms(hms: str) -> Optional[int]:
+    if not hms:
+        return None
+    try:
+        parts = hms.strip().split(":")
+        return int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+    except Exception:
+        return None
+
+
+def _active_gtfs_services(zf: zipfile.ZipFile, date_obj: datetime.date) -> Optional[set]:
+    """Returns set of GTFS service_ids active on date_obj (for compact daily cache)."""
+    ymd = date_obj.strftime("%Y%m%d")
+    wd_col = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"][date_obj.weekday()]
+    active = set()
+    names = set(zf.namelist())
+    if "calendar.txt" in names:
+        with zf.open("calendar.txt") as f:
+            for row in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig")):
+                if row.get(wd_col) == "1" and (row.get("start_date") or "") <= ymd <= (row.get("end_date") or "99999999"):
+                    active.add(row["service_id"].strip())
+    if "calendar_dates.txt" in names:
+        with zf.open("calendar_dates.txt") as f:
+            for row in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig")):
+                if (row.get("date") or "").strip() == ymd:
+                    sid = row["service_id"].strip()
+                    etype = (row.get("exception_type") or "").strip()
+                    if etype == "1":
+                        active.add(sid)
+                    elif etype == "2":
+                        active.discard(sid)
+    return active if active else None
+
+
+def ensure_waltti_gtfs_db(cache_dir: Path) -> Optional[Path]:
     """
-    Connects briefly to open mqtt.digitransit.fi (no API key required!) to count
-    active live vehicles & routes across ALL 16 Waltti/Digitransit cities in real time.
+    Maintains a compact daily SQLite cache of today's GTFS schedules for all 15 Waltti cities
+    (refreshed once per day from Waltti's official DigitalOcean Spaces nightly GTFS archives).
+    Enables exact second-level delay calculation for ALL 15 Waltti cities!
     """
-    counts: Dict[str, Dict[str, set]] = defaultdict(lambda: {"vehicles": set(), "routes": set()})
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    db_file = cache_dir / "waltti_gtfs.db"
+    now_fi = datetime.datetime.now(FI_TZ)
+    today_str = now_fi.strftime("%Y-%m-%d")
+
+    if db_file.exists():
+        try:
+            conn = sqlite3.connect(str(db_file))
+            row = conn.execute("SELECT v FROM meta WHERE k = 'built_date'").fetchone()
+            conn.close()
+            if row and (row[0] == today_str or now_fi.hour < 3):
+                return db_file
+        except Exception:
+            pass
+
+    print("  ↻ Updating daily Waltti GTFS schedule cache (15 cities, today's trips only)...", flush=True)
+    tmp_file = cache_dir / "waltti_gtfs.db.tmp"
+    if tmp_file.exists():
+        tmp_file.unlink()
+
+    conn = sqlite3.connect(str(tmp_file))
+    conn.execute("PRAGMA synchronous = OFF")
+    conn.execute("PRAGMA journal_mode = OFF")
+    conn.execute("CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT)")
+    conn.execute("CREATE TABLE routes (feed TEXT NOT NULL, route_id TEXT NOT NULL, short_name TEXT NOT NULL, PRIMARY KEY (feed, route_id))")
+    conn.execute("CREATE TABLE stop_times (feed TEXT NOT NULL, trip_id TEXT NOT NULL, seq INTEGER NOT NULL, stop_id TEXT NOT NULL, arr_sec INTEGER NOT NULL, PRIMARY KEY (feed, trip_id, seq))")
+
+    # Include today + yesterday (for post-midnight 25:xx trips)
+    active_dates = [now_fi.date(), (now_fi - datetime.timedelta(days=1)).date()]
+
+    loaded_cities = 0
+    for _slug, mqtt_feed, name, _op, gtfs_id, _has_tu in WALTTI_CITIES:
+        if not gtfs_id:
+            continue
+        url = f"https://tvv.fra1.digitaloceanspaces.com/{gtfs_id}.zip"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                zbytes = resp.read()
+            zf = zipfile.ZipFile(io.BytesIO(zbytes))
+
+            route_rows = []
+            with zf.open("routes.txt") as f:
+                for row in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig")):
+                    rid = (row.get("route_id") or "").strip()
+                    sname = (row.get("route_short_name") or rid).strip()
+                    if rid:
+                        route_rows.append((mqtt_feed, rid, sname))
+            conn.executemany("INSERT OR REPLACE INTO routes VALUES (?, ?, ?)", route_rows)
+
+            active_sids: set = set()
+            for d_obj in active_dates:
+                s = _active_gtfs_services(zf, d_obj)
+                if s:
+                    active_sids.update(s)
+
+            wanted_trips: Optional[set] = None
+            if active_sids and "trips.txt" in zf.namelist():
+                wanted_trips = set()
+                with zf.open("trips.txt") as f:
+                    for row in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig")):
+                        if (row.get("service_id") or "").strip() in active_sids:
+                            wanted_trips.add(row["trip_id"].strip())
+
+            st_batch = []
+            with zf.open("stop_times.txt") as f:
+                for row in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig")):
+                    tid = (row.get("trip_id") or "").strip()
+                    if wanted_trips is not None and tid not in wanted_trips:
+                        continue
+                    sid = (row.get("stop_id") or "").strip()
+                    asec = _parse_gtfs_hms(row.get("arrival_time") or row.get("departure_time") or "")
+                    if tid and asec is not None:
+                        try:
+                            seq = int(row["stop_sequence"])
+                        except Exception:
+                            continue
+                        st_batch.append((mqtt_feed, tid, seq, sid, asec))
+                        if len(st_batch) >= 20000:
+                            conn.executemany("INSERT OR REPLACE INTO stop_times VALUES (?, ?, ?, ?, ?)", st_batch)
+                            st_batch.clear()
+            if st_batch:
+                conn.executemany("INSERT OR REPLACE INTO stop_times VALUES (?, ?, ?, ?, ?)", st_batch)
+            conn.commit()
+            loaded_cities += 1
+        except Exception as e:
+            print(f"    [WARN] GTFS cache skip {name} ({gtfs_id}): {e}", flush=True)
+
+    if loaded_cities == 0:
+        conn.close()
+        if tmp_file.exists():
+            tmp_file.unlink()
+        return db_file if db_file.exists() else None
+
+    conn.execute("INSERT OR REPLACE INTO meta VALUES ('built_date', ?)", (today_str,))
+    conn.commit()
+    conn.close()
+    os.replace(tmp_file, db_file)
+    print(f"  ✓ Cached GTFS schedules for {loaded_cities} Waltti cities ({db_file.stat().st_size // 1024:,} KB)", flush=True)
+    return db_file
+
+
+def collect_waltti_mqtt_snapshots(duration_sec: float = 10.0) -> Dict[str, Dict[str, Any]]:
+    """
+    Connects briefly to open mqtt.digitransit.fi (no API key required!) to capture live
+    vehicles, active routes, and per-vehicle trip/stop/timestamp telemetry across all Waltti cities.
+    """
+    feeds: Dict[str, Dict[str, Any]] = defaultdict(lambda: {"vehicles": set(), "routes": set(), "vp": {}})
     for attempt in range(2):
         try:
             sock = socket.create_connection(("mqtt.digitransit.fi", 8883), timeout=10)
@@ -741,6 +889,7 @@ def collect_waltti_mqtt_counts(duration_sec: float = 10.0) -> Dict[str, Dict[str
                     if ptype == 3:
                         tlen = struct.unpack("!H", pkt[:2])[0]
                         topic = pkt[2 : 2 + tlen].decode("utf-8", "ignore")
+                        payload = pkt[2 + tlen :]
                         # Actual Digitransit /gtfsrt/vp topic layout:
                         # [0]='' [1]='gtfsrt' [2]='vp' [3]=feed [4]='' [5]='' [6]=mode('BUS')
                         # [7]=route_id [8]=dir [9]=headsign [10]=trip [11]=stop [12]=start
@@ -749,17 +898,34 @@ def collect_waltti_mqtt_counts(duration_sec: float = 10.0) -> Dict[str, Dict[str
                         if len(parts) >= 14:
                             feed = parts[3]
                             route = (parts[18] if len(parts) > 18 and parts[18] else parts[7]).strip()
-                            veh = (parts[13] if parts[13] else parts[10]).strip()
+                            trip_id = parts[10].strip()
+                            stop_id = parts[11].strip()
+                            veh = (parts[13] if parts[13] else trip_id).strip()
                             if veh:
-                                counts[feed]["vehicles"].add(veh)
+                                feeds[feed]["vehicles"].add(veh)
                             if route:
-                                counts[feed]["routes"].add(route)
+                                feeds[feed]["routes"].add(route)
+                            if veh and trip_id and payload:
+                                seq, status, ts = None, None, None
+                                for ef, ew, ev in _iter_pb_fields(payload):
+                                    if ef == 2 and ew == 2:
+                                        for ff, fw, fv in _iter_pb_fields(ev):
+                                            if ff == 4 and fw == 2:
+                                                for vf, vw, vv in _iter_pb_fields(fv):
+                                                    if vf == 3 and vw == 0:
+                                                        seq = vv
+                                                    elif vf == 4 and vw == 0:
+                                                        status = vv
+                                                    elif vf == 5 and vw == 0:
+                                                        ts = vv
+                                if ts:
+                                    feeds[feed]["vp"][veh] = (route, trip_id, stop_id, seq, status, ts)
             try:
                 ss.sendall(b"\xe0\x00")
             except Exception:
                 pass
             ss.close()
-            if counts:
+            if feeds:
                 break
         except Exception:
             if attempt == 0:
@@ -769,46 +935,202 @@ def collect_waltti_mqtt_counts(duration_sec: float = 10.0) -> Dict[str, Dict[str
             "vehicles": len(v["vehicles"]),
             "routes": len(v["routes"]),
             "sample_routes": sorted(v["routes"], key=_route_sort_key)[:8],
+            "vp": v["vp"],
         }
-        for k, v in counts.items()
+        for k, v in feeds.items()
     }
 
 
-def collect_waltti_cities() -> List[Dict[str, Any]]:
+def _collect_waltti_tripupdate_delays(
+    slug: str,
+    mqtt_feed: str,
+    auth_hdr: Dict[str, str],
+    gtfs_conn: sqlite3.Connection,
+) -> List[Tuple[str, int, str]]:
+    """
+    Fetches official Waltti GTFS-RT TripUpdates (Unix predicted stop times) and computes exact
+    second-level delays against the daily GTFS stop_times schedule cache for currently active trips.
+    """
+    raw = http_get(f"https://data.waltti.fi/{slug}/api/gtfsrealtime/v1.0/feed/tripupdate", headers=auth_hdr, timeout=12)
+    now_ts = int(time.time())
+    active_tu: Dict[Tuple[str, int], Tuple[str, str, int]] = {}
+
+    for fnum, wtype, val in _iter_pb_fields(raw):
+        if fnum != 2 or wtype != 2:
+            continue
+        tu_bytes = None
+        for ef, ew, ev in _iter_pb_fields(val):
+            if ef == 3 and ew == 2:
+                tu_bytes = ev
+        if not tu_bytes:
+            continue
+        trip_id, route_id, start_date = "", "", ""
+        first_seq, first_time = None, None
+        cancelled = False
+        for tf, tw, tv in _iter_pb_fields(tu_bytes):
+            if tf == 1 and tw == 2:
+                for df, dw, dv in _iter_pb_fields(tv):
+                    if df == 1 and dw == 2:
+                        trip_id = dv.decode("utf-8", "ignore")
+                    elif df == 3 and dw == 2:
+                        start_date = dv.decode("utf-8", "ignore")
+                    elif df == 4 and dw == 0 and dv == 3:
+                        cancelled = True
+                    elif df == 5 and dw == 2:
+                        route_id = dv.decode("utf-8", "ignore")
+            elif tf == 2 and tw == 2 and first_time is None:
+                seq, arr_t, dep_t = None, None, None
+                for sf, sw, sv in _iter_pb_fields(tv):
+                    if sf == 1 and sw == 0:
+                        seq = sv
+                    elif sf == 2 and sw == 2:
+                        for af, aw, av in _iter_pb_fields(sv):
+                            if af == 2 and aw == 0:
+                                arr_t = av
+                    elif sf == 3 and sw == 2:
+                        for af, aw, av in _iter_pb_fields(sv):
+                            if af == 2 and aw == 0:
+                                dep_t = av
+                if seq is not None and (arr_t or dep_t):
+                    first_seq = seq
+                    first_time = arr_t or dep_t
+        if cancelled or not trip_id or first_seq is None or not first_time:
+            continue
+        # Only count trips actively running right now (ignore scheduled trips hours in the future)
+        if not (now_ts - 600 <= first_time <= now_ts + 1800):
+            continue
+        active_tu[(trip_id, first_seq)] = (route_id, start_date, first_time)
+
+    if not active_tu:
+        return []
+
+    route_map = dict(gtfs_conn.execute("SELECT route_id, short_name FROM routes WHERE feed = ?", (mqtt_feed,)).fetchall())
+    samples: List[Tuple[str, int, str]] = []
+    now_fi = datetime.datetime.now(FI_TZ)
+    today_mid = datetime.datetime(now_fi.year, now_fi.month, now_fi.day, tzinfo=FI_TZ).timestamp()
+
+    for (trip_id, seq), (route_id, start_date, pred_ts) in active_tu.items():
+        row = gtfs_conn.execute(
+            "SELECT arr_sec FROM stop_times WHERE feed = ? AND trip_id = ? AND seq = ?",
+            (mqtt_feed, trip_id, seq),
+        ).fetchone()
+        if not row:
+            continue
+        if len(start_date) == 8:
+            try:
+                y, mo, da = int(start_date[:4]), int(start_date[4:6]), int(start_date[6:8])
+                midnight = datetime.datetime(y, mo, da, tzinfo=FI_TZ).timestamp()
+            except Exception:
+                midnight = today_mid
+        else:
+            midnight = today_mid
+        sched_ts = midnight + row[0]
+        delay_sec = int(pred_ts - sched_ts)
+        if -1200 <= delay_sec <= 5400:
+            line = route_map.get(route_id, route_id)
+            samples.append((line, delay_sec, ""))
+    return samples
+
+
+def _collect_mqtt_gtfs_delays(
+    mqtt_feed: str,
+    vp_map: Dict[str, Tuple[str, str, str, Optional[int], Optional[int], int]],
+    gtfs_conn: sqlite3.Connection,
+) -> List[Tuple[str, int, str]]:
+    """
+    Computes live bus delays for any Waltti city by comparing Digitransit MQTT VehiclePosition
+    (trip_id, stop_sequence, stop_status, GPS timestamp) against the city's GTFS stop_times cache.
+    """
+    if not vp_map:
+        return []
+    now_fi = datetime.datetime.now(FI_TZ)
+    midnight = datetime.datetime(now_fi.year, now_fi.month, now_fi.day, tzinfo=FI_TZ).timestamp()
+    samples: List[Tuple[str, int, str]] = []
+
+    for _veh, (route, trip_id, stop_id, seq, status, ts) in vp_map.items():
+        rows = gtfs_conn.execute(
+            "SELECT seq, stop_id, arr_sec FROM stop_times WHERE feed = ? AND trip_id = ? ORDER BY seq ASC",
+            (mqtt_feed, trip_id),
+        ).fetchall()
+        if not rows:
+            continue
+        idx = None
+        for i, (sq, sid, _asec) in enumerate(rows):
+            if (seq is not None and sq == seq) or (stop_id and sid == stop_id):
+                idx = i
+                break
+        if idx is None:
+            continue
+        cur_arr = rows[idx][2]
+        base_mid = midnight - 86400 if (now_fi.hour < 4 and cur_arr >= 86400) else midnight
+        sched_cur = base_mid + cur_arr
+        if status in (0, 1) or idx == 0:
+            delay_sec = int(ts - sched_cur)
+        else:
+            sched_prev = base_mid + rows[idx - 1][2]
+            sched_mid = (sched_prev + sched_cur) / 2.0
+            delay_sec = int(ts - sched_mid)
+        if -1200 <= delay_sec <= 5400:
+            samples.append((route, delay_sec, ""))
+    return samples
+
+
+def collect_waltti_cities(cache_dir: Path) -> List[Dict[str, Any]]:
     cid = os.environ.get("WALTTI_CLIENT_ID", "").strip()
     csec = os.environ.get("WALTTI_CLIENT_SECRET", "").strip()
+    auth_hdr = (
+        {
+            "Authorization": "Basic " + base64.b64encode(f"{cid}:{csec}".encode()).decode(),
+            "Accept": "*/*",
+        }
+        if (cid and csec) else None
+    )
+
+    gtfs_db = ensure_waltti_gtfs_db(cache_dir)
+    gtfs_conn = sqlite3.connect(str(gtfs_db)) if gtfs_db else None
+    mqtt_stats = collect_waltti_mqtt_snapshots(duration_sec=10.0)
     out: List[Dict[str, Any]] = []
 
-    if cid and csec:
-        token = base64.b64encode(f"{cid}:{csec}".encode()).decode()
-        auth_hdr = {"Authorization": f"Basic {token}"}
-        for slug, _mqtt_feed, name, op in WALTTI_CITIES:
-            try:
-                raw = http_get(f"https://data.waltti.fi/{slug}/api/gtfsrealtime/v1.0/feed/tripupdate", headers=auth_hdr, timeout=8)
-                updates = parse_gtfs_rt_trip_updates(raw)
-                samples = [(u["route_id"], u["delay_sec"], "") for u in updates if not u["cancelled"]]
-                out.append(_summarize_city_delays(slug, name, op, samples, source_mode="live_delays"))
-            except Exception:
-                out.append(_summarize_city_delays(slug, name, op, [], source_mode="unavailable"))
-        return out
+    for slug, mqtt_feed, name, op, gtfs_id, has_waltti_tu in WALTTI_CITIES:
+        st = mqtt_stats.get(mqtt_feed, {"vehicles": 0, "routes": 0, "sample_routes": [], "vp": {}})
+        samples: List[Tuple[str, int, str]] = []
 
-    # Zero-key live mode via open Digitransit MQTT vehicle telemetry!
-    mqtt_stats = collect_waltti_mqtt_counts(duration_sec=10.0)
-    for slug, mqtt_feed, name, op in WALTTI_CITIES:
-        st = mqtt_stats.get(mqtt_feed, {"vehicles": 0, "routes": 0, "sample_routes": []})
-        out.append({
-            "id": slug,
-            "city": name,
-            "operator": op,
-            "mode": "live_vehicles",
-            "active_vehicles": st["vehicles"],
-            "active_routes": st["routes"],
-            "sample_routes": st.get("sample_routes", []),
-            "on_time_pct": None,
-            "avg_delay_min": None,
-            "delayed_3m_count": None,
-            "worst_lines": [],
-        })
+        # 1. Prefer official Waltti GTFS-RT TripUpdate for Oulu, Jyväskylä, Lahti, Joensuu
+        if gtfs_conn and auth_hdr and has_waltti_tu:
+            try:
+                samples = _collect_waltti_tripupdate_delays(slug, mqtt_feed, auth_hdr, gtfs_conn)
+            except Exception as e:
+                print(f"    [WARN] Waltti TripUpdate {name} fallback to MQTT: {e}", flush=True)
+
+        # 2. For all other Waltti cities (and fallback), compute live delays via MQTT + GTFS schedule!
+        if not samples and gtfs_conn and gtfs_id and st["vp"]:
+            try:
+                samples = _collect_mqtt_gtfs_delays(mqtt_feed, st["vp"], gtfs_conn)
+            except Exception as e:
+                print(f"    [WARN] MQTT+GTFS delay {name}: {e}", flush=True)
+
+        if samples:
+            city_obj = _summarize_city_delays(slug, name, op, samples, source_mode="live_delays")
+            city_obj["active_routes"] = st["routes"]
+            city_obj["sample_routes"] = st.get("sample_routes", [])
+            out.append(city_obj)
+        else:
+            out.append({
+                "id": slug,
+                "city": name,
+                "operator": op,
+                "mode": "live_vehicles",
+                "active_vehicles": st["vehicles"],
+                "active_routes": st["routes"],
+                "sample_routes": st.get("sample_routes", []),
+                "on_time_pct": None,
+                "avg_delay_min": None,
+                "delayed_3m_count": None,
+                "worst_lines": [],
+            })
+
+    if gtfs_conn:
+        gtfs_conn.close()
     return out
 
 
@@ -1279,8 +1601,8 @@ def main() -> None:
         except Exception as e:
             print(f"  [WARN] {name} failed: {e}", flush=True)
 
-    print("[4/5] Collecting 15 Waltti cities (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, ...)...", flush=True)
-    cities.extend(collect_waltti_cities())
+    print("[4/6] Collecting 16 Waltti/Digitransit cities (exact delays + GTFS schedules)...", flush=True)
+    cities.extend(collect_waltti_cities(db_path.parent))
 
     print("[5/6] Collecting Finavia Public Flights (all Finnish airports)...", flush=True)
     try:
