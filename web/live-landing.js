@@ -205,10 +205,7 @@
           th.scope = "row";
           tr.appendChild(th);
           tr.appendChild(el("td", "cell-nowrap", (r.direction_label || "—").replace("→ ", "→\u00A0")));
-          const speedText = r.free_speed_kmh
-            ? `${r.speed_kmh} / ${r.free_speed_kmh}\u00A0km/h`
-            : `${r.speed_kmh}\u00A0km/h`;
-          tr.appendChild(el("td", "cell-nowrap", speedText));
+          tr.appendChild(el("td", "cell-nowrap", `${r.speed_kmh}\u00A0km/h`));
           const tdStat = el("td", "cell-nowrap");
           const pClass = r.pct_of_free < 50 ? "pill-badge pill-bad" : "pill-badge pill-warn";
           tdStat.appendChild(el("span", pClass, `${r.severity} (${r.pct_of_free}\u00A0%)`));

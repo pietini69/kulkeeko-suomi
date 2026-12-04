@@ -697,10 +697,7 @@
           tdDir.setAttribute("data-label", "Suunta");
           tr.appendChild(tdDir);
 
-          const speedText = r.free_speed_kmh
-            ? `${r.speed_kmh} / ${r.free_speed_kmh}\u00A0km/h`
-            : `${r.speed_kmh}\u00A0km/h`;
-          const tdSpd = el("td", "cell-nowrap", speedText);
+          const tdSpd = el("td", "cell-nowrap", `${r.speed_kmh}\u00A0km/h`);
           tdSpd.setAttribute("data-label", "Nopeus");
           tr.appendChild(tdSpd);
 
