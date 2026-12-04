@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>VR viivästyskorvaus &amp; myöhässä olevat junat tänään — Kulkeeko Suomi</title>
+  <meta name="description" content="Tarkista livenä, mitkä VR:n junat ylittävät tänään 60 min (25 %) tai 120 min (50 %) viivästyskorvausrajan. Selkeä hakuohje ja suora linkki VR:n korvauslomakkeelle.">
+  <link rel="canonical" href="https://kulkeekosuomi.fi/vr-korvaus">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <meta name="theme-color" content="#080d17">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fi_FI">
+  <meta property="og:site_name" content="Kulkeeko Suomi">
+  <meta property="og:title" content="VR viivästyskorvaus tänään — 60 min (25 %) &amp; 120 min (50 %) korvausvahti">
+  <meta property="og:description" content="Katso livenä korvausrajan ylittäneet VR-junat tänään sekä selkeä 1 minuutin ohje korvauksen hakemiseen.">
+  <meta property="og:url" content="https://kulkeekosuomi.fi/vr-korvaus">
+  <meta property="og:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Paljonko VR maksaa korvausta junan myöhästymisestä?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "VR maksaa kaukoliikenteen kertalipusta 25 % korvauksen, kun juna on määräasemalla 60–119 minuuttia myöhässä, ja 50 % korvauksen, kun myöhästyminen on 120 minuuttia tai enemmän. Pienin maksettava korvaus on 4 €."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kuinka kauan VR:n viivästyskorvausta voi hakea?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Viivästyskorvaushakemus on tehtävä VR:lle viimeistään 6 kuukauden kuluessa matkasta lipun tilausnumerolla."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Koskeeko VR:n viivästyskorvaus myös lähijunia tai sarjalippuja?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "25 % / 50 % vakiokorvaus koskee kaukoliikenteen kertalippuja (IC, Pendolino, yöjunat ja kaukoliikenteen taajamajunat). Sarja- ja kausilipuille on omat toistuvien viivästysten hyvityskäytännöt, ja HSL-alueen lähijunissa sovelletaan HSL:n ehtoja."
+        }
+      }
+    ]
+  }
+  </script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
+</head>
+<body data-landing="vr">
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="/">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Kulkeeko Suomi</span>
+      </a>
+      <nav class="nav-links" aria-label="Päävalikko">
+        <a href="/">← Koko tilannekuva</a>
+        <a href="/lentokorvaus">EU261-lentokorvaus</a>
+        <a href="/tietoa">Tietoa</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>VR viivästyskorvausvahti tänään</h1>
+          <p class="subtitle">Reaaliaikainen seuranta Fintraffic Digitraffic -datasta: näe heti, mitkä VR:n junat ylittävät 60 min tai 120 min korvausrajan.</p>
+        </div>
+        <div class="index-badge" aria-live="polite">
+          <div id="vr-comp-count" class="index-score status-ok">0</div>
+          <div>
+            <div class="index-label">Korvausrajan ylittänyttä junaa tänään</div>
+            <div id="landing-updated" class="index-meta">Päivitetty: --</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-kicker">Junien täsmällisyys nyt</div>
+          <div id="vr-ontime-pct" class="kpi-value">--%</div>
+          <div class="kpi-sub">Kaukoliikenne ≤ 5 min / lähiliikenne ≤ 3 min</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Myöhässä &amp; peruttu nyt</div>
+          <div id="vr-delayed-count" class="kpi-value">--</div>
+          <div class="kpi-sub">Päivittyy automaattisesti 3 min välein</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Korvausrajat (kaukoliikenne)</div>
+          <div class="kpi-value">25 % / 50 %</div>
+          <div class="kpi-sub">≥ 60 min → 25 % • ≥ 120 min → 50 % (min 4 €)</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="comp-box">
+        <div class="section-head">
+          <h2 class="section-title">Tänään korvausrajan ylittäneet VR-junat (≥ 60 min)</h2>
+          <a href="https://www.vr.fi/asiakaspalvelu/korvaukset-ja-hyvitykset" target="_blank" rel="noopener">Avaa VR:n korvauslomake →</a>
+        </div>
+        <div id="vr-comp-list" class="comp-list">
+          <p class="section-note">Ladataan päivän korvauslistaa...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Pahimmin myöhässä olevat junat juuri nyt</h2>
+        <a href="/#junat">Näytä kaikki junat etusivulla →</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Juna</th>
+              <th scope="col">Reitti</th>
+              <th scope="col">Viive</th>
+              <th scope="col">Laji</th>
+            </tr>
+          </thead>
+          <tbody id="vr-delayed-body">
+            <tr><td colspan="4">Ladataan junatietoja...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Näin haet VR:n viivästyskorvauksen minuutissa</h2>
+      </div>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <h3>1. Tarkista viivästysrajat</h3>
+          <ul>
+            <li><strong>60–119 min myöhässä määräasemalla:</strong> 25 % kertalipun hinnasta.</li>
+            <li><strong>120 min tai enemmän myöhässä:</strong> 50 % kertalipun hinnasta.</li>
+            <li>Pienin maksettava korvaus on 4 €. Koskee IC-, Pendolino-, yö- ja kaukoliikenteen taajamajunia.</li>
+          </ul>
+        </article>
+        <article class="guide-card">
+          <h3>2. Täytä lomake tilausnumerolla</h3>
+          <ol>
+            <li>Etsi junalipun tilausnumero sähköpostista tai VR Matkalla -sovelluksesta.</li>
+            <li>Avaa <a href="https://www.vr.fi/asiakaspalvelu/korvaukset-ja-hyvitykset" target="_blank" rel="noopener">VR:n korvauslomake</a> ja syötä tilausnumero.</li>
+            <li>Valitse maksu pankkitilille tai VR:n matkalahjakorttina (hakuaika 6 kk matkasta).</li>
+          </ol>
+        </article>
+        <article class="guide-card">
+          <h3>3. Jatkoyhteys &amp; sarjaliput</h3>
+          <p>Jos VR:n jatkoyhteys katkeaa ensimmäisen junan myöhästyessä, VR järjestää vaihtoehtoisen kuljetuksen määränpäähän. Myös sarja- ja kausilipuista voi hakea hyvitystä toistuvista viivästyksistä.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Data: Fintraffic Digitraffic (CC 4.0 BY)</p>
+      <div class="footer-links">
+        <a href="/">Etusivu</a>
+        <a href="/lentokorvaus">EU261-lentokorvausvahti</a>
+        <a href="/tietoa">Tietoa palvelusta</a>
+        <a href="/tietosuoja">Tietosuojaseloste</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="live-landing.js" defer></script>
+</body>
+</html>

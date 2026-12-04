@@ -634,6 +634,56 @@
   // Event listeners
   document.getElementById("refresh-btn")?.addEventListener("click", fetchStatus);
 
+  // Share / copy link button (Web Share API on mobile, Async Clipboard fallback)
+  let shareTimer = null;
+  let lastShareMsg = "";
+  function reportShare(btn, ok, msgText) {
+    const tip = document.getElementById("share-status");
+    if (!btn || !tip) return;
+    clearTimeout(shareTimer);
+    btn.removeAttribute("data-copied");
+    btn.removeAttribute("data-failed");
+    let message = msgText || (ok ? "Linkki kopioitu" : "Kopiointi epäonnistui");
+    if (message === lastShareMsg) message += "\u00A0";
+    lastShareMsg = message;
+    tip.textContent = "";
+    void btn.offsetWidth;
+    btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+    requestAnimationFrame(() => {
+      tip.textContent = message;
+    });
+    shareTimer = setTimeout(() => {
+      btn.removeAttribute("data-copied");
+      btn.removeAttribute("data-failed");
+      tip.textContent = "";
+    }, 2400);
+  }
+
+  document.getElementById("share-btn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const url = "https://kulkeekosuomi.fi/";
+    const idx = latestData?.overall_index !== undefined ? `${Number(latestData.overall_index).toFixed(1)} %` : "";
+    const text = idx
+      ? `Kulkeeko Suomi tänään? Täsmällisyysindeksi nyt ${idx} — katso junat, lennot ja 19 kaupungin bussit livenä:`
+      : "Kulkeeko Suomi tänään? Katso VR-junien, lentojen ja 19 kaupungin bussien tilanne livenä:";
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Kulkeeko Suomi", text, url });
+        reportShare(btn, true, "Jaettu");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      reportShare(btn, true, "Linkki kopioitu");
+    } catch {
+      reportShare(btn, false, "Kopiointi epäonnistui");
+    }
+  });
+
   document.querySelectorAll("[data-train-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("[data-train-filter]").forEach((b) => b.classList.remove("active"));

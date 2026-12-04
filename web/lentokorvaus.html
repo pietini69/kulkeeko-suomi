@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Lentokorvaus (EU261) &amp; myöhässä olevat lennot tänään — Kulkeeko Suomi</title>
+  <meta name="description" content="Seuraa livenä Helsinki-Vantaan ja Suomen lentoasemien myöhästyneitä ja peruttuja lentoja (≥ 3 h). EU261-lentokorvausopas (250–600 €) ilman perintäpalveluiden palkkioita.">
+  <link rel="canonical" href="https://kulkeekosuomi.fi/lentokorvaus">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <meta name="theme-color" content="#080d17">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fi_FI">
+  <meta property="og:site_name" content="Kulkeeko Suomi">
+  <meta property="og:title" content="EU261-lentokorvausvahti tänään — 250–600 € myöhästyneestä tai perutusta lennosta">
+  <meta property="og:description" content="Live-seuranta Finavian lentoasemien ≥ 3 h myöhästyneille ja perutuille lennoille + selkeä ohje korvauksen hakemiseen suoraan lentoyhtiöltä.">
+  <meta property="og:url" content="https://kulkeekosuomi.fi/lentokorvaus">
+  <meta property="og:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Milloin myöhästyneestä lennosta saa EU261-korvausta?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "EU261-vakiokorvaus maksetaan, kun lento saapuu lopulliseen määränpäähän vähintään 3 tuntia myöhässä tai perutaan alle 14 vrk ennen lähtöä, ja syy on lentoyhtiön vastuulla (esim. tekninen vika tai miehistöpula)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kuinka suuri EU261-vakiokorvaus on?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Vakiokorvaus on 250 € alle 1 500 km lennoilla, 400 € 1 500–3 500 km Euroopan lennoilla ja 600 € yli 3 500 km kaukolennoilla (300 € jos myöhästyminen on 3–4 h)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kannattaako lentokorvaus hakea suoraan lentoyhtiöltä vai perintäfirmalta?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Korvaushakemus kannattaa aina tehdä ensin itse suoraan lentoyhtiön verkkosivujen lomakkeella (esim. Finnair, Norwegian, SAS), jolloin saat 100 % korvauksesta ilman välikäsien 25–35 % palkkiota."
+        }
+      }
+    ]
+  }
+  </script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
+</head>
+<body data-landing="flights">
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="/">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Kulkeeko Suomi</span>
+      </a>
+      <nav class="nav-links" aria-label="Päävalikko">
+        <a href="/">← Koko tilannekuva</a>
+        <a href="/vr-korvaus">VR-korvausvahti</a>
+        <a href="/tietoa">Tietoa</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>EU261-lentokorvausvahti tänään</h1>
+          <p class="subtitle">Reaaliaikainen seuranta Helsinki-Vantaan ja kaikkien Finavian lentoasemien ≥ 3 h myöhästyneille sekä perutuille lennoille.</p>
+        </div>
+        <div class="index-badge" aria-live="polite">
+          <div id="fl-eu261-count" class="index-score status-ok">0</div>
+          <div>
+            <div class="index-label">EU261-ehdokaslennot tänään</div>
+            <div id="landing-updated" class="index-meta">Päivitetty: --</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-kicker">Lentojen täsmällisyys nyt</div>
+          <div id="fl-ontime-pct" class="kpi-value">--%</div>
+          <div class="kpi-sub">Finavia Public Flights (täsmällinen &lt; 15 min)</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Myöhässä &amp; peruttu nyt</div>
+          <div id="fl-delayed-count" class="kpi-value">--</div>
+          <div class="kpi-sub">Päivittyy automaattisesti 3 min välein</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">EU261-vakiokorvaus</div>
+          <div class="kpi-value">250–600 €</div>
+          <div class="kpi-sub">≥ 3 h saapumisviive tai peruutus (&lt; 14 vrk)</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="comp-box">
+        <div class="section-head">
+          <h2 class="section-title">Tänään ≥ 3 h myöhässä tai perutut lennot (EU261)</h2>
+          <a href="https://www.kkv.fi/kuluttaja-asiat/matkustaminen/lentomatkustajan-oikeudet/" target="_blank" rel="noopener">KKV:n ohjeet →</a>
+        </div>
+        <div id="fl-eu261-list" class="comp-list">
+          <p class="section-note">Ladataan päivän lentokorvauslistaa...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Pahimmin myöhässä olevat lennot juuri nyt</h2>
+        <a href="/#lennot">Näytä kaikki lennot etusivulla →</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Lento</th>
+              <th scope="col">Lentoasema</th>
+              <th scope="col">Kohde / Lähtö</th>
+              <th scope="col">Viive</th>
+            </tr>
+          </thead>
+          <tbody id="fl-delayed-body">
+            <tr><td colspan="4">Ladataan lentotietoja...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">EU261-vakiokorvauksen määrä ja hakuohje</h2>
+      </div>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <h3>1. Vakiokorvausten summat</h3>
+          <ul>
+            <li><strong>Alle 1 500 km</strong> (kotimaa, Pohjoismaat, Baltia): <strong>250 €</strong></li>
+            <li><strong>1 500–3 500 km</strong> (Eurooppa): <strong>400 €</strong></li>
+            <li><strong>Yli 3 500 km</strong> (kaukolennot EU:n ulkopuolelle): <strong>600 €</strong> (300 € jos viive 3–4 h)</li>
+          </ul>
+        </article>
+        <article class="guide-card">
+          <h3>2. Milloin korvaus kuuluu?</h3>
+          <ul>
+            <li>Korvaus maksetaan, kun syy on lentoyhtiön vastuulla (tekninen vika, miehistöpula, aikatauluketjuuntuminen).</li>
+            <li>Poikkeukselliset olosuhteet (ankara sää, lennonjohtolakko) vapauttavat rahakorvauksesta, mutta <strong>ateria- ja hotellihuolenpito kuuluu aina</strong>.</li>
+          </ul>
+        </article>
+        <article class="guide-card">
+          <h3>3. Hae 100 % itse ilman välikäsiä</h3>
+          <ol>
+            <li>Säilytä varausnumero, tarkastuskortti ja mahdollisten ruoka-/hotellikulujen kuitit.</li>
+            <li>Tee maksuton korvausvaatimus suoraan lentoyhtiön omalla lomakkeella (esim. Finnair, Norwegian, SAS).</li>
+            <li>Riitatilanteessa auttaa maksuton <a href="https://www.kkv.fi/kuluttaja-asiat/matkustaminen/lentomatkustajan-oikeudet/" target="_blank" rel="noopener">KKV / Kuluttajaneuvonta</a>.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Data: Finavia Public Flights</p>
+      <div class="footer-links">
+        <a href="/">Etusivu</a>
+        <a href="/vr-korvaus">VR-korvausvahti</a>
+        <a href="/tietoa">Tietoa palvelusta</a>
+        <a href="/tietosuoja">Tietosuojaseloste</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="live-landing.js" defer></script>
+</body>
+</html>

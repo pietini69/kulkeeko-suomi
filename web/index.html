@@ -7,8 +7,83 @@
   <title>Kulkeeko Suomi — Junien, lentojen, bussien ja laivojen myöhästymiset &amp; täsmällisyys nyt</title>
   <meta name="description" content="Suomen joukkoliikenteen reaaliaikainen tilannekuva: VR-junien myöhästymiset ja korvausvahti (≥60 min), Finavian lentokenttien lennot, 19 kaupungin bussit sekä matkustajalaivat.">
   <link rel="canonical" href="https://kulkeekosuomi.fi/">
+  <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <meta name="theme-color" content="#080d17">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fi_FI">
+  <meta property="og:site_name" content="Kulkeeko Suomi">
+  <meta property="og:title" content="Kulkeeko Suomi tänään? Junien, lentojen &amp; 19 kaupungin bussien tilanne nyt">
+  <meta property="og:description" content="Reaaliaikainen liikenneseuranta (päivittyy 3 min välein): VR-junat + 60/120 min korvausvahti, Finavian lennot + EU261, 19 kaupungin bussit ja laivat.">
+  <meta property="og:url" content="https://kulkeekosuomi.fi/">
+  <meta property="og:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kulkeeko Suomi — Suomen joukkoliikenteen reaaliaikainen tilannekuva">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kulkeeko Suomi tänään? Suomen joukkoliikenteen tilannekuva">
+  <meta name="twitter:description" content="VR-junien ja Finavian lentojen myöhästymiset, korvausvahdit sekä 19 kaupungin bussit livenä.">
+  <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta name="twitter:image:alt" content="Kulkeeko Suomi — Suomen joukkoliikenteen reaaliaikainen tilannekuva">
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Kulkeeko Suomi",
+        "url": "https://kulkeekosuomi.fi/",
+        "inLanguage": "fi",
+        "description": "Suomen joukkoliikenteen reaaliaikainen tilannekuva: VR-junat, Finavian lennot, 19 kaupungin bussit, matkustajalaivat sekä VR- ja EU261-korvausvahdit."
+      },
+      {
+        "@type": "WebApplication",
+        "name": "Kulkeeko Suomi",
+        "url": "https://kulkeekosuomi.fi/",
+        "applicationCategory": "TravelApplication",
+        "operatingSystem": "All",
+        "inLanguage": "fi",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "EUR"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Milloin VR maksaa viivästyskorvausta myöhästyneestä junasta?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "VR maksaa kaukoliikenteen kertalipusta 25 % korvauksen, kun juna on määräasemalla 60–119 minuuttia myöhässä, ja 50 % korvauksen, kun myöhästyminen on 120 minuuttia tai enemmän. Pienin maksettava korvaus on 4 €."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Kuinka suuri on EU261-lentokorvaus myöhästyneestä tai perutusta lennosta?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "EU-asetuksen 261/2004 mukainen vakiokorvaus ≥ 3 tuntia myöhästyneestä tai perutusta lennosta on 250 € alle 1 500 km lennoilla, 400 € 1 500–3 500 km lennoilla ja 600 € yli 3 500 km kaukolennoilla, kun syy on lentoyhtiön vastuulla."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Mistä Kulkeeko Suomi -sivuston data tulee ja kuinka usein se päivittyy?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tiedot päivittyvät automaattisesti 3 minuutin välein avoimista rajapinnoista: Fintraffic Digitraffic (junat ja meriliikenne), Finavia Public Flights, HSL, Turku Föli, Tampere Nysse, Waltti/Digitransit (16 kaupunkia) ja Ilmatieteen laitos (FMI)."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -26,6 +101,10 @@
         <a href="#laivat">Laivat</a>
         <a href="#historia">Historia</a>
         <button type="button" id="refresh-btn" class="btn-refresh">↻ Päivitä</button>
+        <span class="share-wrap">
+          <button type="button" id="share-btn" class="btn-refresh">Jaa</button>
+          <span id="share-status" class="share-tip" role="status"></span>
+        </span>
       </nav>
     </div>
   </header>
@@ -272,7 +351,7 @@
     <section id="opas" class="section">
       <div class="section-head">
         <h2 class="section-title">Opas: Näin haet VR:n viivästyskorvauksen</h2>
-        <p class="section-note">EU:n rautatiematkustajien oikeudet &amp; VR:n kaukoliikenteen vakiokorvaukset</p>
+        <a href="/vr-korvaus">Avaa koko VR-korvausvahtisivu →</a>
       </div>
       <div class="guide-grid">
         <article class="guide-card">
@@ -302,7 +381,7 @@
     <section id="eu261" class="section">
       <div class="section-head">
         <h2 class="section-title">Opas: Lentomatkustajan EU261-vakiokorvaus (250–600 €)</h2>
-        <p class="section-note">EU-asetus 261/2004 koskee kaikkia EU:sta lähteviä lentoja sekä EU-lentoyhtiöiden lentoja EU:hun</p>
+        <a href="/lentokorvaus">Avaa koko EU261-lentokorvaussivu →</a>
       </div>
       <div class="guide-grid">
         <article class="guide-card">
@@ -375,10 +454,10 @@
     <div class="container">
       <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Toteutus: <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">Niko Pietinen / PietiniArt</a> • Data: Fintraffic Digitraffic (CC 4.0 BY), Finavia, HSL, Föli, Nysse, Digitransit/Waltti &amp; FMI</p>
       <div class="footer-links">
-        <a href="/tietoa.html">Tietoa palvelusta &amp; datalähteet</a>
-        <a href="/tietosuoja.html">Tietosuojaseloste (GDPR)</a>
-        <a href="#opas">VR-korvausopas</a>
-        <a href="#eu261">Lentokorvaukset (EU261)</a>
+        <a href="/vr-korvaus">VR-korvausvahti &amp; opas</a>
+        <a href="/lentokorvaus">EU261-lentokorvausvahti</a>
+        <a href="/tietoa">Tietoa palvelusta &amp; datalähteet</a>
+        <a href="/tietosuoja">Tietosuojaseloste (GDPR)</a>
         <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">PietiniArt-kauppa</a>
       </div>
     </div>

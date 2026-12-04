@@ -140,12 +140,52 @@ a:hover { text-decoration: underline; }
   background: var(--surface);
   color: var(--text);
   border-radius: 999px;
+  min-inline-size: 36px;
+  min-block-size: 32px;
   padding: 0.34rem 0.85rem;
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
 }
 .btn-refresh:hover { border-color: var(--accent); }
+
+.share-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.share-tip {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  white-space: nowrap;
+  background: var(--surface-elev);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 50;
+}
+
+.share-wrap:has(#share-btn[data-copied]) .share-tip,
+.share-wrap:has(#share-btn[data-failed]) .share-tip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-tip {
+    transform: none;
+    transition: opacity 0.12s linear;
+  }
+}
 
 /* Hero / Traffic Light Overview */
 .hero { padding-block: 2.2rem 1.5rem; }

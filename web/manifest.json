@@ -1,0 +1,19 @@
+{
+  "name": "Kulkeeko Suomi — Joukkoliikenteen tilannekuva",
+  "short_name": "Kulkeeko Suomi",
+  "description": "Reaaliaikainen liikenneseuranta Suomen junille, lennoille, 19 kaupungin busseille, laivoille sekä VR- ja EU261-korvausvahdeille.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080d17",
+  "theme_color": "#080d17",
+  "lang": "fi",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
