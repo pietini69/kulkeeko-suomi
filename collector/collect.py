@@ -1689,7 +1689,9 @@ def main() -> None:
     # Optional outbound publish to GitHub Gist (zero home-IP exposure for Cloudflare Pages!)
     gist_id = os.environ.get("KULKEEKO_GIST_ID", "").strip()
     gh_token = os.environ.get("KULKEEKO_GH_TOKEN", "").strip()
-    if gist_id and gh_token:
+    gist_attempted = bool(gist_id and gh_token)
+    gist_ok = False
+    if gist_attempted:
         try:
             body = json.dumps({"files": {"status.json": {"content": json_text}}}).encode("utf-8")
             req = urllib.request.Request(
@@ -1704,6 +1706,7 @@ def main() -> None:
                 },
             )
             with urllib.request.urlopen(req, timeout=15) as resp:
+                gist_ok = 200 <= resp.status < 300
                 print(f"☁️  Published status.json to GitHub Gist ({resp.status})", flush=True)
         except Exception as e:
             print(f"⚠️  Gist publish failed: {e}", flush=True)
@@ -1727,6 +1730,40 @@ def main() -> None:
                 print(f"☁️  Published status.json to Cloudflare ({resp.status})", flush=True)
         except Exception as e:
             print(f"⚠️  Cloudflare publish failed: {e}", flush=True)
+
+    # Write watchdog heartbeat ONLY when collection + configured remote publish succeeded
+    publish_ok = (gist_ok if gist_attempted else True)
+    if publish_ok:
+        hb_path = Path(os.environ.get("KULKEEKO_HEARTBEAT", str(db_path.parent / "last_publish_ok.json")))
+        hb_payload = {
+            "ts": time.time(),
+            "updated_utc": status_payload["updated_utc"],
+            "updated_fi": status_payload["updated_fi"],
+            "overall_index": overall_index,
+            "trains_active": trains.get("total_active", 0),
+            "buses_active": total_bus_vehicles,
+            "flights_tracked": flights.get("total_flights", 0),
+            "gist_ok": gist_ok if gist_attempted else None,
+        }
+        try:
+            tmp_hb = hb_path.with_suffix(".tmp")
+            tmp_hb.write_text(json.dumps(hb_payload, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp_hb, hb_path)
+        except Exception as e:
+            print(f"⚠️  Heartbeat write failed: {e}", flush=True)
+
+        # Optional external dead-man's-switch ping (e.g. Healthchecks.io)
+        hc_url = os.environ.get("KULKEEKO_HEALTHCHECK_URL", "").strip()
+        if hc_url:
+            try:
+                hc_req = urllib.request.Request(hc_url, method="GET", headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(hc_req, timeout=10):
+                    pass
+            except Exception as e:
+                print(f"⚠️  Healthcheck ping failed: {e}", flush=True)
+    else:
+        print("❌ Publish failed — skipping watchdog heartbeat and exiting with error.", flush=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

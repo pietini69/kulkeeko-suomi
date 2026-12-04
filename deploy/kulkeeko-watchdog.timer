@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Kulkeeko Suomi collector health every 2 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

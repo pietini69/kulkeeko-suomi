@@ -1,0 +1,11 @@
+[Unit]
+Description=Kulkeeko Suomi — Watchdog & Email Alerter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=-/etc/kulkeeko-watchdog.env
+ExecStart=/usr/bin/python3 /opt/kulkeeko/watchdog.py
+TimeoutStartSec=60

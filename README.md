@@ -28,3 +28,13 @@ Jos haluat myös tarkat pysäkkiviiveet (sekuntitasolla) Oululle, Jyväskylälle
    WALTTI_CLIENT_SECRET=...
    ```
    Kerääjä siirtyy automaattisesti tarkkojen `TripUpdate`-viiveiden tilaan seuraavalla 3 min ajolla!
+
+## Watchdog & sähköpostihälytykset (`mini-gateway`)
+- [collector/watchdog.py](collector/watchdog.py) tarkistaa `kulkeeko-watchdog.timer`:in kautta 2 min välein, että `kulkeeko.timer` on käynnissä ja `/var/lib/kulkeeko/last_publish_ok.json` on päivittynyt 15 min sisällä (päivittyy vasta onnistuneen Gist-julkaisun jälkeen).
+- Jos palvelu jumiutuu ≥ 15 min, kone käynnistetään uudelleen (`systemctl reboot`, max 1 kerta / 60 min).
+- Korjautuneesta jumista sekä rebootin jälkeen jatkuvasta viasta lähetetään sähköposti Gmail SMTP:llä (`/etc/kulkeeko-watchdog.env`, pohja [deploy/kulkeeko-watchdog.env.example](deploy/kulkeeko-watchdog.env.example)).
+- Tilatarkistus & sähköpostitesti palvelimella:
+  ```bash
+  sudo python3 /opt/kulkeeko/watchdog.py --status
+  sudo python3 /opt/kulkeeko/watchdog.py --test-email
+  ```
