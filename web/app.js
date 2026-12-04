@@ -770,9 +770,45 @@
   // Event listeners
   document.getElementById("refresh-btn")?.addEventListener("click", fetchStatus);
 
-  // Share / copy link button (Web Share API on mobile, Async Clipboard fallback)
+  // Share dropdown menu (WhatsApp, Facebook, X, LinkedIn, Reddit, Email, Copy + native share)
   let shareTimer = null;
   let lastShareMsg = "";
+  const SHARE_URL = "https://kulkeekosuomi.fi/";
+  const shareBtn = document.getElementById("share-btn");
+  const shareMenu = document.getElementById("share-menu");
+  const shareList = shareMenu?.querySelector(".share-menu-list");
+  const shareCopyBtn = document.getElementById("share-copy");
+  const shareNativeBtn = document.getElementById("share-native");
+
+  function getShareText() {
+    const idx = latestData?.overall_index !== undefined ? `${Number(latestData.overall_index).toFixed(1)} %` : "";
+    return idx
+      ? `Kulkeeko Suomi tänään? Täsmällisyysindeksi nyt ${idx} — katso junat, lennot, bussit ja teiden ruuhkat livenä:`
+      : "Kulkeeko Suomi tänään? Katso VR-junien, lentojen, 19 kaupungin bussien ja teiden ruuhkien tilanne livenä:";
+  }
+
+  function updateShareLinks() {
+    if (!shareMenu) return;
+    const text = getShareText();
+    const encUrl = encodeURIComponent(SHARE_URL);
+    const encText = encodeURIComponent(text);
+    const encFull = encodeURIComponent(`${text} ${SHARE_URL}`);
+    const encTitle = encodeURIComponent("Kulkeeko Suomi tänään? — Reaaliaikainen liikenneseuranta");
+
+    const map = {
+      whatsapp: `https://wa.me/?text=${encFull}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}`,
+      x: `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`,
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encUrl}`,
+      reddit: `https://www.reddit.com/submit?url=${encUrl}&title=${encTitle}`,
+      email: `mailto:?subject=${encTitle}&body=${encFull}`,
+    };
+    Object.entries(map).forEach(([key, href]) => {
+      const a = shareMenu.querySelector(`a[data-share="${key}"]`);
+      if (a) a.href = href;
+    });
+  }
+
   function reportShare(btn, ok, msgText) {
     const tip = document.getElementById("share-status");
     if (!btn || !tip) return;
@@ -795,28 +831,103 @@
     }, 2400);
   }
 
-  document.getElementById("share-btn")?.addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    const url = "https://kulkeekosuomi.fi/";
-    const idx = latestData?.overall_index !== undefined ? `${Number(latestData.overall_index).toFixed(1)} %` : "";
-    const text = idx
-      ? `Kulkeeko Suomi tänään? Täsmällisyysindeksi nyt ${idx} — katso junat, lennot ja 19 kaupungin bussit livenä:`
-      : "Kulkeeko Suomi tänään? Katso VR-junien, lentojen ja 19 kaupungin bussien tilanne livenä:";
+  function positionShareMenuFallback() {
+    if (!shareBtn || !shareMenu) return;
+    if (window.CSS && CSS.supports("position-area", "block-end")) return;
+    const rect = shareBtn.getBoundingClientRect();
+    const mw = shareMenu.offsetWidth || 210;
+    const mh = shareMenu.offsetHeight || 280;
+    const left = Math.max(12, Math.min(rect.right - mw, window.innerWidth - mw - 12));
+    const top = rect.bottom + 6 + mh <= window.innerHeight
+      ? rect.bottom + 6
+      : Math.max(12, rect.top - mh - 6);
+    shareMenu.style.left = `${left}px`;
+    shareMenu.style.top = `${top}px`;
+  }
 
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Kulkeeko Suomi", text, url });
-        reportShare(btn, true, "Jaettu");
-        return;
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
+  function closeShareMenu() {
+    if (shareMenu && shareMenu.matches(":popover-open")) {
+      shareMenu.hidePopover();
     }
+  }
+
+  if (shareNativeBtn && typeof navigator.share === "function") {
+    shareNativeBtn.hidden = false;
+  }
+
+  if (shareBtn && shareMenu) {
+    // Invoker command fallback for browsers without CommandEvent (older Safari/Firefox)
+    if (!("CommandEvent" in window)) {
+      shareBtn.addEventListener("click", () => {
+        if (typeof shareMenu.togglePopover === "function") {
+          shareMenu.togglePopover();
+        }
+      });
+    }
+
+    shareMenu.addEventListener("toggle", (e) => {
+      const open = e.newState === "open";
+      shareBtn.setAttribute("aria-expanded", String(open));
+      if (open) {
+        updateShareLinks();
+        requestAnimationFrame(positionShareMenuFallback);
+      }
+    });
+
+    // Keyboard open with ArrowDown on trigger
+    shareBtn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!shareMenu.matches(":popover-open")) shareBtn.click();
+        const first = shareList?.querySelector("a.share-item, button.share-item:not([hidden])");
+        first?.focus();
+      }
+    });
+
+    // Focusgroup fallback for Safari & Firefox (roles + ArrowUp/Down/Home/End)
+    if (shareList && !("focusGroup" in HTMLElement.prototype)) {
+      shareList.setAttribute("role", "menu");
+      shareList.querySelectorAll("a.share-item, button.share-item").forEach((it) => {
+        it.setAttribute("role", "menuitem");
+      });
+      shareList.addEventListener("keydown", (e) => {
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+        const items = [...shareList.querySelectorAll("a.share-item, button.share-item:not([hidden])")];
+        const cur = items.indexOf(document.activeElement);
+        if (cur < 0) return;
+        const next =
+          e.key === "Home" ? 0 :
+          e.key === "End" ? items.length - 1 :
+          (cur + (e.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+        e.preventDefault();
+        items[next].focus({ preventScroll: true });
+      });
+    }
+
+    // Close menu after clicking a social link
+    shareMenu.querySelectorAll("a.share-item").forEach((a) => {
+      a.addEventListener("click", () => closeShareMenu());
+    });
+  }
+
+  shareCopyBtn?.addEventListener("click", async () => {
+    closeShareMenu();
     try {
-      await navigator.clipboard.writeText(url);
-      reportShare(btn, true, "Linkki kopioitu");
+      await navigator.clipboard.writeText(SHARE_URL);
+      reportShare(shareBtn, true, "Linkki kopioitu");
     } catch {
-      reportShare(btn, false, "Kopiointi epäonnistui");
+      reportShare(shareBtn, false, "Kopiointi epäonnistui");
+    }
+  });
+
+  shareNativeBtn?.addEventListener("click", async () => {
+    closeShareMenu();
+    try {
+      await navigator.share({ title: "Kulkeeko Suomi", text: getShareText(), url: SHARE_URL });
+      reportShare(shareBtn, true, "Jaettu");
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      reportShare(shareBtn, false, "Jako epäonnistui");
     }
   });
 

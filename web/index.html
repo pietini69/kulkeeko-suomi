@@ -27,7 +27,7 @@
   <meta name="twitter:description" content="VR-junien ja Finavian lentojen myöhästymiset, korvausvahdit sekä 19 kaupungin bussit livenä.">
   <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
   <meta name="twitter:image:alt" content="Kulkeeko Suomi — Suomen joukkoliikenteen reaaliaikainen tilannekuva">
-  <link rel="stylesheet" href="styles.css?v=20261204b">
+  <link rel="stylesheet" href="styles.css?v=20261204d">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -104,7 +104,20 @@
         <a href="#historia">Historia</a>
         <button type="button" id="refresh-btn" class="btn-refresh">↻ Päivitä</button>
         <span class="share-wrap">
-          <button type="button" id="share-btn" class="btn-refresh">Jaa</button>
+          <button type="button" id="share-btn" class="btn-refresh" aria-haspopup="menu" aria-expanded="false" commandfor="share-menu" command="toggle-popover">Jaa <span aria-hidden="true">▾</span></button>
+          <div id="share-menu" class="share-menu" popover="auto">
+            <div focusgroup="menu nomemory" aria-labelledby="share-btn" class="share-menu-list">
+              <a class="share-item" data-share="whatsapp" href="https://wa.me/?text=Kulkeeko%20Suomi%20t%C3%A4n%C3%A4%C3%A4n%3F%20https%3A%2F%2Fkulkeekosuomi.fi%2F" target="_blank" rel="noopener"><span class="share-dot share-dot--wa" aria-hidden="true"></span>WhatsApp</a>
+              <a class="share-item" data-share="facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkulkeekosuomi.fi%2F" target="_blank" rel="noopener"><span class="share-dot share-dot--fb" aria-hidden="true"></span>Facebook</a>
+              <a class="share-item" data-share="x" href="https://twitter.com/intent/tweet?text=Kulkeeko%20Suomi%20t%C3%A4n%C3%A4%C3%A4n%3F&amp;url=https%3A%2F%2Fkulkeekosuomi.fi%2F" target="_blank" rel="noopener"><span class="share-dot share-dot--x" aria-hidden="true"></span>X (Twitter)</a>
+              <a class="share-item" data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fkulkeekosuomi.fi%2F" target="_blank" rel="noopener"><span class="share-dot share-dot--li" aria-hidden="true"></span>LinkedIn</a>
+              <a class="share-item" data-share="reddit" href="https://www.reddit.com/submit?url=https%3A%2F%2Fkulkeekosuomi.fi%2F&amp;title=Kulkeeko%20Suomi%20t%C3%A4n%C3%A4%C3%A4n%3F" target="_blank" rel="noopener"><span class="share-dot share-dot--rd" aria-hidden="true"></span>Reddit</a>
+              <a class="share-item" data-share="email" href="mailto:?subject=Kulkeeko%20Suomi%20t%C3%A4n%C3%A4%C3%A4n%3F&amp;body=https%3A%2F%2Fkulkeekosuomi.fi%2F"><span class="share-dot share-dot--mail" aria-hidden="true"></span>Sähköposti</a>
+              <hr class="share-sep">
+              <button type="button" class="share-item" id="share-copy"><span class="share-dot share-dot--copy" aria-hidden="true"></span>Kopioi linkki</button>
+              <button type="button" class="share-item" id="share-native" hidden><span class="share-dot share-dot--more" aria-hidden="true"></span>Lisää sovelluksia…</button>
+            </div>
+          </div>
           <span id="share-status" class="share-tip" role="status"></span>
         </span>
       </nav>
@@ -515,6 +528,6 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261204c" defer></script>
+  <script src="app.js?v=20261204d" defer></script>
 </body>
 </html>
