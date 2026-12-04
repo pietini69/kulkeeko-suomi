@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Ruuhkat ja liikennetiedotteet nyt — Suomen tieliikenne livenä | Kulkeeko Suomi</title>
+  <meta name="description" content="Katso livenä Suomen teiden ruuhkat, keskinopeudet (Kehä I, Kehä III, Länsiväylä, Tampere, Turku, Oulu) sekä onnettomuudet ja tieliikennetiedotteet. Fintraffic Digitraffic avoin data.">
+  <link rel="canonical" href="https://kulkeekosuomi.fi/ruuhkat">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <meta name="theme-color" content="#080d17">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fi_FI">
+  <meta property="og:site_name" content="Kulkeeko Suomi">
+  <meta property="og:title" content="Ruuhkat &amp; liikennetiedotteet nyt — Suomen tieliikenteen tilannekuva">
+  <meta property="og:description" content="Reaaliaikaiset ruuhkakohdat 500+ LAM-mittauspisteestä, pääväylien ajonopeudet (km/h) sekä onnettomuus- ja häiriötiedotteet ympäri Suomen.">
+  <meta property="og:url" content="https://kulkeekosuomi.fi/ruuhkat">
+  <meta property="og:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Mistä Suomen teiden reaaliaikaiset ruuhkatiedot tulevat?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ruuhkatiedot perustuvat Fintraffic Digitrafficin yli 500 automaattisen LAM-liikennemittauspisteen (TMS) 5 minuutin liukuviin keskinopeuksiin sekä Fintrafficin virallisiin tieliikennetiedotteisiin."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Milloin tieosuus luokitellaan hidastuneeksi tai ruuhkaiseksi?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Tieosuus näytetään hidastuneena, kun 5 minuutin liukuva keskinopeus laskee alle 75 prosenttiin kyseisen pisteen normaalista vapaan liikenteen nopeudesta, ja ruuhkana kun nopeus laskee alle 50 prosenttiin."
+        }
+      }
+    ]
+  }
+  </script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
+</head>
+<body data-landing="roads">
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="/">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Kulkeeko Suomi</span>
+      </a>
+      <nav class="nav-links" aria-label="Päävalikko">
+        <a href="/">← Koko tilannekuva</a>
+        <a href="/vr-korvaus">VR-korvausvahti</a>
+        <a href="/lentokorvaus">EU261-lentokorvaus</a>
+        <a href="/tietoa">Tietoa</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>Ruuhkat ja liikennetiedotteet nyt</h1>
+          <p class="subtitle">Reaaliaikainen tieliikenteen seuranta työmatkalaisille: yli 500 Fintraffic LAM-mittauspistettä, pääväylien nopeudet sekä onnettomuustiedotteet.</p>
+        </div>
+        <div class="index-badge" aria-live="polite">
+          <div id="rd-flowing-pct" class="index-score status-ok">--%</div>
+          <div>
+            <div class="index-label">Pääteistä sujuvia nyt</div>
+            <div id="landing-updated" class="index-meta">Päivitetty: --</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-kicker">Ruuhka- &amp; hidastumiskohdat</div>
+          <div id="rd-cong-count" class="kpi-value">--</div>
+          <div class="kpi-sub">5 min keskinopeus &lt; 75 % normaalista</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Aktiiviset liikennetiedotteet</div>
+          <div id="rd-inc-count" class="kpi-value">--</div>
+          <div class="kpi-sub">Onnettomuudet, kaistasulut &amp; esteet (Fintraffic)</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Seurattavat ajosuunnat</div>
+          <div id="rd-dirs-count" class="kpi-value">--</div>
+          <div class="kpi-sub">Päivittyy automaattisesti 3 min välein</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <search class="controls-row">
+        <input type="search" id="landing-road-search" class="search-input" placeholder="Hae tietä, väylää tai kuntaa (esim. Kehä, Vt 4, Tampere, Turku, Oulu)..." aria-label="Hae tietä tai kuntaa">
+      </search>
+
+      <div class="roads-grid">
+        <div class="roads-panel">
+          <h2 class="section-title">Ruuhkat &amp; hidastuneet tieosuudet nyt</h2>
+          <div tabindex="0" role="region" aria-labelledby="rd-tbl-cap" class="table-wrapper">
+            <table class="data-table">
+              <caption id="rd-tbl-cap">Reaaliaikaiset ruuhkakohdat Suomen teillä (Fintraffic LAM)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Tie &amp; paikka</th>
+                  <th scope="col">Suunta</th>
+                  <th scope="col">Nopeus</th>
+                  <th scope="col">Tilanne</th>
+                </tr>
+              </thead>
+              <tbody id="rd-congested-body">
+                <tr><td colspan="4">Ladataan tieliikenteen nopeustietoja...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="roads-panel">
+          <h2 class="section-title">Onnettomuudet &amp; liikennetiedotteet</h2>
+          <div id="rd-incidents-list" class="incident-list">
+            <p class="section-note">Ladataan liikennetiedotteita...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Suurimpien työmatkaväylien pikatila</h2>
+        <p class="section-note">Pääkaupunkiseutu, Tampere, Turku, Oulu, Jyväskylä, Kuopio &amp; Lahti</p>
+      </div>
+      <div id="rd-corridors-grid" class="corridors-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Kulkeeko Suomi</strong> — Avoin liikenteen tilannekuva • Data: Fintraffic Digitraffic Road (CC 4.0 BY)</p>
+      <div class="footer-links">
+        <a href="/">Etusivu</a>
+        <a href="/vr-korvaus">VR-korvausvahti</a>
+        <a href="/lentokorvaus">EU261-lentokorvaus</a>
+        <a href="/tietoa">Tietoa palvelusta</a>
+        <a href="/tietosuoja">Tietosuojaseloste</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="live-landing.js" defer></script>
+</body>
+</html>

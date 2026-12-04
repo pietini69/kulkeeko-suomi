@@ -1574,6 +1574,296 @@ def save_snapshot_and_build_history(
     }
 
 
+KEY_ROAD_CORRIDORS = [
+    (23116, "Kehä I — Leppävaara", "Pääkaupunkiseutu"),
+    (23011, "Kehä I — Vartiokylä", "Pääkaupunkiseutu"),
+    (20035, "Kehä III — Vantaanportti", "Pääkaupunkiseutu"),
+    (23101, "Länsiväylä (Kt 51) — Hanasaari", "Pääkaupunkiseutu"),
+    (23117, "Turunväylä (Vt 1) — Munkkiniemi", "Pääkaupunkiseutu"),
+    (23153, "Tuusulanväylä (Kt 45) — Oulunkylä", "Pääkaupunkiseutu"),
+    (23007, "Lahdenväylä (Vt 4) — Vantaa", "Pääkaupunkiseutu"),
+    (23013, "Hämeenlinnanväylä (Vt 3) — Vantaa", "Pääkaupunkiseutu"),
+    (23450, "Tampereen kehätie (Vt 3) — Myllypuro", "Tampere"),
+    (23234, "Turun ohikulkutie (Kt 40) — Oriketo", "Turku"),
+    (21201, "Pohjantie (Vt 4) — Oulu Intiö", "Oulu"),
+    (23923, "Rantaväylä (Vt 4) — Jyväskylä", "Jyväskylä"),
+    (23832, "Moottoritie (Vt 5) — Kuopio Levänen", "Kuopio"),
+    (23470, "Vt 4 — Lahti Lotila", "Lahti"),
+]
+
+
+def _format_tms_name(raw_name: str) -> str:
+    """Format raw Digitraffic TMS name like 'vt1_Espoo_Säterinmetsä_2_Hki' to readable Finnish."""
+    if not raw_name:
+        return "Tieosuus"
+    cleaned = re.sub(r"_(Wavetronix|LML|LAM)$", "", raw_name, flags=re.IGNORECASE)
+    parts = [p for p in cleaned.split("_") if p]
+    if not parts:
+        return raw_name
+    head = parts[0]
+    m = re.match(r"^(vt|kt|st|yt)(\d+)$", head, re.IGNORECASE)
+    if m:
+        prefix_map = {"vt": "Vt", "kt": "Kt", "st": "St", "yt": "Tie"}
+        road_num = m.group(2)
+        if m.group(1).lower() == "st" and road_num == "101":
+            head = "Kehä I"
+        elif m.group(1).lower() == "st" and road_num == "102":
+            head = "Kehä II"
+        elif m.group(1).lower() == "kt" and road_num == "50":
+            head = "Kehä III"
+        else:
+            head = f"{prefix_map.get(m.group(1).lower(), 'Tie')} {road_num}"
+    rest = " ".join(p for p in parts[1:] if not p.isdigit())
+    return f"{head} — {rest}" if rest else head
+
+
+def _load_tms_cache(cache_dir: Path) -> Dict[str, Any]:
+    cache_file = cache_dir / "tms_stations_cache.json"
+    cache: Dict[str, Any] = {"fetched_ts": 0, "names": {}, "details": {}}
+    if cache_file.exists():
+        try:
+            loaded = json.loads(cache_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                cache.update(loaded)
+        except Exception:
+            pass
+    now = time.time()
+    # Refresh station list once per 24h
+    if now - float(cache.get("fetched_ts", 0)) > 86400 or not cache.get("names"):
+        try:
+            raw = http_get("https://tie.digitraffic.fi/api/tms/v1/stations", timeout=15)
+            data = json.loads(raw.decode("utf-8"))
+            names = {}
+            for f in data.get("features", []):
+                p = f.get("properties") or {}
+                sid = p.get("id")
+                if sid is not None:
+                    names[str(sid)] = p.get("name") or f"LAM {sid}"
+            if names:
+                cache["names"] = names
+                cache["fetched_ts"] = now
+                cache_file.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        except Exception as e:
+            print(f"  [WARN] TMS station list refresh failed: {e}", flush=True)
+    return cache
+
+
+def _save_tms_cache(cache_dir: Path, cache: Dict[str, Any]) -> None:
+    try:
+        cache_file = cache_dir / "tms_stations_cache.json"
+        tmp = cache_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, cache_file)
+    except Exception:
+        pass
+
+
+def _get_tms_detail(sid: int, cache: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
+    key = str(sid)
+    details = cache.setdefault("details", {})
+    if key in details:
+        return details[key], False
+    try:
+        raw = http_get(f"https://tie.digitraffic.fi/api/tms/v1/stations/{sid}", timeout=8)
+        p = (json.loads(raw.decode("utf-8")) or {}).get("properties") or {}
+        info = {
+            "municipality": p.get("municipality") or "",
+            "province": p.get("province") or "",
+            "dir1": p.get("direction1Municipality") or "",
+            "dir2": p.get("direction2Municipality") or "",
+            "free1": p.get("freeFlowSpeed1"),
+            "free2": p.get("freeFlowSpeed2"),
+            "road": (p.get("roadAddress") or {}).get("roadNumber"),
+        }
+        details[key] = info
+        return info, True
+    except Exception:
+        return {}, False
+
+
+def collect_roads(cache_dir: Path) -> Dict[str, Any]:
+    """Collect Finnish road traffic congestion (500+ Fintraffic TMS sensors) and live traffic announcements."""
+    incidents: List[Dict[str, Any]] = []
+    congested: List[Dict[str, Any]] = []
+    corridors: List[Dict[str, Any]] = []
+    total_dirs = 0
+    flowing_dirs = 0
+    jam_count = 0
+    slow_count = 0
+
+    # 1) Live traffic announcements (accidents, lane closures, road hazards)
+    try:
+        raw_msg = http_get(
+            "https://tie.digitraffic.fi/api/traffic-message/v1/messages"
+            "?inactiveHours=0&includeAreaGeometry=false&situationType=TRAFFIC_ANNOUNCEMENT",
+            timeout=15,
+        )
+        mdata = json.loads(raw_msg.decode("utf-8"))
+        for feat in mdata.get("features", []):
+            props = feat.get("properties") or {}
+            ann_type = props.get("trafficAnnouncementType") or "GENERAL_TRAFFIC_ANNOUNCEMENT"
+            anns = props.get("announcements") or []
+            fi_ann = next((a for a in anns if a.get("language") == "FI"), anns[0] if anns else None)
+            if not fi_ann:
+                continue
+            title = (fi_ann.get("title") or "").strip()
+            loc_desc = ((fi_ann.get("location") or {}).get("description") or "").replace("\n", " ").strip()
+            comment = (fi_ann.get("comment") or "").strip()
+            loc_det = (fi_ann.get("locationDetails") or {}).get("roadAddressLocation") or {}
+            p1 = loc_det.get("primaryPoint") or {}
+            p2 = loc_det.get("secondaryPoint") or {}
+            munis = [m for m in [p1.get("municipality"), p2.get("municipality")] if m]
+            muni_str = " – ".join(dict.fromkeys(munis))
+            road_num = (p1.get("roadAddress") or {}).get("road")
+            is_accident = "ACCIDENT" in ann_type.upper()
+            rel_iso = props.get("versionTime") or props.get("releaseTime") or ""
+            updated_fi = ""
+            if rel_iso:
+                try:
+                    dt = datetime.datetime.fromisoformat(rel_iso.replace("Z", "+00:00")).astimezone(FI_TZ)
+                    updated_fi = dt.strftime("%H:%M")
+                except Exception:
+                    pass
+            incidents.append({
+                "title": title,
+                "kind": "Onnettomuus" if is_accident else "Liikennetiedote",
+                "is_accident": is_accident,
+                "road": f"Tie {road_num}" if road_num else "",
+                "municipality": muni_str,
+                "description": loc_desc or comment,
+                "comment": comment if comment and comment != loc_desc else "",
+                "time_fi": updated_fi,
+                "sort_ts": rel_iso,
+            })
+        incidents.sort(key=lambda x: (not x["is_accident"], x.get("sort_ts", "")), reverse=False)
+        # Put accidents first, then newest first within each group
+        acc = sorted([x for x in incidents if x["is_accident"]], key=lambda x: x.get("sort_ts", ""), reverse=True)
+        oth = sorted([x for x in incidents if not x["is_accident"]], key=lambda x: x.get("sort_ts", ""), reverse=True)
+        incidents = [
+            {k: v for k, v in item.items() if k != "sort_ts"}
+            for item in (acc + oth)[:20]
+        ]
+    except Exception as e:
+        print(f"  [WARN] Digitraffic Road messages failed: {e}", flush=True)
+
+    # 2) Live 5-min speed & congestion across 500+ TMS stations
+    cache = _load_tms_cache(cache_dir)
+    cache_dirty = False
+    names = cache.get("names") or {}
+    station_map: Dict[int, Dict[str, float]] = {}
+
+    try:
+        raw_tms = http_get("https://tie.digitraffic.fi/api/tms/v1/stations/data", timeout=18)
+        tdata = json.loads(raw_tms.decode("utf-8"))
+        for st in tdata.get("stations", []):
+            sid = st.get("id")
+            if sid is None:
+                continue
+            vals = {
+                sv.get("name"): float(sv.get("value"))
+                for sv in (st.get("sensorValues") or [])
+                if sv.get("name") and sv.get("value") is not None
+            }
+            if not vals:
+                continue
+            station_map[int(sid)] = vals
+            for d in (1, 2):
+                pct = vals.get(f"KESKINOPEUS_5MIN_LIUKUVA_SUUNTA{d}_VVAPAAS{d}")
+                spd = vals.get(f"KESKINOPEUS_5MIN_LIUKUVA_SUUNTA{d}")
+                vol = vals.get(f"OHITUKSET_5MIN_LIUKUVA_SUUNTA{d}")
+                if pct is None or spd is None or vol is None or vol < 60:
+                    continue
+                total_dirs += 1
+                if pct < 75.0:
+                    if pct < 50.0:
+                        jam_count += 1
+                    else:
+                        slow_count += 1
+                    congested.append({
+                        "station_id": int(sid),
+                        "direction": d,
+                        "raw_name": names.get(str(sid), f"LAM {sid}"),
+                        "speed_kmh": int(round(spd)),
+                        "pct_of_free": int(round(pct)),
+                        "volume_h": int(round(vol)),
+                        "severity": "Ruuhka" if pct < 50.0 else "Hidastunut",
+                    })
+                else:
+                    flowing_dirs += 1
+
+        congested.sort(key=lambda x: (x["pct_of_free"], -x["volume_h"]))
+        congested = congested[:20]
+
+        # Enrich top congested points with municipality & direction names (cached permanently!)
+        detail_fetches = 0
+        for item in congested:
+            sid = item["station_id"]
+            if str(sid) in (cache.get("details") or {}) or detail_fetches < 12:
+                info, fetched = _get_tms_detail(sid, cache)
+                if fetched:
+                    cache_dirty = True
+                    detail_fetches += 1
+                item["place"] = _format_tms_name(item["raw_name"])
+                item["municipality"] = info.get("municipality") or ""
+                d_muni = info.get("dir1") if item["direction"] == 1 else info.get("dir2")
+                item["direction_label"] = f"→ {d_muni}" if d_muni else f"Suunta {item['direction']}"
+                free_spd = info.get("free1") if item["direction"] == 1 else info.get("free2")
+                item["free_speed_kmh"] = int(round(free_spd)) if free_spd else None
+            else:
+                item["place"] = _format_tms_name(item["raw_name"])
+                item["municipality"] = ""
+                item["direction_label"] = f"Suunta {item['direction']}"
+                item["free_speed_kmh"] = None
+            item.pop("raw_name", None)
+
+        # Build key commuter corridor summary
+        for sid, label, region in KEY_ROAD_CORRIDORS:
+            vals = station_map.get(sid)
+            if not vals:
+                continue
+            best_pct = None
+            best_spd = None
+            total_vol = 0
+            for d in (1, 2):
+                p = vals.get(f"KESKINOPEUS_5MIN_LIUKUVA_SUUNTA{d}_VVAPAAS{d}")
+                s = vals.get(f"KESKINOPEUS_5MIN_LIUKUVA_SUUNTA{d}")
+                v = vals.get(f"OHITUKSET_5MIN_LIUKUVA_SUUNTA{d}", 0)
+                total_vol += int(round(v or 0))
+                if p is not None and s is not None and (v or 0) >= 30:
+                    if best_pct is None or p < best_pct:
+                        best_pct = p
+                        best_spd = s
+            if best_pct is not None and best_spd is not None:
+                status_txt = "Ruuhka" if best_pct < 50 else ("Hidastunut" if best_pct < 75 else "Sujuva")
+                corridors.append({
+                    "label": label,
+                    "region": region,
+                    "speed_kmh": int(round(best_spd)),
+                    "pct_of_free": int(round(best_pct)),
+                    "volume_h": total_vol,
+                    "status": status_txt,
+                })
+
+        if cache_dirty:
+            _save_tms_cache(cache_dir, cache)
+    except Exception as e:
+        print(f"  [WARN] Digitraffic TMS stations failed: {e}", flush=True)
+
+    flowing_pct = round((flowing_dirs / total_dirs * 100.0), 1) if total_dirs > 0 else 100.0
+    return {
+        "ok": total_dirs > 0 or len(incidents) > 0,
+        "directions_tracked": total_dirs,
+        "flowing_pct": flowing_pct,
+        "congested_count": len(congested),
+        "jam_count": jam_count,
+        "slow_count": slow_count,
+        "incidents_count": len(incidents),
+        "congested": congested,
+        "incidents": incidents,
+        "corridors": corridors,
+    }
+
+
 def main() -> None:
     db_path = Path(DEFAULT_DB)
     out_dir = Path(DEFAULT_OUT)
@@ -1611,8 +1901,15 @@ def main() -> None:
         print(f"  [WARN] Finavia flights failed: {e}", flush=True)
         flights = {"ok": False, "error": str(e), "total_flights": 0, "on_time_pct": 100.0, "delayed_15m_count": 0, "cancelled_count": 0, "eu261_count": 0, "avg_delay_min": 0.0, "airports": [], "delayed": [], "cancelled": [], "eu261": []}
 
-    print("[6/6] Collecting FMI official weather alerts...", flush=True)
+    print("[6/7] Collecting FMI official weather alerts...", flush=True)
     alerts = collect_fmi_alerts()
+
+    print("[7/7] Collecting Digitraffic Road (500+ TMS congestion sensors & incidents)...", flush=True)
+    try:
+        roads = collect_roads(db_path.parent)
+    except Exception as e:
+        print(f"  [WARN] Digitraffic Road failed: {e}", flush=True)
+        roads = {"ok": False, "error": str(e), "directions_tracked": 0, "flowing_pct": 100.0, "congested_count": 0, "jam_count": 0, "slow_count": 0, "incidents_count": 0, "congested": [], "incidents": [], "corridors": []}
 
     # Compute combined Finland Punctuality Index ("Suomen täsmällisyysindeksi")
     has_flights = bool(flights.get("ok") and flights.get("total_flights", 0) > 0)
@@ -1666,12 +1963,17 @@ def main() -> None:
             "flights_eu261": len(history["flight_eu261_today"]),
             "ferries_tracked": ships.get("total_ferries", 0),
             "ferries_on_time_pct": ships.get("on_time_pct", 100.0),
+            "roads_flowing_pct": roads.get("flowing_pct", 100.0),
+            "roads_congested": roads.get("congested_count", 0),
+            "roads_incidents": roads.get("incidents_count", 0),
+            "roads_directions": roads.get("directions_tracked", 0),
         },
         "alerts": alerts,
         "trains": trains,
         "cities": cities,
         "flights": flights,
         "ships": ships,
+        "roads": roads,
         "history": history,
     }
 
@@ -1682,6 +1984,7 @@ def main() -> None:
         f"✅ Done! Index={overall_index}% | Trains={trains.get('total_active')} ({trains.get('overall_on_time_pct')}%) "
         f"| Buses={total_bus_vehicles} across {active_cities_count}/{len(cities)} cities "
         f"| Flights={flights.get('total_flights')} ({flights.get('on_time_pct')}%, delayed={flights.get('delayed_15m_count')}, canc={flights.get('cancelled_count')}) "
+        f"| Roads={roads.get('flowing_pct')}% ({roads.get('congested_count')} cong, {roads.get('incidents_count')} inc) "
         f"| Ferries={ships.get('total_ferries')} | JSON={out_file.stat().st_size:,} B",
         flush=True,
     )

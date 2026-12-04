@@ -2,6 +2,9 @@
   const LIVE_GIST_URL =
     "https://gist.githubusercontent.com/pietini69/c5cb920c3dec1c807e3a1eb22661b739/raw/status.json";
 
+  let latestData = null;
+  let roadQuery = "";
+
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -10,10 +13,16 @@
   }
 
   function delayPillClass(min) {
-    if (min >= 120) return "pill-badge pill-bad";
     if (min >= 60) return "pill-badge pill-bad";
     if (min >= 15) return "pill-badge pill-warn";
     return "pill-badge pill-info";
+  }
+
+  function statusColorClass(pct) {
+    if (pct === null || pct === undefined) return "";
+    if (pct >= 90) return "status-ok";
+    if (pct >= 78) return "status-warn";
+    return "status-bad";
   }
 
   async function fetchLive() {
@@ -53,9 +62,10 @@
           const left = el("div");
           left.appendChild(el("strong", "", `${item.train} `));
           left.appendChild(document.createTextNode(item.route || ""));
-          const badge = el("span", "pill-badge pill-bad", `+${item.delay_min} min (${item.tier || "25 %"})`);
+          const mins = item.max_delay_min ?? item.delay_min ?? 0;
+          const pct = item.refund_pct ?? (mins >= 120 ? 50 : 25);
           card.appendChild(left);
-          card.appendChild(badge);
+          card.appendChild(el("span", "pill-badge pill-bad", `+${mins} min (${pct} %)`));
           compWrap.appendChild(card);
         });
       }
@@ -64,7 +74,7 @@
     const tbody = document.getElementById("vr-delayed-body");
     if (tbody) {
       tbody.textContent = "";
-      const delayed = ((d.trains && d.trains.delayed) || []).slice(0, 15);
+      const delayed = ((d.trains && (d.trains.top_delayed || d.trains.delayed)) || []).slice(0, 15);
       if (!delayed.length) {
         const tr = el("tr");
         const td = el("td", "", "Junaliikenne kulkee tällä hetkellä ajallaan — ei yli 5 min myöhässä olevia junia.");
@@ -79,9 +89,10 @@
           tr.appendChild(th);
           tr.appendChild(el("td", "", t.route || "—"));
           const tdDelay = el("td");
-          tdDelay.appendChild(el("span", delayPillClass(t.delay_min || 0), `+${t.delay_min || 0} min`));
+          const mins = t.delay_min ?? 0;
+          tdDelay.appendChild(el("span", delayPillClass(mins), `+${mins} min`));
           tr.appendChild(tdDelay);
-          tr.appendChild(el("td", "", t.category || "Kauko"));
+          tr.appendChild(el("td", "", t.category || "Kaukoliikenne"));
           tbody.appendChild(tr);
         });
       }
@@ -114,9 +125,11 @@
           left.appendChild(el("strong", "", `${item.flight || "—"} `));
           const route = item.route || `${item.airport || ""} ↔ ${item.city || ""}`;
           left.appendChild(document.createTextNode(route));
+          const mins = item.max_delay_min ?? item.delay_min ?? 0;
+          const eur = item.eu261_eur ? ` • ${item.eu261_eur} €` : "";
           const label = item.cancelled
-            ? "Peruttu (EU261)"
-            : `+${item.delay_min || 0} min (≥ 3 h)`;
+            ? `Peruttu${eur}`
+            : `+${mins} min (≥ 3 h${eur})`;
           card.appendChild(left);
           card.appendChild(el("span", "pill-badge pill-bad", label));
           euWrap.appendChild(card);
@@ -151,12 +164,120 @@
     }
   }
 
+  function renderRoadsPage(d) {
+    const updated = document.getElementById("landing-updated");
+    if (updated) updated.textContent = `Päivitetty: ${d.updated_fi || "--"}`;
+
+    const roads = d.roads || {};
+    const flowEl = document.getElementById("rd-flowing-pct");
+    if (flowEl) {
+      flowEl.textContent = `${Number(roads.flowing_pct ?? 100).toFixed(1)} %`;
+      flowEl.className = `index-score ${statusColorClass(roads.flowing_pct ?? 100)}`;
+    }
+    const congEl = document.getElementById("rd-cong-count");
+    const incEl = document.getElementById("rd-inc-count");
+    const dirEl = document.getElementById("rd-dirs-count");
+    if (congEl) congEl.textContent = `${roads.congested_count ?? 0} kpl`;
+    if (incEl) incEl.textContent = `${roads.incidents_count ?? 0} kpl`;
+    if (dirEl) dirEl.textContent = `${roads.directions_tracked ?? 0}`;
+
+    const q = roadQuery.trim().toLowerCase();
+
+    const tbody = document.getElementById("rd-congested-body");
+    if (tbody) {
+      tbody.textContent = "";
+      const rows = (roads.congested || []).filter((r) =>
+        !q || `${r.place || ""} ${r.municipality || ""} ${r.direction_label || ""}`.toLowerCase().includes(q)
+      );
+      if (!rows.length) {
+        const tr = el("tr");
+        const td = el("td", "", q ? "Hakuehdolla ei löytynyt ruuhkakohtia." : "Pääteillä ei merkittäviä ruuhkia juuri nyt — liikenne sujuu normaalisti.");
+        td.colSpan = 4;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        rows.forEach((r) => {
+          const tr = el("tr");
+          const placeTxt = r.municipality && !(r.place || "").toLowerCase().includes(r.municipality.toLowerCase())
+            ? `${r.place} (${r.municipality})`
+            : (r.place || "Tieosuus");
+          const th = el("th", "", placeTxt);
+          th.scope = "row";
+          tr.appendChild(th);
+          tr.appendChild(el("td", "", r.direction_label || "—"));
+          const freeNote = r.free_speed_kmh ? ` / ${r.free_speed_kmh}` : "";
+          tr.appendChild(el("td", "", `${r.speed_kmh} km/h${freeNote}`));
+          const tdStat = el("td");
+          const pClass = r.pct_of_free < 50 ? "pill-badge pill-bad" : "pill-badge pill-warn";
+          tdStat.appendChild(el("span", pClass, `${r.severity} (${r.pct_of_free} %)`));
+          tr.appendChild(tdStat);
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    const incBox = document.getElementById("rd-incidents-list");
+    if (incBox) {
+      incBox.textContent = "";
+      const incs = (roads.incidents || []).filter((it) =>
+        !q || `${it.title || ""} ${it.municipality || ""} ${it.road || ""} ${it.description || ""}`.toLowerCase().includes(q)
+      );
+      if (!incs.length) {
+        incBox.appendChild(el("p", "section-note", q ? "Hakuehdolla ei aktiivisia liikennetiedotteita." : "Ei aktiivisia tieliikenteen häiriötiedotteita juuri nyt."));
+      } else {
+        incs.forEach((it) => {
+          const card = el("article", `incident-card${it.is_accident ? " incident-accident" : ""}`);
+          const top = el("div", "incident-top");
+          top.appendChild(el("span", it.is_accident ? "pill-badge pill-bad" : "pill-badge pill-warn", it.kind || "Tiedote"));
+          if (it.time_fi) top.appendChild(el("span", "incident-time", `klo ${it.time_fi}`));
+          card.appendChild(top);
+          card.appendChild(el("strong", "incident-title", it.title || it.road || "Liikennetiedote"));
+          if (it.description) card.appendChild(el("p", "incident-desc", it.description));
+          if (it.comment) card.appendChild(el("p", "incident-comment", it.comment));
+          incBox.appendChild(card);
+        });
+      }
+    }
+
+    const corrGrid = document.getElementById("rd-corridors-grid");
+    if (corrGrid) {
+      corrGrid.textContent = "";
+      const corrs = (roads.corridors || []).filter((c) =>
+        !q || `${c.label || ""} ${c.region || ""}`.toLowerCase().includes(q)
+      );
+      corrs.forEach((c) => {
+        const card = el("article", "corridor-card");
+        card.appendChild(el("div", "corridor-region", c.region || ""));
+        card.appendChild(el("div", "corridor-name", c.label || ""));
+        const row = el("div", "corridor-metrics");
+        row.appendChild(el("strong", "", `${c.speed_kmh} km/h`));
+        const pCls =
+          c.pct_of_free < 50 ? "pill-badge pill-bad" :
+          c.pct_of_free < 75 ? "pill-badge pill-warn" :
+          "pill-badge pill-ok";
+        row.appendChild(el("span", pCls, `${c.status} (${c.pct_of_free} %)`));
+        card.appendChild(row);
+        if (c.volume_h) {
+          card.appendChild(el("div", "corridor-vol", `${Number(c.volume_h).toLocaleString("fi-FI")} autoa/h`));
+        }
+        corrGrid.appendChild(card);
+      });
+    }
+  }
+
+  document.getElementById("landing-road-search")?.addEventListener("input", (e) => {
+    roadQuery = e.target.value || "";
+    if (latestData) renderRoadsPage(latestData);
+  });
+
   async function init() {
     const mode = document.body.getAttribute("data-landing");
     const data = await fetchLive();
     if (!data) return;
+    latestData = data;
     if (mode === "vr") renderVrPage(data);
     if (mode === "flights") renderFlightPage(data);
+    if (mode === "roads") renderRoadsPage(data);
   }
 
   init();
