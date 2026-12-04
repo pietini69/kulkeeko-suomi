@@ -254,7 +254,8 @@
           c.pct_of_free < 50 ? "pill-badge pill-bad" :
           c.pct_of_free < 75 ? "pill-badge pill-warn" :
           "pill-badge pill-ok";
-        row.appendChild(el("span", pCls, `${c.status} (${c.pct_of_free}\u00A0%)`));
+        const shownPct = Math.min(100, Number(c.pct_of_free ?? 100));
+        row.appendChild(el("span", pCls, `${c.status} (${shownPct}\u00A0%)`));
         card.appendChild(row);
         if (c.volume_h) {
           card.appendChild(el("div", "corridor-vol", `${Number(c.volume_h).toLocaleString("fi-FI")} autoa/h`));

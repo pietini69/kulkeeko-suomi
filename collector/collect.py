@@ -1913,7 +1913,7 @@ def collect_roads(cache_dir: Path) -> Dict[str, Any]:
                     "label": label,
                     "region": region,
                     "speed_kmh": int(round(best_spd)),
-                    "pct_of_free": int(round(best_pct)),
+                    "pct_of_free": min(100, int(round(best_pct))),
                     "volume_h": total_vol,
                     "status": status_txt,
                 })
