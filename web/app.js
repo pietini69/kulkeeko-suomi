@@ -96,9 +96,9 @@
     document.getElementById("kpi-trains-sub").textContent =
       `${sum.trains_active || 0} junaa seurannassa • ${sum.trains_delayed_5m || 0} myöhässä (≥5m) • ${sum.trains_cancelled || 0} peruttu`;
 
-    document.getElementById("kpi-buses-val").textContent = `${sum.buses_active || 0} ajoneuvoa`;
+    document.getElementById("kpi-buses-val").textContent = `${Number(sum.buses_active || 0).toLocaleString("fi-FI")}`;
     document.getElementById("kpi-buses-sub").textContent =
-      `${sum.cities_live || 0} / ${sum.cities_monitored || 19} kaupunkia livenä nyt`;
+      `aktiivista ajoneuvoa • ${sum.cities_live || 0} / ${sum.cities_monitored || 19} kaupunkia`;
 
     const flPctEl = document.getElementById("kpi-flights-pct");
     if (flPctEl) {

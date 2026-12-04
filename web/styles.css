@@ -353,11 +353,23 @@ p, .subtitle, .section-note { text-wrap: pretty; }
   font-size: 0.9rem;
 }
 
-/* KPI Grid */
+/* KPI Grid — clean 3x2 on desktop, 2x3 on tablet, 1-col on mobile */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+}
+
+@media (max-width: 840px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .kpi-card {
@@ -376,7 +388,7 @@ p, .subtitle, .section-note { text-wrap: pretty; }
 }
 
 .kpi-value {
-  font-size: 1.85rem;
+  font-size: clamp(1.45rem, 2.2vw, 1.8rem);
   font-weight: 850;
   margin: 0.25rem 0 0.2rem;
   letter-spacing: -0.02em;
