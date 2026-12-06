@@ -29,6 +29,9 @@
     incident: "#f59e0b",
   };
 
+  const isEn = () => (window.KS_I18N ? window.KS_I18N.isEn() : false);
+  const t = (fi, en) => (window.KS_I18N ? window.KS_I18N.t(fi, en) : fi);
+
   let map = null;
   let tileLayer = null;
   let canvasRenderer = null;
@@ -41,6 +44,7 @@
   let renderedIncidents = [];
   let markerByStationId = new Map();
   let markerByIncidentIdx = new Map();
+  let lastUpdatedAt = null;
 
   let filterMode = "all"; // "all" | "congested"
   let showIncidents = true;
@@ -77,12 +81,40 @@
     if (!iso) return "";
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleString("fi-FI", {
+    return d.toLocaleString(isEn() ? "en-GB" : "fi-FI", {
       day: "numeric",
       month: "numeric",
       hour: "2-digit",
       minute: "2-digit",
     });
+  }
+
+  function updateHeaderTimestamp() {
+    const updatedEl = document.getElementById("map-updated");
+    if (!updatedEl || !lastUpdatedAt) return;
+    const nowStr = lastUpdatedAt.toLocaleTimeString(isEn() ? "en-GB" : "fi-FI", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    updatedEl.textContent = t(
+      `Päivitetty klo ${nowStr} (Fintraffic live)`,
+      `Updated ${nowStr} (Fintraffic live)`
+    );
+  }
+
+  function incView(inc) {
+    if (isEn()) {
+      return {
+        title: inc.titleEn || inc.title || inc.road || "Traffic Alert",
+        description: inc.descEn || inc.description || "",
+        comment: inc.commentEn || inc.comment || "",
+      };
+    }
+    return {
+      title: inc.title || inc.road || "Liikennetiedote",
+      description: inc.description || "",
+      comment: inc.comment || "",
+    };
   }
 
   function getTileUrl() {
@@ -157,10 +189,10 @@
   }
 
   function severityLabel(sev) {
-    if (sev === "jam") return "Ruuhka";
-    if (sev === "slow") return "Hidastunut";
-    if (sev === "ok") return "Sujuva";
-    return "Hiljainen";
+    if (sev === "jam") return t("Ruuhka", "Congested");
+    if (sev === "slow") return t("Hidastunut", "Slow");
+    if (sev === "ok") return t("Sujuva", "Flowing");
+    return t("Hiljainen", "Quiet");
   }
 
   function severityPillClass(sev) {
@@ -209,42 +241,47 @@
       const list = el("div", "map-popup-dirs");
       st.dirs.forEach((d) => {
         const row = el("div", "map-popup-dir-row");
+        const fallbackDir = `${t("Suunta", "Direction")} ${d.dir}`;
         const dirName = detail
-          ? (d.dir === 1 ? (detail.dir1 ? `→ ${detail.dir1}` : "Suunta 1") : (detail.dir2 ? `→ ${detail.dir2}` : "Suunta 2"))
-          : `Suunta ${d.dir}`;
+          ? (d.dir === 1 ? (detail.dir1 ? `→ ${detail.dir1}` : fallbackDir) : (detail.dir2 ? `→ ${detail.dir2}` : fallbackDir))
+          : fallbackDir;
         row.appendChild(el("span", "map-popup-dir-label", dirName));
+        const unit = t("autoa/h", "cars/h");
         const metrics = d.pct !== null
-          ? `${d.speed} km/h (${d.pct} %) • ${d.vol} autoa/h`
-          : `${d.speed} km/h • ${d.vol} autoa/h`;
+          ? `${d.speed} km/h (${d.pct} %) • ${d.vol} ${unit}`
+          : `${d.speed} km/h • ${d.vol} ${unit}`;
         row.appendChild(el("span", "map-popup-dir-val", metrics));
         list.appendChild(row);
       });
       wrap.appendChild(list);
     } else {
-      wrap.appendChild(el("p", "map-popup-meta", "Ei tuoretta 5 min nopeusmittausta juuri nyt."));
+      wrap.appendChild(el("p", "map-popup-meta", t("Ei tuoretta 5 min nopeusmittausta juuri nyt.", "No fresh 5-min speed reading right now.")));
     }
 
-    const metaParts = [`LAM #${st.id}`];
-    if (st.updatedFi) metaParts.push(`Mitattu ${st.updatedFi}`);
+    const metaParts = [`${t("LAM", "TMS")} #${st.id}`];
+    const tsFormatted = formatFiTime(st.updatedIso);
+    if (tsFormatted) metaParts.push(`${t("Mitattu", "Measured")} ${tsFormatted}`);
     wrap.appendChild(el("div", "map-popup-meta", metaParts.join(" • ")));
     return wrap;
   }
 
   function buildIncidentPopupNode(inc) {
+    const view = incView(inc);
     const wrap = el("div", "map-popup");
     const head = el("div", "map-popup-head");
     head.appendChild(
       el(
         "span",
         inc.isAccident ? "pill-badge pill-bad" : "pill-badge pill-warn",
-        inc.isAccident ? "Onnettomuus" : "Liikennetiedote"
+        inc.isAccident ? t("Onnettomuus", "Accident") : t("Liikennetiedote", "Traffic Alert")
       )
     );
-    if (inc.timeFi) head.appendChild(el("span", "map-popup-meta", inc.timeFi));
+    const timeLabel = formatFiTime(inc.sortTs);
+    if (timeLabel) head.appendChild(el("span", "map-popup-meta", timeLabel));
     wrap.appendChild(head);
-    wrap.appendChild(el("strong", "map-popup-title", inc.title || inc.road || "Liikennetiedote"));
-    if (inc.description) wrap.appendChild(el("p", "map-popup-desc", inc.description));
-    if (inc.comment) wrap.appendChild(el("p", "map-popup-meta", inc.comment));
+    wrap.appendChild(el("strong", "map-popup-title", view.title));
+    if (view.description) wrap.appendChild(el("p", "map-popup-desc", view.description));
+    if (view.comment) wrap.appendChild(el("p", "map-popup-meta", view.comment));
     return wrap;
   }
 
@@ -345,7 +382,7 @@
     let shownIncidents = 0;
     if (showIncidents) {
       renderedIncidents.forEach((inc, idx) => {
-        const searchHay = `${inc.title} ${inc.road} ${inc.municipality} ${inc.description}`;
+        const searchHay = `${inc.title} ${inc.titleEn} ${inc.road} ${inc.municipality} ${inc.description} ${inc.descEn}`;
         if (!matchesQuery(searchHay)) return;
 
         // Draw road segment geometry if LineString / MultiLineString (shared canvas renderer!)
@@ -377,7 +414,10 @@
 
     const statsEl = document.getElementById("map-stats-summary");
     if (statsEl) {
-      statsEl.textContent = `Kartalla ${shownStations} mittauspistettä • ${shownIncidents} tiedotetta`;
+      statsEl.textContent = t(
+        `Kartalla ${shownStations} mittauspistettä • ${shownIncidents} tiedotetta`,
+        `${shownStations} sensors on map • ${shownIncidents} alerts`
+      );
     }
   }
 
@@ -426,8 +466,8 @@
           "td",
           "",
           searchQuery.trim()
-            ? "Hakuehdolla ei löytynyt ruuhkakohtia juuri nyt."
-            : "Pääteillä ei merkittäviä ruuhkia juuri nyt — koko Suomen liikenne sujuu hyvin."
+            ? t("Hakuehdolla ei löytynyt ruuhkakohtia juuri nyt.", "No congested spots matching your search.")
+            : t("Pääteillä ei merkittäviä ruuhkia juuri nyt — koko Suomen liikenne sujuu hyvin.", "No significant highway congestion right now — Finnish roads are flowing smoothly.")
         );
         td.colSpan = 4;
         tr.appendChild(td);
@@ -444,15 +484,15 @@
           tr.appendChild(th);
 
           const tdSpd = el("td", "cell-nowrap", `${st.worstSpeed ?? "—"}\u00A0km/h`);
-          tdSpd.setAttribute("data-label", "Nopeus");
+          tdSpd.setAttribute("data-label", t("Nopeus", "Speed"));
           tr.appendChild(tdSpd);
 
-          const tdVol = el("td", "cell-nowrap", `${st.totalVol.toLocaleString("fi-FI")}\u00A0autoa/h`);
-          tdVol.setAttribute("data-label", "Liikenne");
+          const tdVol = el("td", "cell-nowrap", `${st.totalVol.toLocaleString(isEn() ? "en-US" : "fi-FI")}\u00A0${t("autoa/h", "cars/h")}`);
+          tdVol.setAttribute("data-label", t("Liikenne", "Volume"));
           tr.appendChild(tdVol);
 
           const tdStat = el("td", "cell-nowrap");
-          tdStat.setAttribute("data-label", "Tilanne");
+          tdStat.setAttribute("data-label", t("Tilanne", "Status"));
           tdStat.appendChild(
             el("span", severityPillClass(st.worstSeverity), `${severityLabel(st.worstSeverity)} (${st.worstPct}\u00A0%)`)
           );
@@ -472,7 +512,7 @@
       incList.textContent = "";
       const matching = renderedIncidents
         .map((inc, idx) => ({ inc, idx }))
-        .filter(({ inc }) => matchesQuery(`${inc.title} ${inc.road} ${inc.municipality} ${inc.description}`));
+        .filter(({ inc }) => matchesQuery(`${inc.title} ${inc.titleEn} ${inc.road} ${inc.municipality} ${inc.description} ${inc.descEn}`));
 
       if (!matching.length) {
         incList.appendChild(
@@ -480,35 +520,37 @@
             "p",
             "section-note",
             searchQuery.trim()
-              ? "Hakuehdolla ei aktiivisia liikennetiedotteita."
-              : "Ei aktiivisia tieliikenteen häiriötiedotteita juuri nyt."
+              ? t("Hakuehdolla ei aktiivisia liikennetiedotteita.", "No active traffic announcements matching your search.")
+              : t("Ei aktiivisia tieliikenteen häiriötiedotteita juuri nyt.", "No active road traffic announcements right now.")
           )
         );
       } else {
         matching.slice(0, 20).forEach(({ inc, idx }) => {
+          const view = incView(inc);
           const card = el("article", `incident-card${inc.isAccident ? " incident-accident" : ""}${inc.latLng ? " incident-clickable" : ""}`);
           const top = el("div", "incident-top");
           top.appendChild(
             el(
               "span",
               inc.isAccident ? "pill-badge pill-bad" : "pill-badge pill-warn",
-              inc.isAccident ? "Onnettomuus" : "Liikennetiedote"
+              inc.isAccident ? t("Onnettomuus", "Accident") : t("Liikennetiedote", "Traffic Alert")
             )
           );
-          if (inc.timeFi) top.appendChild(el("span", "incident-time", inc.timeFi));
+          const timeLabel = formatFiTime(inc.sortTs);
+          if (timeLabel) top.appendChild(el("span", "incident-time", timeLabel));
           card.appendChild(top);
 
           if (inc.latLng) {
-            const btn = el("button", "incident-jump-btn", inc.title || inc.road || "Liikennetiedote");
+            const btn = el("button", "incident-jump-btn", view.title);
             btn.type = "button";
             btn.addEventListener("click", () => focusIncidentOnMap(inc, idx));
             card.appendChild(btn);
           } else {
-            card.appendChild(el("strong", "incident-title", inc.title || inc.road || "Liikennetiedote"));
+            card.appendChild(el("strong", "incident-title", view.title));
           }
 
-          if (inc.description) card.appendChild(el("p", "incident-desc", inc.description));
-          if (inc.comment) card.appendChild(el("p", "incident-comment", inc.comment));
+          if (view.description) card.appendChild(el("p", "incident-desc", view.description));
+          if (view.comment) card.appendChild(el("p", "incident-comment", view.comment));
           incList.appendChild(card);
         });
       }
@@ -588,19 +630,21 @@
         stations.push({
           ...meta,
           ...cls,
+          updatedIso: st.dataUpdatedTime || "",
           updatedFi: formatFiTime(st.dataUpdatedTime),
         });
       });
 
       renderedStations = stations;
 
-      // Process traffic announcements & accidents
+      // Process traffic announcements & accidents (store both FI and native EN from Digitraffic)
       const incidents = [];
       (msgData.features || []).forEach((feat) => {
         const props = feat.properties || {};
         const annType = props.trafficAnnouncementType || "GENERAL_TRAFFIC_ANNOUNCEMENT";
         const anns = props.announcements || [];
         const fiAnn = anns.find((a) => a.language === "FI") || anns[0];
+        const enAnn = anns.find((a) => a.language === "EN") || null;
         if (!fiAnn) return;
 
         const locDet = (fiAnn.locationDetails && fiAnn.locationDetails.roadAddressLocation) || {};
@@ -611,14 +655,19 @@
         const relIso = props.versionTime || props.releaseTime || "";
         const locDesc = ((fiAnn.location && fiAnn.location.description) || "").replace(/\n/g, " ").trim();
         const comment = (fiAnn.comment || "").trim();
+        const enLocDesc = ((enAnn && enAnn.location && enAnn.location.description) || "").replace(/\n/g, " ").trim();
+        const enComment = ((enAnn && enAnn.comment) || "").trim();
 
         incidents.push({
           title: (fiAnn.title || "").trim(),
+          titleEn: ((enAnn && enAnn.title) || "").trim(),
           isAccident: annType.toUpperCase().includes("ACCIDENT"),
           road: roadNum ? `Tie ${roadNum}` : "",
           municipality: munis.join(" – "),
           description: locDesc || comment,
+          descEn: enLocDesc || enComment,
           comment: comment && comment !== locDesc ? comment : "",
+          commentEn: enComment && enComment !== enLocDesc ? enComment : "",
           timeFi: formatFiTime(relIso),
           sortTs: relIso,
           geometry: feat.geometry || null,
@@ -644,15 +693,13 @@
       if (cCong) cCong.textContent = String(congestedStationsCount);
       if (cInc) cInc.textContent = String(renderedIncidents.length);
 
-      if (updatedEl) {
-        const nowStr = new Date().toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit" });
-        updatedEl.textContent = `Päivitetty klo ${nowStr} (Fintraffic live)`;
-      }
+      lastUpdatedAt = new Date();
+      updateHeaderTimestamp();
 
       renderMapLayers();
       renderTables();
     } catch (err) {
-      if (updatedEl) updatedEl.textContent = "Virhe haettaessa Fintraffic-dataa";
+      if (updatedEl) updatedEl.textContent = t("Virhe haettaessa Fintraffic-dataa", "Error loading Fintraffic data");
       console.error("Ruuhkakartta load error:", err);
     } finally {
       if (loadingEl) loadingEl.hidden = true;
@@ -718,6 +765,13 @@
     wireControls();
     loadAllData();
     setInterval(loadAllData, 180000);
+    window.addEventListener("ks-lang-change", () => {
+      updateHeaderTimestamp();
+      if (renderedStations.length || renderedIncidents.length) {
+        renderMapLayers();
+        renderTables();
+      }
+    });
   }
 
   if (document.readyState === "loading") {

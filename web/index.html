@@ -7,6 +7,9 @@
   <title>Kulkeeko Suomi — Junien, lentojen, bussien, teiden ruuhkien &amp; laivojen tilanne nyt</title>
   <meta name="description" content="Suomen liikenteen reaaliaikainen tilannekuva: VR-junien myöhästymiset ja korvausvahti (≥60 min), Finavian lennot, 19 kaupungin bussit, tieliikenteen ruuhkat ja häiriötiedotteet sekä matkustajalaivat.">
   <link rel="canonical" href="https://kulkeekosuomi.fi/">
+  <link rel="alternate" hreflang="fi" href="https://kulkeekosuomi.fi/">
+  <link rel="alternate" hreflang="en" href="https://kulkeekosuomi.fi/en">
+  <link rel="alternate" hreflang="x-default" href="https://kulkeekosuomi.fi/">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="/logo.png" sizes="256x256">
@@ -27,7 +30,7 @@
   <meta name="twitter:description" content="VR-junien ja Finavian lentojen myöhästymiset, korvausvahdit sekä 19 kaupungin bussit livenä.">
   <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
   <meta name="twitter:image:alt" content="Kulkeeko Suomi — Suomen joukkoliikenteen reaaliaikainen tilannekuva">
-  <link rel="stylesheet" href="styles.css?v=20261206b">
+  <link rel="stylesheet" href="styles.css?v=20261206f">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -193,7 +196,7 @@
             <h2 class="section-title">VR Viivästyskorvausvahti tänään</h2>
             <a href="https://www.vr.fi/asiakaspalvelu/korvaukset-ja-hyvitykset" target="_blank" rel="noopener">Hae VR:ltä →</a>
           </div>
-          <p class="section-note">Kaukoliikenteen junasta maksetaan <strong>25 % korvaus</strong> (≥ 60 min) ja <strong>50 % korvaus</strong> (≥ 120 min).</p>
+          <p class="section-note" data-en-html="Long-distance VR trains qualify for a <strong>25% refund</strong> (≥ 60 min delay) or <strong>50% refund</strong> (≥ 120 min delay).">Kaukoliikenteen junasta maksetaan <strong>25 % korvaus</strong> (≥ 60 min) ja <strong>50 % korvaus</strong> (≥ 120 min).</p>
           <div id="comp-list" class="comp-list"></div>
         </div>
 
@@ -202,7 +205,7 @@
             <h2 class="section-title">Lentojen EU261-korvausvahti tänään</h2>
             <a href="#eu261">Hakuohje (250–600 €) →</a>
           </div>
-          <p class="section-note">Lennoista, jotka myöhästyvät <strong>≥ 3 h</strong> tai <strong>perutaan</strong> (lentoyhtiön syy), maksetaan <strong>250–600 €</strong> EU261-vakiokorvaus.</p>
+          <p class="section-note" data-en-html="Flights delayed <strong>≥ 3h</strong> or <strong>cancelled</strong> (airline fault) qualify for <strong>€250–€600</strong> standard EU261 compensation.">Lennoista, jotka myöhästyvät <strong>≥ 3 h</strong> tai <strong>perutaan</strong> (lentoyhtiön syy), maksetaan <strong>250–600 €</strong> EU261-vakiokorvaus.</p>
           <div id="flight-comp-list" class="comp-list"></div>
         </div>
       </div>
@@ -401,19 +404,19 @@
       <div class="accordion">
         <details>
           <summary>Mistä data tulee ja kuinka usein se päivittyy?</summary>
-          <div class="accordion-body">
+          <div class="accordion-body" data-en-html="<p>Our background collector updates automatically every <strong>3 minutes</strong> directly from official Finnish open data APIs: <strong>Fintraffic Digitraffic</strong> (trains, road traffic &amp; marine, CC 4.0 BY), <strong>Finavia Public Flights</strong> (all Finnish airports), <strong>HSL HFP v2</strong> (Helsinki region), <strong>Turku Föli SIRI</strong>, <strong>Tampere Nysse Journeys</strong>, <strong>Waltti Open Data &amp; Digitransit</strong> (16 other cities) and the <strong>Finnish Meteorological Institute (FMI)</strong>.</p>">
             <p>Taustakerääjä päivittää tiedot automaattisesti <strong>3 minuutin välein</strong> suoraan virallisista suomalaisista avoimista rajapinnoista: <strong>Fintraffic Digitraffic</strong> (junat &amp; meriliikenne, CC 4.0 BY), <strong>Finavia Public Flights</strong> (kaikki Suomen lentoasemat), <strong>HSL HFP v2</strong> (Helsinki/PK-seutu), <strong>Turku Föli SIRI</strong>, <strong>Tampere Nysse Journeys</strong>, <strong>Waltti Open Data &amp; Digitransit</strong> (16 muuta kaupunkia) sekä <strong>Ilmatieteen laitos (FMI)</strong>.</p>
           </div>
         </details>
         <details>
           <summary>Miten Suomen täsmällisyysindeksi lasketaan?</summary>
-          <div class="accordion-body">
+          <div class="accordion-body" data-en-html="<p>The index combines live punctuality using weighted shares: trains (40%, long-distance ≤ 5 min / commuter ≤ 3 min), city buses (35%, ≤ 3 min), flights (15%, &lt; 15 min) and passenger ferries (10%, &lt; 10 min).</p>">
             <p>Indeksi yhdistää reaaliaikaisen täsmällisyyden painotetusti: junat (40 %, kaukoliikenne ≤ 5 min / lähiliikenne ≤ 3 min), kaupunkibussit (35 %, ≤ 3 min), lentoliikenne (15 %, &lt; 15 min) ja matkustajalaivat (10 %, &lt; 10 min).</p>
           </div>
         </details>
         <details>
           <summary>Miten pienempien Waltti-kaupunkien bussien myöhästymiset lasketaan?</summary>
-          <div class="accordion-body">
+          <div class="accordion-body" data-en-html="<p>Delays for Oulu, Jyväskylä, Lahti and Joensuu come directly from Waltti's official <code>GTFS-RT TripUpdate</code> feed. For 12 other cities (Kuopio, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa, Kajaani), delays are calculated by matching each bus's live stop position and timestamp against the official daily GTFS timetable.</p>">
             <p>Oulun, Jyväskylän, Lahden ja Joensuun viiveet tulevat suoraan Waltin virallisesta <code>GTFS-RT TripUpdate</code> -rajapinnasta, ja 12 muun kaupungin (Kuopio, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa, Kajaani) myöhästymiset lasketaan vertaamalla kunkin bussin reaaliaikaista pysäkkisijaintia ja aikaleimaa saman päivän viralliseen GTFS-aikatauluun.</p>
           </div>
         </details>
@@ -429,7 +432,7 @@
       <div class="guide-grid">
         <article class="guide-card">
           <h3>1. Milloin olet oikeutettu korvaukseen?</h3>
-          <ul>
+          <ul data-en-html="<li><strong>60–119 min late at destination:</strong> 25% of the single ticket price.</li><li><strong>120 min or more late:</strong> 50% of the single ticket price.</li><li>Applies to VR long-distance tickets (InterCity, Pendolino, night trains and regional trains on a long-distance ticket). Minimum payout is €4.</li>">
             <li><strong>60–119 min myöhässä määräasemalla:</strong> 25 % kertalipun hinnasta.</li>
             <li><strong>120 min tai enemmän myöhässä:</strong> 50 % kertalipun hinnasta.</li>
             <li>Korvaus koskee VR:n kaukoliikenteen kertalippuja (IC, Pendolino, yöjunat ja taajamajunat kaukoliikenteen lipulla). Pienin maksettava korvaus on 4 €.</li>
@@ -437,7 +440,7 @@
         </article>
         <article class="guide-card">
           <h3>2. Näin haet korvauksen minuutissa</h3>
-          <ol>
+          <ol data-en-html="<li>Check the <strong>VR Train Delay Refunds</strong> tracker above to see whether your train crossed 60 or 120 minutes.</li><li>Open the <a href=&quot;https://www.vr.fi/en/customer-service/compensation-and-refunds&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>official VR claim form</a> and enter your booking reference.</li><li>Receive the refund directly to your bank account or as a VR travel voucher — claims must be submitted within 6 months of travel.</li>">
             <li>Tarkista yllä olevasta <strong>VR Viivästyskorvausvahdista</strong>, ylittikö junasi 60 min tai 120 min rajan.</li>
             <li>Avaa <a href="https://www.vr.fi/asiakaspalvelu/korvaukset-ja-hyvitykset" target="_blank" rel="noopener">VR:n korvauslomake</a> ja syötä lipun tilausnumero.</li>
             <li>Saat korvauksen suoraan pankkitilillesi tai VR:n matkalahjakorttina — hakemus on tehtävä viimeistään 6 kuukauden kuluessa matkasta.</li>
@@ -445,7 +448,7 @@
         </article>
         <article class="guide-card">
           <h3>3. Sarjalippu, kausilippu &amp; jatkoyhteys</h3>
-          <p>Myös sarja- ja kausilippujen haltijat voivat saada hyvitystä toistuvista viivästyksistä. Jos VR:n jatkoyhteys katkeaa ensimmäisen junan myöhästymisen vuoksi, VR on velvollinen järjestämään vaihtoehtoisen kuljetuksen määränpäähän. Lähiliikenteen (HSL/VR) korvauskäytännöt poikkeavat kaukoliikenteestä.</p>
+          <p data-en-html="Multi-ticket and season pass holders can also claim compensation for repeated delays. If a delayed VR train causes you to miss a connecting VR train, VR is required to arrange alternative transport to your destination. Commuter rail (HSL/VR) follows separate rules.">Myös sarja- ja kausilippujen haltijat voivat saada hyvitystä toistuvista viivästyksistä. Jos VR:n jatkoyhteys katkeaa ensimmäisen junan myöhästymisen vuoksi, VR on velvollinen järjestämään vaihtoehtoisen kuljetuksen määränpäähän. Lähiliikenteen (HSL/VR) korvauskäytännöt poikkeavat kaukoliikenteestä.</p>
         </article>
       </div>
     </section>
@@ -459,16 +462,16 @@
       <div class="guide-grid">
         <article class="guide-card">
           <h3>1. Vakiokorvausten määrät (≥ 3 h myöhässä tai peruttu)</h3>
-          <ul>
+          <ul data-en-html="<li><strong>Under 1,500 km</strong> (domestic Finland, Nordics, Baltics): <strong>€250</strong></li><li><strong>1,500–3,500 km</strong> (European routes): <strong>€400</strong></li><li><strong>Over 3,500 km</strong> (long-haul outside EU): <strong>€600</strong> (<em>€300 if delay is 3–4h</em>)</li>">
             <li><strong>Alle 1 500 km lennot</strong> (esim. kotimaa, Pohjoismaat, Baltia): <strong>250 €</strong></li>
             <li><strong>1 500–3 500 km lennot</strong> (Euroopan lennot): <strong>400 €</strong></li>
             <li><strong>Yli 3 500 km kaukolennot</strong> (EU:n ulkopuolelle): <strong>600 €</strong> (<em>300 € jos myöhästyminen on 3–4 h</em>)</li>
           </ul>
-          <p>Viivästys mitataan saapumisajasta lopulliseen määränpäähän (kun lentokoneen ovi avataan). Peruutuksesta maksetaan vakiokorvaus, jos siitä ilmoitetaan alle 14 vuorokautta ennen lähtöä.</p>
+          <p data-en-html="Delay is measured at arrival at the final destination (when the aircraft door opens). Cancellations qualify when announced less than 14 days before departure.">Viivästys mitataan saapumisajasta lopulliseen määränpäähän (kun lentokoneen ovi avataan). Peruutuksesta maksetaan vakiokorvaus, jos siitä ilmoitetaan alle 14 vuorokautta ennen lähtöä.</p>
         </article>
         <article class="guide-card">
           <h3>2. Huolenpito-oikeus ja poikkeukset</h3>
-          <ul>
+          <ul data-en-html="<li><strong>Eligible</strong> when the disruption is within the airline's control (technical fault, crew shortage, knock-on schedule delays).</li><li><strong>Extraordinary circumstances</strong> (severe weather, ATC strike, bird strike) exempt cash payout.</li><li><strong>Right to care always applies:</strong> during long delays (≥ 2–4h depending on distance), the airline must provide free meals, refreshments, and hotel + transfers if overnight.</li>">
             <li><strong>Korvaus maksetaan</strong>, kun syy on lentoyhtiön vastuulla (esim. tekninen vika, miehistöpula tai aikataulujen ketjuuntuminen).</li>
             <li><strong>Poikkeukselliset olosuhteet</strong> (esim. ankara sää, lennonjohtolakko, lintutörmäys) vapauttavat lentoyhtiön rahakorvauksesta.</li>
             <li><strong>Huolenpito kuuluu aina:</strong> pitkissä viivästyksissä (≥ 2–4 h matkan pituudesta riippuen) lentoyhtiön on tarjottava ilmaiset ateriat, virvokkeet sekä tarvittaessa hotellimajoitus ja lentokenttäkuljetukset.</li>
@@ -476,7 +479,7 @@
         </article>
         <article class="guide-card">
           <h3>3. Näin haet korvauksen ilman välikäsiä</h3>
-          <ol>
+          <ol data-en-html="<li>Keep your booking confirmation, boarding pass and receipts for any meal or hotel expenses.</li><li>File a free claim directly on the airline's website (e.g. Finnair, Norwegian, SAS, Lufthansa) — you keep <strong>100% of your compensation</strong> instead of paying 25–35% to claim agencies.</li><li>If the airline rejects a valid claim, Finland's free <a href=&quot;https://www.kkv.fi/en/consumer-affairs/travel/air-passengers-rights/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Consumer Advisory Services (KKV) →</a> can help.</li>">
             <li>Säilytä varausvahvistus, tarkastuskortti ja mahdollisten ateria-/hotellikulujen kuitit.</li>
             <li>Tee maksuton korvaushakemus ensin suoraan lentoyhtiön verkkosivuilla (esim. Finnair, Norwegian, SAS, Lufthansa) — näin saat <strong>100 % korvauksesta itse</strong> ilman perintäpalveluiden 25–35 % palkkioita.</li>
             <li>Jos yhtiö hylkää mielestäsi perustellun vaatimuksen, Suomessa auttaa maksuton <a href="https://www.kkv.fi/kuluttaja-asiat/matkustaminen/lentomatkustajan-oikeudet/" target="_blank" rel="noopener">KKV / Kuluttajaneuvonta →</a></li>
@@ -511,7 +514,7 @@
         </span>
         <span id="sys-status-sources" class="sys-status-sources"></span>
       </div>
-      <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Toteutus: <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">Niko Pietinen / PietiniArt</a> • Data: Fintraffic Digitraffic (CC 4.0 BY), Finavia, HSL, Föli, Nysse, Digitransit/Waltti &amp; FMI</p>
+      <p data-en-html="<strong>Kulkeeko Suomi</strong> — Live Finland Transport Dashboard • Built by <a href=&quot;https://shop.pietiniart.com&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Niko Pietinen / PietiniArt</a> • Open Data: Fintraffic Digitraffic (CC 4.0 BY), Finavia, HSL, Föli, Nysse, Digitransit/Waltti &amp; FMI"><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Toteutus: <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">Niko Pietinen / PietiniArt</a> • Data: Fintraffic Digitraffic (CC 4.0 BY), Finavia, HSL, Föli, Nysse, Digitransit/Waltti &amp; FMI</p>
       <div class="footer-links">
         <a href="/vr-korvaus">VR-korvausvahti &amp; opas</a>
         <a href="/lentokorvaus">EU261-lentokorvausvahti</a>
@@ -525,6 +528,7 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261206b" defer></script>
+  <script src="i18n.js?v=20261206f" defer></script>
+  <script src="app.js?v=20261206f" defer></script>
 </body>
 </html>

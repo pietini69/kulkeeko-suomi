@@ -1684,6 +1684,12 @@ p, .subtitle, .section-note { text-wrap: pretty; }
   border-color: var(--accent);
 }
 
+.btn-lang {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  min-inline-size: 38px;
+}
+
 @media (max-width: 640px) {
   .traffic-map {
     block-size: clamp(380px, 60dvh, 520px);

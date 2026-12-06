@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en" data-force-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Kulkeeko Suomi — Live Finland Trains, Flights, Buses, Ferries &amp; Road Traffic</title>
+  <meta name="description" content="Real-time Finland transport dashboard for travelers &amp; commuters: live VR train delays &amp; refund watch (≥60 min), Helsinki Airport &amp; Finavia flights + EU261, 19-city buses, ferries, and Finland road traffic map.">
+  <link rel="canonical" href="https://kulkeekosuomi.fi/en">
+  <link rel="alternate" hreflang="fi" href="https://kulkeekosuomi.fi/">
+  <link rel="alternate" hreflang="en" href="https://kulkeekosuomi.fi/en">
+  <link rel="alternate" hreflang="x-default" href="https://kulkeekosuomi.fi/">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/logo.png" sizes="256x256">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#080d17">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="fi_FI">
+  <meta property="og:site_name" content="Kulkeeko Suomi">
+  <meta property="og:title" content="Is Finland Moving Today? Live VR Trains, Flights, Buses &amp; Traffic">
+  <meta property="og:description" content="Real-time Finland transport tracker (updated every 3 min): VR train delays &amp; 25–50% refunds, Helsinki Airport &amp; Finavia flights + EU261, 19-city buses, ferries &amp; road traffic.">
+  <meta property="og:url" content="https://kulkeekosuomi.fi/en">
+  <meta property="og:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kulkeeko Suomi — Real-Time Finland Public Transport &amp; Traffic Dashboard">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Is Finland Moving Today? Live Finland Transport Dashboard">
+  <meta name="twitter:description" content="Live VR train delays, Helsinki Airport &amp; Finavia flights, 19-city buses, ferries, road traffic &amp; delay refund alerts.">
+  <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta name="twitter:image:alt" content="Kulkeeko Suomi — Real-Time Finland Public Transport &amp; Traffic Dashboard">
+  <link rel="stylesheet" href="styles.css?v=20261206f">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Kulkeeko Suomi",
+        "url": "https://kulkeekosuomi.fi/en",
+        "inLanguage": "en",
+        "description": "Real-time Finland public transport & traffic dashboard: VR trains, Finavia flights, 19-city buses, passenger ferries, highway congestion, plus VR and EU261 compensation trackers."
+      },
+      {
+        "@type": "WebApplication",
+        "name": "Kulkeeko Suomi",
+        "url": "https://kulkeekosuomi.fi/en",
+        "applicationCategory": "TravelApplication",
+        "operatingSystem": "All",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "EUR"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "When does VR Finland pay delay compensation for a late train?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "VR pays 25% compensation on long-distance single tickets when a train arrives 60–119 minutes late at its destination, and 50% when delayed 120 minutes or more. The minimum payout is €4."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much is EU261 compensation for a delayed or cancelled flight in Finland?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Under EU Regulation 261/2004, flights arriving ≥ 3 hours late or cancelled due to airline responsibility qualify for €250 (under 1,500 km), €400 (1,500–3,500 km), or €600 (over 3,500 km)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where does Kulkeeko Suomi data come from and how often does it update?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Data updates automatically every 3 minutes from official Finnish open data APIs: Fintraffic Digitraffic (trains, roads and marine), Finavia Public Flights, HSL, Turku Föli, Tampere Nysse, Waltti/Digitransit (16 cities) and the Finnish Meteorological Institute (FMI)."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-PHGBBLQ3F3');
+  </script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#top">
+        <span id="header-live-dot" class="live-dot" aria-hidden="true"></span>
+        <span>Kulkeeko Suomi</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#korvaus">Compensation</a>
+        <a href="#junat">Trains</a>
+        <a href="#lennot">Flights</a>
+        <a href="#kaupungit">Buses (19)</a>
+        <a href="#tieliikenne">Roads</a>
+        <a href="#laivat">Ferries</a>
+        <a href="#historia">History</a>
+        <button type="button" id="refresh-btn" class="btn-refresh">↻ Refresh</button>
+        <span class="share-wrap">
+          <button type="button" id="share-btn" class="btn-refresh" aria-haspopup="menu" aria-expanded="false" commandfor="share-menu" command="toggle-popover">Share <span aria-hidden="true">▾</span></button>
+          <div id="share-menu" class="share-menu" popover="auto">
+            <div focusgroup="menu nomemory" aria-labelledby="share-btn" class="share-menu-list">
+              <a class="share-item" data-share="whatsapp" href="https://wa.me/?text=Is%20Finland%20Moving%20Today%3F%20https%3A%2F%2Fkulkeekosuomi.fi%2Fen" target="_blank" rel="noopener"><span class="share-dot share-dot--wa" aria-hidden="true"></span>WhatsApp</a>
+              <a class="share-item" data-share="facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkulkeekosuomi.fi%2Fen" target="_blank" rel="noopener"><span class="share-dot share-dot--fb" aria-hidden="true"></span>Facebook</a>
+              <a class="share-item" data-share="x" href="https://twitter.com/intent/tweet?text=Is%20Finland%20Moving%20Today%3F&amp;url=https%3A%2F%2Fkulkeekosuomi.fi%2Fen" target="_blank" rel="noopener"><span class="share-dot share-dot--x" aria-hidden="true"></span>X (Twitter)</a>
+              <a class="share-item" data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fkulkeekosuomi.fi%2Fen" target="_blank" rel="noopener"><span class="share-dot share-dot--li" aria-hidden="true"></span>LinkedIn</a>
+              <a class="share-item" data-share="reddit" href="https://www.reddit.com/submit?url=https%3A%2F%2Fkulkeekosuomi.fi%2Fen&amp;title=Is%20Finland%20Moving%20Today%3F" target="_blank" rel="noopener"><span class="share-dot share-dot--rd" aria-hidden="true"></span>Reddit</a>
+              <a class="share-item" data-share="email" href="mailto:?subject=Is%20Finland%20Moving%20Today%3F&amp;body=https%3A%2F%2Fkulkeekosuomi.fi%2Fen"><span class="share-dot share-dot--mail" aria-hidden="true"></span>Email</a>
+              <hr class="share-sep">
+              <button type="button" class="share-item" id="share-copy"><span class="share-dot share-dot--copy" aria-hidden="true"></span>Copy link</button>
+              <button type="button" class="share-item" id="share-native" hidden><span class="share-dot share-dot--more" aria-hidden="true"></span>More apps…</button>
+            </div>
+          </div>
+          <span id="share-status" class="share-tip" role="status"></span>
+        </span>
+        <a class="btn-coffee" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer" aria-label="Support on Buy Me a Coffee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Buy a Coffee</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero & Traffic Light Index -->
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>Is Finland Moving Today?</h1>
+          <p class="subtitle">Real-time Finland transport tracker: VR trains, Finavia flights, 19-city buses, ferries, road traffic &amp; delay compensation alerts.</p>
+        </div>
+        <div class="index-badge" aria-live="polite">
+          <div id="overall-score" class="index-score status-ok">--%</div>
+          <div>
+            <div id="overall-label" class="index-label">Loading...</div>
+            <div id="updated-time" class="index-meta">Updated: --</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="fmi-alerts" class="alert-bar" hidden></div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-kicker">Rail Traffic (VR / Fintraffic)</div>
+          <div id="kpi-trains-pct" class="kpi-value">--%</div>
+          <div id="kpi-trains-sub" class="kpi-sub">Loading active trains...</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">City Buses &amp; Trams</div>
+          <div id="kpi-buses-val" class="kpi-value">--</div>
+          <div id="kpi-buses-sub" class="kpi-sub">19 Finnish cities</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Air Traffic (Finavia)</div>
+          <div id="kpi-flights-pct" class="kpi-value">--%</div>
+          <div id="kpi-flights-sub" class="kpi-sub">Helsinki Airport &amp; regional airports</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Roads &amp; Congestion (Fintraffic)</div>
+          <div id="kpi-roads-pct" class="kpi-value">--%</div>
+          <div id="kpi-roads-sub" class="kpi-sub">500+ live TMS sensors &amp; traffic alerts</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Passenger Ferries (Ports)</div>
+          <div id="kpi-ships-pct" class="kpi-value">--%</div>
+          <div id="kpi-ships-sub" class="kpi-sub">Helsinki, Turku, Naantali, Åland, Vaasa</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Compensation Watch (VR &amp; EU261)</div>
+          <div id="kpi-comp-val" class="kpi-value">0</div>
+          <div id="kpi-comp-sub" class="kpi-sub">Trains (≥60m) &amp; flights (≥3h/cancelled) today</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VR & EU261 Delay Compensation Trackers -->
+    <section id="korvaus" class="section">
+      <div class="comp-grid">
+        <div class="comp-box">
+          <div class="section-head" style="margin-block-end: 0.45rem;">
+            <h2 class="section-title">VR Train Delay Refunds Today</h2>
+            <a href="https://www.vr.fi/en/customer-service/compensation-and-refunds" target="_blank" rel="noopener">Claim from VR →</a>
+          </div>
+          <p class="section-note">Long-distance VR trains qualify for a <strong>25% refund</strong> (≥ 60 min delay) or <strong>50% refund</strong> (≥ 120 min delay).</p>
+          <div id="comp-list" class="comp-list"></div>
+        </div>
+
+        <div class="comp-box comp-box-flight">
+          <div class="section-head" style="margin-block-end: 0.45rem;">
+            <h2 class="section-title">Flight EU261 Claims Today</h2>
+            <a href="#eu261">Claim Guide (€250–€600) →</a>
+          </div>
+          <p class="section-note">Flights delayed <strong>≥ 3h</strong> or <strong>cancelled</strong> (airline fault) qualify for <strong>€250–€600</strong> standard EU261 compensation.</p>
+          <div id="flight-comp-list" class="comp-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="ad-slot" aria-label="Advertisement" hidden></aside>
+
+    <!-- Live Trains -->
+    <section id="junat" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Delayed &amp; Cancelled Trains Now</h2>
+        <p id="trains-summary-note" class="section-note">Official threshold: long-distance ≤ 5 min, commuter ≤ 3 min</p>
+      </div>
+
+      <div class="controls-row">
+        <div class="filter-group" role="group" aria-label="Filter trains">
+          <button type="button" class="filter-btn active" data-train-filter="all">All delayed</button>
+          <button type="button" class="filter-btn" data-train-filter="Kaukoliikenne">Long-distance</button>
+          <button type="button" class="filter-btn" data-train-filter="Lähiliikenne">Commuter</button>
+          <button type="button" class="filter-btn" data-train-filter="cancelled">Cancelled</button>
+        </div>
+        <input type="search" id="train-search" class="search-input" placeholder="Search train or city (e.g. Rovaniemi, Turku, IC)..." aria-label="Search train or city">
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="trains-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="trains-caption">Real-time train delays in Finland (Digitraffic)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Train</th>
+              <th scope="col">Route</th>
+              <th scope="col">Type</th>
+              <th scope="col">Location</th>
+              <th scope="col">Delay</th>
+            </tr>
+          </thead>
+          <tbody id="trains-tbody">
+            <tr><td colspan="5">Loading train data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Live Flights (Finavia All Airports) -->
+    <section id="lennot" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Air Traffic — Finnish Airports (Finavia)</h2>
+        <p id="flights-summary-note" class="section-note">Official aviation threshold: delayed ≥ 15 min • <a href="#eu261">EU261 Compensation Guide (€250–€600) →</a></p>
+      </div>
+
+      <div id="airports-strip" class="airports-strip" role="group" aria-label="Filter by airport"></div>
+
+      <div class="controls-row">
+        <div class="filter-group" role="group" aria-label="Filter flights">
+          <button type="button" class="filter-btn active" data-flight-filter="all">All delayed</button>
+          <button type="button" class="filter-btn" data-flight-filter="dep">Departures</button>
+          <button type="button" class="filter-btn" data-flight-filter="arr">Arrivals</button>
+          <button type="button" class="filter-btn" data-flight-filter="cancelled">Cancelled</button>
+        </div>
+        <input type="search" id="flight-search" class="search-input" placeholder="Search flight or destination (e.g. AY, Rovaniemi, London)..." aria-label="Search flight or destination">
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="flights-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="flights-caption">Live delayed and cancelled flights at Finnish airports (Finavia)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Flight</th>
+              <th scope="col">Airport</th>
+              <th scope="col">Direction &amp; Destination</th>
+              <th scope="col">Schedule</th>
+              <th scope="col">Status / Delay</th>
+            </tr>
+          </thead>
+          <tbody id="flights-tbody">
+            <tr><td colspan="5">Loading flight data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- All 19 Finnish Cities -->
+    <section id="kaupungit" class="section">
+      <div class="section-head">
+        <h2 class="section-title">City Buses &amp; Trams — 19 Cities</h2>
+        <p class="section-note">Helsinki, Turku, Tampere, Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Vaasa, Pori, Rauma, Kotka, Kouvola, Hämeenlinna, Lappeenranta, Mikkeli, Rovaniemi, Salo &amp; Kajaani</p>
+      </div>
+      <div id="cities-grid" class="cities-grid"></div>
+    </section>
+
+    <!-- Road Traffic Congestion & Incidents (Fintraffic Digitraffic Road) -->
+    <section id="tieliikenne" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Road Traffic — Live Congestion &amp; Alerts</h2>
+        <p id="roads-summary-note" class="section-note">Fintraffic Digitraffic Road (500+ sensors) • <a href="/ruuhkakartta?lang=en">Open Finland Traffic Map →</a> • <a href="/ruuhkat?lang=en">Traffic List →</a></p>
+      </div>
+
+      <search class="controls-row roads-controls-bar">
+        <input type="search" id="road-search" class="search-input" placeholder="Search road, highway or city (e.g. Kehä, Vt 4, Tampere)..." aria-label="Search road or city">
+        <a href="/ruuhkakartta?lang=en" class="btn-map-link">🗺️ Open Finland Traffic Map →</a>
+      </search>
+
+      <div class="roads-grid">
+        <div class="roads-panel">
+          <h3 class="roads-subhead">Congested &amp; Slow Road Segments (&lt; 75% normal speed)</h3>
+          <div tabindex="0" role="region" aria-labelledby="roads-caption" class="table-wrapper">
+            <table class="data-table">
+              <caption id="roads-caption">Live road congestion and average speeds in Finland (Fintraffic TMS)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Road &amp; Location</th>
+                  <th scope="col">Direction</th>
+                  <th scope="col">Speed</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="roads-congested-tbody">
+                <tr><td colspan="4">Loading live road speed data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="roads-panel">
+          <h3 class="roads-subhead">Accidents &amp; Traffic Announcements</h3>
+          <div id="roads-incidents-list" class="incident-list">
+            <p class="section-note">Loading traffic announcements...</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="roads-subhead roads-subhead--spaced">Major Commuter Corridors Snapshot</h3>
+      <div id="roads-corridors-grid" class="corridors-grid"></div>
+    </section>
+
+    <aside class="ad-slot" aria-label="Advertisement" hidden></aside>
+
+    <!-- Passenger Ferries -->
+    <section id="laivat" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Passenger Ferries — Finnish Ports</h2>
+        <p class="section-note">Fintraffic Marine Port Calls (Helsinki, Turku, Naantali, Mariehamn, Vaasa)</p>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="ships-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="ships-caption">Passenger ferry arrivals and departures</caption>
+          <thead>
+            <tr>
+              <th scope="col">Vessel</th>
+              <th scope="col">Port</th>
+              <th scope="col">Time</th>
+              <th scope="col">Status / Delay</th>
+            </tr>
+          </thead>
+          <tbody id="ships-tbody">
+            <tr><td colspan="4">Loading ferry data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 24h / 30d History -->
+    <section id="historia" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Punctuality History (24h &amp; 30d)</h2>
+        <p class="section-note">Automated 24/7 data collection — history grows continuously</p>
+      </div>
+      <div class="chart-card">
+        <div id="history-chart"></div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="repeat-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="repeat-caption">Most frequently delayed train services over 30 days (≥ 15 min)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Train</th>
+              <th scope="col">Route</th>
+              <th scope="col">Days Late</th>
+              <th scope="col">Worst Delay</th>
+              <th scope="col">Average</th>
+            </tr>
+          </thead>
+          <tbody id="repeat-tbody">
+            <tr><td colspan="5">Collecting historical data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Open Data Info Accordion -->
+    <section class="section" aria-labelledby="info-heading">
+      <h2 id="info-heading" class="section-title" style="margin-block-end: 1rem;">About &amp; Open Data Sources</h2>
+      <div class="accordion">
+        <details>
+          <summary>Where does the data come from and how often does it update?</summary>
+          <div class="accordion-body">
+            <p>Our background collector updates automatically every <strong>3 minutes</strong> directly from official Finnish open data APIs: <strong>Fintraffic Digitraffic</strong> (trains, road traffic &amp; marine, CC 4.0 BY), <strong>Finavia Public Flights</strong> (all Finnish airports), <strong>HSL HFP v2</strong> (Helsinki region), <strong>Turku Föli SIRI</strong>, <strong>Tampere Nysse Journeys</strong>, <strong>Waltti Open Data &amp; Digitransit</strong> (16 other cities) and the <strong>Finnish Meteorological Institute (FMI)</strong>.</p>
+          </div>
+        </details>
+        <details>
+          <summary>How is Finland's Punctuality Index calculated?</summary>
+          <div class="accordion-body">
+            <p>The index combines live punctuality using weighted shares: trains (40%, long-distance ≤ 5 min / commuter ≤ 3 min), city buses (35%, ≤ 3 min), flights (15%, &lt; 15 min) and passenger ferries (10%, &lt; 10 min).</p>
+          </div>
+        </details>
+        <details>
+          <summary>How are bus delays calculated for smaller Waltti cities?</summary>
+          <div class="accordion-body">
+            <p>Delays for Oulu, Jyväskylä, Lahti and Joensuu come directly from Waltti's official <code>GTFS-RT TripUpdate</code> feed. For 12 other cities (Kuopio, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa, Kajaani), delays are calculated by matching each bus's live stop position and timestamp against the official daily GTFS timetable.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- VR Delay Compensation Guide -->
+    <section id="opas" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Guide: How to Claim VR Train Delay Compensation</h2>
+        <a href="/vr-korvaus?lang=en">Open full VR Refund Watch →</a>
+      </div>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <h3>1. When are you eligible?</h3>
+          <ul>
+            <li><strong>60–119 min late at destination:</strong> 25% of the single ticket price.</li>
+            <li><strong>120 min or more late:</strong> 50% of the single ticket price.</li>
+            <li>Applies to VR long-distance tickets (InterCity, Pendolino, night trains and regional trains on a long-distance ticket). Minimum payout is €4.</li>
+          </ul>
+        </article>
+        <article class="guide-card">
+          <h3>2. How to claim in 1 minute</h3>
+          <ol>
+            <li>Check the <strong>VR Train Delay Refunds</strong> tracker above to see whether your train crossed 60 or 120 minutes.</li>
+            <li>Open the <a href="https://www.vr.fi/en/customer-service/compensation-and-refunds" target="_blank" rel="noopener">official VR claim form</a> and enter your booking reference.</li>
+            <li>Receive the refund directly to your bank account or as a VR travel voucher — claims must be submitted within 6 months of travel.</li>
+          </ol>
+        </article>
+        <article class="guide-card">
+          <h3>3. Multi-tickets &amp; missed connections</h3>
+          <p>Multi-ticket and season pass holders can also claim compensation for repeated delays. If a delayed VR train causes you to miss a connecting VR train, VR is required to arrange alternative transport to your destination. Commuter rail (HSL/VR) follows separate rules.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- EU261 Air Passenger Rights Guide -->
+    <section id="eu261" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Guide: EU261 Air Passenger Rights (€250–€600)</h2>
+        <a href="/lentokorvaus?lang=en">Open full EU261 Flight Claims page →</a>
+      </div>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <h3>1. Standard EU261 amounts (≥ 3h delay or cancelled)</h3>
+          <ul>
+            <li><strong>Under 1,500 km</strong> (domestic Finland, Nordics, Baltics): <strong>€250</strong></li>
+            <li><strong>1,500–3,500 km</strong> (European routes): <strong>€400</strong></li>
+            <li><strong>Over 3,500 km</strong> (long-haul outside EU): <strong>€600</strong> (<em>€300 if delay is 3–4h</em>)</li>
+          </ul>
+          <p>Delay is measured at arrival at the final destination (when the aircraft door opens). Cancellations qualify when announced less than 14 days before departure.</p>
+        </article>
+        <article class="guide-card">
+          <h3>2. Right to care &amp; exceptions</h3>
+          <ul>
+            <li><strong>Eligible</strong> when the disruption is within the airline's control (technical fault, crew shortage, knock-on schedule delays).</li>
+            <li><strong>Extraordinary circumstances</strong> (severe weather, ATC strike, bird strike) exempt cash payout.</li>
+            <li><strong>Right to care always applies:</strong> during long delays (≥ 2–4h depending on distance), the airline must provide free meals, refreshments, and hotel + transfers if overnight.</li>
+          </ul>
+        </article>
+        <article class="guide-card">
+          <h3>3. Claim 100% yourself with zero fees</h3>
+          <ol>
+            <li>Keep your booking confirmation, boarding pass and receipts for any meal or hotel expenses.</li>
+            <li>File a free claim directly on the airline's website (e.g. Finnair, Norwegian, SAS, Lufthansa) — you keep <strong>100% of your compensation</strong> instead of paying 25–35% to claim agencies.</li>
+            <li>If the airline rejects a valid claim, Finland's free <a href="https://www.kkv.fi/en/consumer-affairs/travel/air-passengers-rights/" target="_blank" rel="noopener">Consumer Advisory Services (KKV) →</a> can help.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- Unobtrusive ImpressionForge v2.0 Sponsor Card -->
+    <section id="impressionforge-promo" class="section" aria-label="ImpressionForge v2.0">
+      <a class="if-banner" href="https://shop.pietiniart.com/l/impressionforge" target="_blank" rel="noopener sponsored">
+        <img class="if-banner__icon" src="/impressionforge-icon.png" alt="ImpressionForge" width="64" height="64" loading="lazy" decoding="async" />
+        <div class="if-banner__body">
+          <div class="if-banner__meta">
+            <span class="if-banner__badge">Maker's App • New v2.0</span>
+            <span class="if-banner__platforms">macOS • Windows • Linux • FI / EN</span>
+          </div>
+          <h2 class="if-banner__title">ImpressionForge v2.0 — Fine-Art &amp; Experimental Photography Studio</h2>
+          <p class="if-banner__desc">Pep Ventosa, Michael Orton, Harris Shutter RGB, Time-Slice Day-to-Night, ICM &amp; Zoom Burst, David Hockney Joiner, Petzval Swirl Bokeh &amp; Analog Darkroom (Cyanotype, Wet Plate, Aerochrome IR) — in one fast native Rust app.</p>
+        </div>
+        <span class="if-banner__cta">View on Gumroad →</span>
+      </a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div id="sys-status-bar" class="sys-status-bar" role="status" aria-live="polite">
+        <span class="sys-status-main">
+          <span id="sys-status-dot" class="sys-dot" aria-hidden="true"></span>
+          <strong id="sys-status-text">Checking collector status...</strong>
+        </span>
+        <span id="sys-status-sources" class="sys-status-sources"></span>
+      </div>
+      <p><strong>Kulkeeko Suomi</strong> — Live Finland Transport Dashboard • Built by <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">Niko Pietinen / PietiniArt</a> • Open Data: Fintraffic Digitraffic (CC 4.0 BY), Finavia, HSL, Föli, Nysse, Digitransit/Waltti &amp; FMI</p>
+      <div class="footer-links">
+        <a href="/vr-korvaus?lang=en">VR Train Refunds &amp; Guide</a>
+        <a href="/lentokorvaus?lang=en">EU261 Flight Claims</a>
+        <a href="/ruuhkat?lang=en">Road Traffic &amp; Alerts</a>
+        <a href="/ruuhkakartta?lang=en">Finland Traffic Map</a>
+        <a href="/tietoa">About &amp; Data Sources</a>
+        <a href="/tietosuoja">Privacy Policy (GDPR)</a>
+        <a href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+        <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">PietiniArt Shop</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="i18n.js?v=20261206f" defer></script>
+  <script src="app.js?v=20261206f" defer></script>
+</body>
+</html>

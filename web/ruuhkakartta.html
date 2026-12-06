@@ -31,7 +31,7 @@
     crossorigin="anonymous"
     referrerpolicy="no-referrer"
   >
-  <link rel="stylesheet" href="styles.css?v=20261206c">
+  <link rel="stylesheet" href="styles.css?v=20261206f">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -130,7 +130,7 @@
           </div>
           <div tabindex="0" role="region" aria-labelledby="map-cong-cap" class="table-wrapper">
             <table class="data-table">
-              <caption id="map-cong-cap">Reaaliaikaiset ruuhkakohdat Suomen pääteillä (klikkaa kohdistaaksesi kartan)</caption>
+              <caption id="map-cong-cap" data-en="Real-time congested spots on Finnish highways (click any row to zoom on map)">Reaaliaikaiset ruuhkakohdat Suomen pääteillä (klikkaa kohdistaaksesi kartan)</caption>
               <thead>
                 <tr>
                   <th scope="col">Tie &amp; paikka</th>
@@ -161,7 +161,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p><strong>Kulkeeko Suomi</strong> — Avoin liikenteen tilannekuva • Live-data: Fintraffic Digitraffic Road (CC 4.0 BY) • Karttapohja: © OpenStreetMap contributors</p>
+      <p data-en-html="<strong>Kulkeeko Suomi</strong> — Live Finland Traffic Dashboard • Live Data: Fintraffic Digitraffic Road (CC 4.0 BY) • Map Tiles: © OpenStreetMap contributors"><strong>Kulkeeko Suomi</strong> — Avoin liikenteen tilannekuva • Live-data: Fintraffic Digitraffic Road (CC 4.0 BY) • Karttapohja: © OpenStreetMap contributors</p>
       <div class="footer-links">
         <a href="/">Etusivu</a>
         <a href="/ruuhkat">Ruuhkalista</a>
@@ -180,6 +180,7 @@
     referrerpolicy="no-referrer"
     defer
   ></script>
-  <script src="ruuhkakartta.js?v=20261206e" defer></script>
+  <script src="i18n.js?v=20261206f" defer></script>
+  <script src="ruuhkakartta.js?v=20261206f" defer></script>
 </body>
 </html>

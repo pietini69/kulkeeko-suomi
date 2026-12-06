@@ -2,6 +2,10 @@
   const LIVE_GIST_URL =
     "https://gist.githubusercontent.com/pietini69/c5cb920c3dec1c807e3a1eb22661b739/raw/status.json";
 
+  const isEn = () => (window.KS_I18N ? window.KS_I18N.isEn() : false);
+  const t = (fi, en) => (window.KS_I18N ? window.KS_I18N.t(fi, en) : fi);
+  const trStatus = (s) => (window.KS_I18N ? window.KS_I18N.trStatus(s) : s);
+
   let latestData = null;
   let roadQuery = "";
 
@@ -40,7 +44,7 @@
 
   function renderVrPage(d) {
     const updated = document.getElementById("landing-updated");
-    if (updated) updated.textContent = `Päivitetty: ${d.updated_fi || "--"}`;
+    if (updated) updated.textContent = `${t("Päivitetty", "Updated")}: ${d.updated_fi || "--"}`;
 
     const sum = d.summary || {};
     const statCount = document.getElementById("vr-comp-count");
@@ -48,14 +52,17 @@
     const statDelayed = document.getElementById("vr-delayed-count");
     if (statCount) statCount.textContent = String(sum.compensation_eligible_today ?? 0);
     if (statPct) statPct.textContent = `${Number(sum.trains_on_time_pct ?? 100).toFixed(1)} %`;
-    if (statDelayed) statDelayed.textContent = `${sum.trains_delayed_5m ?? 0} myöh. / ${sum.trains_cancelled ?? 0} per.`;
+    if (statDelayed) statDelayed.textContent = t(
+      `${sum.trains_delayed_5m ?? 0} myöh. / ${sum.trains_cancelled ?? 0} per.`,
+      `${sum.trains_delayed_5m ?? 0} late / ${sum.trains_cancelled ?? 0} canc.`
+    );
 
     const compWrap = document.getElementById("vr-comp-list");
     if (compWrap) {
       compWrap.textContent = "";
       const list = (d.history && d.history.compensation_today) || [];
       if (!list.length) {
-        compWrap.appendChild(el("p", "section-note", "Ei vielä ≥ 60 min myöhästyneitä kaukoliikenteen junia tänään."));
+        compWrap.appendChild(el("p", "section-note", t("Ei vielä ≥ 60 min myöhästyneitä kaukoliikenteen junia tänään.", "No long-distance VR trains delayed ≥ 60 min today yet.")));
       } else {
         list.forEach((item) => {
           const card = el("div", "comp-item");
@@ -77,22 +84,22 @@
       const delayed = ((d.trains && (d.trains.top_delayed || d.trains.delayed)) || []).slice(0, 15);
       if (!delayed.length) {
         const tr = el("tr");
-        const td = el("td", "", "Junaliikenne kulkee tällä hetkellä ajallaan — ei yli 5 min myöhässä olevia junia.");
+        const td = el("td", "", t("Junaliikenne kulkee tällä hetkellä ajallaan — ei yli 5 min myöhässä olevia junia.", "Rail traffic is running on time — no trains delayed over 5 min right now."));
         td.colSpan = 4;
         tr.appendChild(td);
         tbody.appendChild(tr);
       } else {
-        delayed.forEach((t) => {
+        delayed.forEach((trItem) => {
           const tr = el("tr");
-          const th = el("th", "", t.train || "—");
+          const th = el("th", "", trItem.train || "—");
           th.scope = "row";
           tr.appendChild(th);
-          tr.appendChild(el("td", "", t.route || "—"));
+          tr.appendChild(el("td", "", trItem.route || "—"));
           const tdDelay = el("td");
-          const mins = t.delay_min ?? 0;
+          const mins = trItem.delay_min ?? 0;
           tdDelay.appendChild(el("span", delayPillClass(mins), `+${mins} min`));
           tr.appendChild(tdDelay);
-          tr.appendChild(el("td", "", t.category || "Kaukoliikenne"));
+          tr.appendChild(el("td", "", trStatus(trItem.category || "Kaukoliikenne")));
           tbody.appendChild(tr);
         });
       }
@@ -101,7 +108,7 @@
 
   function renderFlightPage(d) {
     const updated = document.getElementById("landing-updated");
-    if (updated) updated.textContent = `Päivitetty: ${d.updated_fi || "--"}`;
+    if (updated) updated.textContent = `${t("Päivitetty", "Updated")}: ${d.updated_fi || "--"}`;
 
     const sum = d.summary || {};
     const fl = d.flights || {};
@@ -110,14 +117,17 @@
     const statDelayed = document.getElementById("fl-delayed-count");
     if (statCount) statCount.textContent = String(sum.flights_eu261 ?? 0);
     if (statPct) statPct.textContent = `${Number(sum.flights_on_time_pct ?? 100).toFixed(1)} %`;
-    if (statDelayed) statDelayed.textContent = `${sum.flights_delayed_15m ?? 0} myöh. / ${sum.flights_cancelled ?? 0} per.`;
+    if (statDelayed) statDelayed.textContent = t(
+      `${sum.flights_delayed_15m ?? 0} myöh. / ${sum.flights_cancelled ?? 0} per.`,
+      `${sum.flights_delayed_15m ?? 0} late / ${sum.flights_cancelled ?? 0} canc.`
+    );
 
     const euWrap = document.getElementById("fl-eu261-list");
     if (euWrap) {
       euWrap.textContent = "";
       const list = (d.history && d.history.flight_eu261_today) || fl.eu261 || [];
       if (!list.length) {
-        euWrap.appendChild(el("p", "section-note", "Ei vielä ≥ 3 h myöhästyneitä tai peruttuja lentoja tänään Finavian syötteessä."));
+        euWrap.appendChild(el("p", "section-note", t("Ei vielä ≥ 3 h myöhästyneitä tai peruttuja lentoja tänään Finavian syötteessä.", "No flights delayed ≥ 3h or cancelled today in Finavia's feed yet.")));
       } else {
         list.forEach((item) => {
           const card = el("div", "comp-item");
@@ -128,7 +138,7 @@
           const mins = item.max_delay_min ?? item.delay_min ?? 0;
           const eur = item.eu261_eur ? ` • ${item.eu261_eur} €` : "";
           const label = item.cancelled
-            ? `Peruttu${eur}`
+            ? `${t("Peruttu", "Cancelled")}${eur}`
             : `+${mins} min (≥ 3 h${eur})`;
           card.appendChild(left);
           card.appendChild(el("span", "pill-badge pill-bad", label));
@@ -143,7 +153,7 @@
       const delayed = (fl.delayed || []).slice(0, 15);
       if (!delayed.length) {
         const tr = el("tr");
-        const td = el("td", "", "Lentoliikenne sujuu hyvin — ei yli 15 min myöhässä olevia lentoja juuri nyt.");
+        const td = el("td", "", t("Lentoliikenne sujuu hyvin — ei yli 15 min myöhässä olevia lentoja juuri nyt.", "Air traffic is running smoothly — no flights delayed over 15 min right now."));
         td.colSpan = 4;
         tr.appendChild(td);
         tbody.appendChild(tr);
@@ -153,7 +163,8 @@
           const th = el("th", "", f.flight || "—");
           th.scope = "row";
           tr.appendChild(th);
-          tr.appendChild(el("td", "", `${f.airport_name || f.airport || ""} (${f.direction === "arr" ? "Saapuva" : "Lähtevä"})`));
+          const dirLabel = f.direction === "arr" ? t("Saapuva", "Arrival") : t("Lähtevä", "Departure");
+          tr.appendChild(el("td", "", `${f.airport_name || f.airport || ""} (${dirLabel})`));
           tr.appendChild(el("td", "", f.city || "—"));
           const tdDelay = el("td");
           tdDelay.appendChild(el("span", delayPillClass(f.delay_min || 0), `+${f.delay_min || 0} min`));
@@ -166,7 +177,7 @@
 
   function renderRoadsPage(d) {
     const updated = document.getElementById("landing-updated");
-    if (updated) updated.textContent = `Päivitetty: ${d.updated_fi || "--"}`;
+    if (updated) updated.textContent = `${t("Päivitetty", "Updated")}: ${d.updated_fi || "--"}`;
 
     const roads = d.roads || {};
     const flowEl = document.getElementById("rd-flowing-pct");
@@ -177,8 +188,8 @@
     const congEl = document.getElementById("rd-cong-count");
     const incEl = document.getElementById("rd-inc-count");
     const dirEl = document.getElementById("rd-dirs-count");
-    if (congEl) congEl.textContent = `${roads.congested_count ?? 0} kpl`;
-    if (incEl) incEl.textContent = `${roads.incidents_count ?? 0} kpl`;
+    if (congEl) congEl.textContent = isEn() ? `${roads.congested_count ?? 0}` : `${roads.congested_count ?? 0} kpl`;
+    if (incEl) incEl.textContent = isEn() ? `${roads.incidents_count ?? 0}` : `${roads.incidents_count ?? 0} kpl`;
     if (dirEl) dirEl.textContent = `${roads.directions_tracked ?? 0}`;
 
     const q = roadQuery.trim().toLowerCase();
@@ -191,7 +202,9 @@
       );
       if (!rows.length) {
         const tr = el("tr");
-        const td = el("td", "", q ? "Hakuehdolla ei löytynyt ruuhkakohtia." : "Pääteillä ei merkittäviä ruuhkia juuri nyt — liikenne sujuu normaalisti.");
+        const td = el("td", "", q
+          ? t("Hakuehdolla ei löytynyt ruuhkakohtia.", "No congested spots matching your search.")
+          : t("Pääteillä ei merkittäviä ruuhkia juuri nyt — liikenne sujuu normaalisti.", "No significant highway congestion right now — traffic is flowing smoothly."));
         td.colSpan = 4;
         tr.appendChild(td);
         tbody.appendChild(tr);
@@ -200,7 +213,7 @@
           const tr = el("tr");
           const placeTxt = r.municipality && !(r.place || "").toLowerCase().includes(r.municipality.toLowerCase())
             ? `${r.place} (${r.municipality})`
-            : (r.place || "Tieosuus");
+            : (r.place || t("Tieosuus", "Road segment"));
           const th = el("th", "", placeTxt);
           th.scope = "row";
           tr.appendChild(th);
@@ -208,7 +221,7 @@
           tr.appendChild(el("td", "cell-nowrap", `${r.speed_kmh}\u00A0km/h`));
           const tdStat = el("td", "cell-nowrap");
           const pClass = r.pct_of_free < 50 ? "pill-badge pill-bad" : "pill-badge pill-warn";
-          tdStat.appendChild(el("span", pClass, `${r.severity} (${r.pct_of_free}\u00A0%)`));
+          tdStat.appendChild(el("span", pClass, `${trStatus(r.severity)} (${r.pct_of_free}\u00A0%)`));
           tr.appendChild(tdStat);
           tbody.appendChild(tr);
         });
@@ -222,18 +235,23 @@
         !q || `${it.title || ""} ${it.municipality || ""} ${it.road || ""} ${it.description || ""}`.toLowerCase().includes(q)
       );
       if (!incs.length) {
-        incBox.appendChild(el("p", "section-note", q ? "Hakuehdolla ei aktiivisia liikennetiedotteita." : "Ei aktiivisia tieliikenteen häiriötiedotteita juuri nyt."));
+        incBox.appendChild(el("p", "section-note", q
+          ? t("Hakuehdolla ei aktiivisia liikennetiedotteita.", "No active traffic announcements matching your search.")
+          : t("Ei aktiivisia tieliikenteen häiriötiedotteita juuri nyt.", "No active road traffic alerts right now.")));
       } else {
         incs.forEach((it) => {
           const card = el("article", `incident-card${it.is_accident ? " incident-accident" : ""}`);
           const top = el("div", "incident-top");
-          top.appendChild(el("span", it.is_accident ? "pill-badge pill-bad" : "pill-badge pill-warn", it.kind || "Tiedote"));
+          top.appendChild(el("span", it.is_accident ? "pill-badge pill-bad" : "pill-badge pill-warn", trStatus(it.kind || "Liikennetiedote")));
           if (it.time_fi) {
-            const tLabel = String(it.time_fi).includes("klo") ? it.time_fi : `klo ${it.time_fi}`;
+            const rawT = String(it.time_fi);
+            const tLabel = isEn()
+              ? rawT.replace(" klo ", " at ").replace(/^klo /, "")
+              : (rawT.includes("klo") ? rawT : `klo ${rawT}`);
             top.appendChild(el("span", "incident-time", tLabel));
           }
           card.appendChild(top);
-          card.appendChild(el("strong", "incident-title", it.title || it.road || "Liikennetiedote"));
+          card.appendChild(el("strong", "incident-title", it.title || it.road || t("Liikennetiedote", "Traffic Alert")));
           if (it.description) card.appendChild(el("p", "incident-desc", it.description));
           if (it.comment) card.appendChild(el("p", "incident-comment", it.comment));
           incBox.appendChild(card);
@@ -249,7 +267,7 @@
       );
       corrs.forEach((c) => {
         const card = el("article", "corridor-card");
-        card.appendChild(el("div", "corridor-region", c.region || ""));
+        card.appendChild(el("div", "corridor-region", trStatus(c.region || "")));
         card.appendChild(el("div", "corridor-name", c.label || ""));
         const row = el("div", "corridor-metrics");
         row.appendChild(el("strong", "cell-nowrap", `${c.speed_kmh}\u00A0km/h`));
@@ -258,10 +276,10 @@
           c.pct_of_free < 75 ? "pill-badge pill-warn" :
           "pill-badge pill-ok";
         const shownPct = Math.min(100, Number(c.pct_of_free ?? 100));
-        row.appendChild(el("span", pCls, `${c.status} (${shownPct}\u00A0%)`));
+        row.appendChild(el("span", pCls, `${trStatus(c.status)} (${shownPct}\u00A0%)`));
         card.appendChild(row);
         if (c.volume_h) {
-          card.appendChild(el("div", "corridor-vol", `${Number(c.volume_h).toLocaleString("fi-FI")} autoa/h`));
+          card.appendChild(el("div", "corridor-vol", `${Number(c.volume_h).toLocaleString(isEn() ? "en-US" : "fi-FI")} ${t("autoa/h", "cars/h")}`));
         }
         corrGrid.appendChild(card);
       });
@@ -284,38 +302,54 @@
     if (!d || !d.updated_utc) {
       bar.classList.add("sys-bad");
       if (hdrDot) hdrDot.classList.add("dot-bad");
-      txt.textContent = "Taustajärjestelmään ei saatu yhteyttä";
+      txt.textContent = t("Taustajärjestelmään ei saatu yhteyttä", "Could not connect to collector feed");
       return;
     }
     const updatedMs = Date.parse(d.updated_utc);
     const ageMin = Number.isFinite(updatedMs) ? Math.max(0, (Date.now() - updatedMs) / 60000) : 0;
-    const ageLabel = ageMin < 1 ? "alle 1 min sitten" : `${Math.round(ageMin)} min sitten`;
+    const ageLabel = ageMin < 1
+      ? t("alle 1 min sitten", "< 1 min ago")
+      : t(`${Math.round(ageMin)} min sitten`, `${Math.round(ageMin)} min ago`);
     if (ageMin > 25) {
       bar.classList.add("sys-bad");
       if (hdrDot) hdrDot.classList.add("dot-bad");
-      txt.textContent = `Taustakeräys viivästynyt — viimeisin päivitys ${ageLabel}`;
+      txt.textContent = t(
+        `Taustakeräys viivästynyt — viimeisin päivitys ${ageLabel}`,
+        `Collector delayed — last update ${ageLabel}`
+      );
     } else if (ageMin > 10) {
       bar.classList.add("sys-warn");
       if (hdrDot) hdrDot.classList.add("dot-warn");
-      txt.textContent = `Taustapäivitys hieman viivästynyt (${ageLabel})`;
+      txt.textContent = t(
+        `Taustapäivitys hieman viivästynyt (${ageLabel})`,
+        `Feed slightly delayed (${ageLabel})`
+      );
     } else {
       bar.classList.add("sys-ok");
-      txt.textContent = `Taustajärjestelmä kunnossa • päivitetty ${ageLabel}`;
+      txt.textContent = t(
+        `Taustajärjestelmä kunnossa • päivitetty ${ageLabel}`,
+        `All systems operational • updated ${ageLabel}`
+      );
     }
   }
 
-  async function init() {
+  function renderCurrent() {
+    if (!latestData) return;
     const mode = document.body.getAttribute("data-landing");
+    if (mode === "vr") renderVrPage(latestData);
+    if (mode === "flights") renderFlightPage(latestData);
+    if (mode === "roads") renderRoadsPage(latestData);
+    renderLandingHealth(latestData);
+  }
+
+  async function init() {
     const data = await fetchLive();
     if (!data) {
       renderLandingHealth(null);
       return;
     }
     latestData = data;
-    if (mode === "vr") renderVrPage(data);
-    if (mode === "flights") renderFlightPage(data);
-    if (mode === "roads") renderRoadsPage(data);
-    renderLandingHealth(data);
+    renderCurrent();
   }
 
   init();
@@ -323,4 +357,5 @@
   setInterval(() => {
     if (latestData) renderLandingHealth(latestData);
   }, 30000);
+  window.addEventListener("ks-lang-change", renderCurrent);
 })();
