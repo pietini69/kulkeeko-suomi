@@ -90,15 +90,15 @@
   }
 
   function initMap() {
+    canvasRenderer = L.canvas({ padding: 0.5, tolerance: 14 });
+
     map = L.map("traffic-map", {
       center: REGIONS.finland.center,
       zoom: REGIONS.finland.zoom,
       minZoom: 5,
       maxZoom: 18,
-      preferCanvas: true,
+      renderer: canvasRenderer,
     });
-
-    canvasRenderer = L.canvas({ padding: 0.5, tolerance: 12 });
 
     tileLayer = L.tileLayer(getTileUrl(), {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors',
@@ -348,9 +348,10 @@
         const searchHay = `${inc.title} ${inc.road} ${inc.municipality} ${inc.description}`;
         if (!matchesQuery(searchHay)) return;
 
-        // Draw road segment geometry if LineString / MultiLineString
+        // Draw road segment geometry if LineString / MultiLineString (shared canvas renderer!)
         if (inc.geometry && (inc.geometry.type === "LineString" || inc.geometry.type === "MultiLineString")) {
           const lineLayer = L.geoJSON(inc.geometry, {
+            renderer: canvasRenderer,
             style: {
               color: inc.isAccident ? COLORS.accident : COLORS.incident,
               weight: 5,
