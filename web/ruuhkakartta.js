@@ -86,10 +86,7 @@
   }
 
   function getTileUrl() {
-    const isLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-    return isLight
-      ? "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+    return "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   }
 
   function initMap() {
@@ -97,26 +94,19 @@
       center: REGIONS.finland.center,
       zoom: REGIONS.finland.zoom,
       minZoom: 5,
-      maxZoom: 16,
+      maxZoom: 18,
       preferCanvas: true,
     });
 
     canvasRenderer = L.canvas({ padding: 0.5 });
 
     tileLayer = L.tileLayer(getTileUrl(), {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" rel="noopener noreferrer" target="_blank">CARTO</a>',
-      subdomains: "abcd",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors',
       maxZoom: 19,
     }).addTo(map);
 
     stationsLayer = L.layerGroup().addTo(map);
     incidentsLayer = L.layerGroup().addTo(map);
-
-    if (window.matchMedia) {
-      window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
-        if (tileLayer) tileLayer.setUrl(getTileUrl());
-      });
-    }
   }
 
   function classifyStation(sid, vals) {

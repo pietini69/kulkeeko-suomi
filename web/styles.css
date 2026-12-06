@@ -1493,6 +1493,12 @@ p, .subtitle, .section-note { text-wrap: pretty; }
   z-index: 1;
 }
 
+@media (prefers-color-scheme: dark) {
+  .traffic-map .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+  }
+}
+
 .map-loading-overlay {
   position: absolute;
   inset-block-start: 12px;
