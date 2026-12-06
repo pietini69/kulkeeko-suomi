@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Suomen ruuhkakartta livenä — 500+ LAM-pistettä &amp; onnettomuudet | Kulkeeko Suomi</title>
+  <meta name="description" content="Interaktiivinen Suomen tieliikenteen ruuhkakartta livenä: katso yhdellä silmäyksellä yli 500 Fintraffic LAM-mittauspisteen ajonopeudet, ruuhkat sekä onnettomuudet ja klikkaa haluamaasi kohtaa.">
+  <link rel="canonical" href="https://kulkeekosuomi.fi/ruuhkakartta">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/logo.png" sizes="256x256">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#080d17">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fi_FI">
+  <meta property="og:site_name" content="Kulkeeko Suomi">
+  <meta property="og:title" content="Suomen ruuhkakartta livenä — Kulkeeko Suomi">
+  <meta property="og:description" content="Zoomattava koko Suomen ruuhkakartta: 500+ LAM-mittauspisteen nopeudet ja Fintrafficin liikennetiedotteet reaaliajassa.">
+  <meta property="og:url" content="https://kulkeekosuomi.fi/ruuhkakartta">
+  <meta property="og:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  >
+  <link rel="stylesheet" href="styles.css?v=20261206b">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-PHGBBLQ3F3');
+  </script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
+</head>
+<body class="map-page">
+  <a href="#main-content" class="skip-link">Siirry sisältöön</a>
+
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="/">
+        <span id="header-live-dot" class="live-dot" aria-hidden="true"></span>
+        <span>Kulkeeko Suomi</span>
+      </a>
+      <nav class="nav-links" aria-label="Päävalikko">
+        <a href="/">← Koko tilannekuva</a>
+        <a href="/ruuhkat">Ruuhkalista</a>
+        <a href="/vr-korvaus">VR-korvausvahti</a>
+        <a href="/lentokorvaus">EU261-lentokorvaus</a>
+        <button type="button" id="map-refresh-btn" class="btn-refresh">↻ Päivitä</button>
+        <a class="btn-coffee" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Tarjoa kahvi</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section class="hero map-hero">
+      <div class="hero-top">
+        <div>
+          <h1>Suomen ruuhkakartta livenä</h1>
+          <p class="subtitle">Koko Suomen yli 500 Fintraffic LAM-mittauspistettä sekä aktiiviset onnettomuudet ja liikennetiedotteet yhdellä zoomattavalla kartalla. Klikkaa mitä tahansa pistettä nähdäksesi ajonopeudet ja liikennemäärän.</p>
+        </div>
+        <div class="index-badge" aria-live="polite">
+          <div id="map-flowing-pct" class="index-score status-ok">--%</div>
+          <div>
+            <div class="index-label">Pääteistä sujuvia nyt</div>
+            <div id="map-updated" class="index-meta">Haetaan Fintraffic-dataa...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-toolbar">
+        <div class="map-regions" role="group" aria-label="Pikavalinta alueelle">
+          <button type="button" class="region-btn is-active" data-region="finland">Koko Suomi</button>
+          <button type="button" class="region-btn" data-region="hki">Pääkaupunkiseutu</button>
+          <button type="button" class="region-btn" data-region="tre">Tampere</button>
+          <button type="button" class="region-btn" data-region="tku">Turku</button>
+          <button type="button" class="region-btn" data-region="oulu">Oulu</button>
+          <button type="button" class="region-btn" data-region="jkl">Jyväskylä</button>
+          <button type="button" class="region-btn" data-region="kuo">Kuopio</button>
+          <button type="button" class="region-btn" data-region="lahti">Lahti</button>
+          <button type="button" class="region-btn" data-region="lappi">Lappi</button>
+        </div>
+
+        <div class="map-filters">
+          <div class="map-filter-group" role="group" aria-label="Suodata karttapisteitä">
+            <button type="button" id="filter-all" class="filter-btn" aria-pressed="true">Kaikki pisteet</button>
+            <button type="button" id="filter-congested" class="filter-btn" aria-pressed="false">Vain ruuhkat (<span id="count-congested">0</span>)</button>
+            <button type="button" id="filter-incidents" class="filter-btn" aria-pressed="true">Tiedotteet (<span id="count-incidents">0</span>)</button>
+          </div>
+          <search class="map-search-wrap">
+            <label for="map-search" class="visually-hidden">Hae tietä, paikkaa tai kuntaa kartalta</label>
+            <input type="search" id="map-search" class="search-input map-search-input" placeholder="Hae tietä tai paikkaa (esim. Kehä I, Vt 4, Turku)..." autocomplete="off">
+          </search>
+        </div>
+      </div>
+    </section>
+
+    <section class="map-stage-section" aria-label="Interaktiivinen Suomen ruuhkakartta">
+      <div class="map-frame">
+        <div id="traffic-map" class="traffic-map" role="application" aria-label="Suomen tieliikenteen reaaliaikainen ruuhkakartta"></div>
+        <div id="map-loading" class="map-loading-overlay" aria-live="polite">Ladataan 500+ mittauspistettä Fintrafficista...</div>
+      </div>
+
+      <div class="map-legend" aria-label="Kartan selite">
+        <span class="legend-item"><span class="legend-dot legend-jam" aria-hidden="true"></span> Ruuhka (&lt; 50 % normaalista)</span>
+        <span class="legend-item"><span class="legend-dot legend-slow" aria-hidden="true"></span> Hidastunut (50–74 %)</span>
+        <span class="legend-item"><span class="legend-dot legend-ok" aria-hidden="true"></span> Sujuva (≥ 75 %)</span>
+        <span class="legend-item"><span class="legend-dot legend-quiet" aria-hidden="true"></span> Hiljainen / ei tuoretta dataa</span>
+        <span class="legend-item"><span class="legend-dot legend-accident" aria-hidden="true"></span> Onnettomuus</span>
+        <span class="legend-item"><span class="legend-dot legend-incident" aria-hidden="true"></span> Liikennetiedote</span>
+        <span id="map-stats-summary" class="legend-stats"></span>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="roads-grid">
+        <div class="roads-panel">
+          <div class="section-head">
+            <h2 class="section-title">Ruuhkat &amp; hidastuneet pisteet nyt</h2>
+            <p class="section-note">Klikkaa riviä zoomataksesi kartalla</p>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="map-cong-cap" class="table-wrapper">
+            <table class="data-table">
+              <caption id="map-cong-cap">Reaaliaikaiset ruuhkakohdat Suomen pääteillä (klikkaa kohdistaaksesi kartan)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Tie &amp; paikka</th>
+                  <th scope="col">Nopeus</th>
+                  <th scope="col">Liikenne</th>
+                  <th scope="col">Tilanne</th>
+                </tr>
+              </thead>
+              <tbody id="map-congested-tbody">
+                <tr><td colspan="4">Ladataan ruuhkatietoja...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="roads-panel">
+          <div class="section-head">
+            <h2 class="section-title">Onnettomuudet &amp; liikennetiedotteet</h2>
+            <p class="section-note">Klikkaa korttia nähdäksesi sijainnin kartalla</p>
+          </div>
+          <div id="map-incidents-list" class="incident-list">
+            <p class="section-note">Ladataan liikennetiedotteita...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Kulkeeko Suomi</strong> — Avoin liikenteen tilannekuva • Live-data: Fintraffic Digitraffic Road (CC 4.0 BY) • Karttapohja: © OpenStreetMap / CARTO</p>
+      <div class="footer-links">
+        <a href="/">Etusivu</a>
+        <a href="/ruuhkat">Ruuhkalista</a>
+        <a href="/vr-korvaus">VR-korvausvahti</a>
+        <a href="/lentokorvaus">EU261-lentokorvaus</a>
+        <a href="/tietoa">Tietoa palvelusta</a>
+        <a href="/tietosuoja">Tietosuojaseloste</a>
+      </div>
+    </div>
+  </footer>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+    defer
+  ></script>
+  <script src="ruuhkakartta.js?v=20261206a" defer></script>
+</body>
+</html>

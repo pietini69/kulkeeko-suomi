@@ -727,7 +727,11 @@
           `${roads.directions_tracked} ajosuuntaa seurannassa (${Number(roads.flowing_pct ?? 100).toFixed(1)} % sujuvaa) • `
         )
       );
-      const lnk = el("a", "", "Avaa oma ruuhkasivu →");
+      const mapLnk = el("a", "", "Avaa ruuhkakartta →");
+      mapLnk.href = "/ruuhkakartta";
+      noteEl.appendChild(mapLnk);
+      noteEl.appendChild(document.createTextNode(" • "));
+      const lnk = el("a", "", "Oma ruuhkasivu →");
       lnk.href = "/ruuhkat";
       noteEl.appendChild(lnk);
     }
