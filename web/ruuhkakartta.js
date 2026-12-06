@@ -98,7 +98,7 @@
       preferCanvas: true,
     });
 
-    canvasRenderer = L.canvas({ padding: 0.5 });
+    canvasRenderer = L.canvas({ padding: 0.5, tolerance: 12 });
 
     tileLayer = L.tileLayer(getTileUrl(), {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors',
@@ -305,23 +305,31 @@
 
       const isHot = st.worstSeverity === "jam" || st.worstSeverity === "slow";
       const radius =
-        st.worstSeverity === "jam" ? 8.5 :
-        st.worstSeverity === "slow" ? 7 :
-        st.worstSeverity === "ok" ? 5 : 3.5;
+        st.worstSeverity === "jam" ? 9 :
+        st.worstSeverity === "slow" ? 7.5 :
+        st.worstSeverity === "ok" ? 5.5 : 4;
 
       const marker = L.circleMarker([st.lat, st.lon], {
         renderer: canvasRenderer,
+        interactive: true,
+        bubblingMouseEvents: false,
         radius,
         color: isHot ? "#ffffff" : COLORS[st.worstSeverity],
         weight: isHot ? 1.8 : 1,
         fillColor: COLORS[st.worstSeverity],
-        fillOpacity: st.worstSeverity === "quiet" ? 0.55 : 0.9,
+        fillOpacity: st.worstSeverity === "quiet" ? 0.6 : 0.92,
       });
 
-      marker.on("click", async () => {
-        const currentDetail = stationDetailsCache.get(st.id) || null;
-        marker.bindPopup(buildStationPopupNode(st, currentDetail), { maxWidth: 310 }).openPopup();
-        if (!currentDetail) {
+      const tipSpeed = st.worstSpeed !== null ? ` • ${st.worstSpeed} km/h` : "";
+      marker.bindTooltip(`${st.place}${tipSpeed}`, { direction: "top", offset: [0, -6] });
+
+      marker.bindPopup(
+        () => buildStationPopupNode(st, stationDetailsCache.get(st.id) || null),
+        { maxWidth: 320 }
+      );
+
+      marker.on("popupopen", async () => {
+        if (!stationDetailsCache.has(st.id)) {
           const fetched = await fetchStationDetail(st.id);
           if (fetched && marker.isPopupOpen()) {
             marker.setPopupContent(buildStationPopupNode(st, fetched));
@@ -378,7 +386,7 @@
     const marker = markerByStationId.get(st.id);
     if (marker) {
       setTimeout(() => {
-        marker.fire("click");
+        marker.openPopup();
       }, 450);
     }
     document.getElementById("traffic-map")?.scrollIntoView({ behavior: "smooth", block: "center" });
