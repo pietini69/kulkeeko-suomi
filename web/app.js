@@ -17,8 +17,8 @@
     return node;
   }
 
-  function t(fi, en) {
-    return window.KS_I18N ? window.KS_I18N.t(fi, en) : fi;
+  function t(fi, en, sv) {
+    return window.KS_I18N ? window.KS_I18N.t(fi, en, sv) : fi;
   }
 
   function trStatus(s) {
@@ -27,6 +27,18 @@
 
   function isEn() {
     return window.KS_I18N ? window.KS_I18N.isEn() : false;
+  }
+
+  function isSv() {
+    return window.KS_I18N ? window.KS_I18N.isSv() : false;
+  }
+
+  function isFi() {
+    return window.KS_I18N ? window.KS_I18N.isFi() : true;
+  }
+
+  function numLocale() {
+    return isEn() ? "en-US" : (isSv() ? "sv-FI" : "fi-FI");
   }
 
   function statusColorClass(pct) {
@@ -44,7 +56,7 @@
 
   async function fetchStatus() {
     const btn = document.getElementById("refresh-btn");
-    if (btn) btn.textContent = t("Päivitetään...", "Updating...");
+    if (btn) btn.textContent = t("Päivitetään...", "Updating...", "Uppdaterar...");
 
     const urls =
       location.protocol === "file:"
@@ -64,7 +76,7 @@
       }
     }
 
-    if (btn) btn.textContent = t("↻ Päivitä", "↻ Refresh");
+    if (btn) btn.textContent = t("↻ Päivitä", "↻ Refresh", "↻ Uppdatera");
     if (!data) {
       renderSystemHealth(null);
       return;
@@ -88,7 +100,11 @@
     if (!d || !d.updated_utc) {
       bar.classList.add("sys-bad");
       if (hdrDot) hdrDot.classList.add("dot-bad");
-      txt.textContent = t("Taustajärjestelmään ei saatu yhteyttä", "Unable to reach live backend");
+      txt.textContent = t(
+        "Taustajärjestelmään ei saatu yhteyttä",
+        "Unable to reach live backend",
+        "Ingen anslutning till bakgrundssystemet"
+      );
       return;
     }
 
@@ -96,8 +112,8 @@
     const ageMin = Number.isFinite(updatedMs) ? Math.max(0, (Date.now() - updatedMs) / 60000) : 0;
     const ageLabel =
       ageMin < 1
-        ? t("alle 1 min sitten", "< 1 min ago")
-        : t(`${Math.round(ageMin)} min sitten`, `${Math.round(ageMin)} min ago`);
+        ? t("alle 1 min sitten", "< 1 min ago", "under 1 min sedan")
+        : t(`${Math.round(ageMin)} min sitten`, `${Math.round(ageMin)} min ago`, `${Math.round(ageMin)} min sedan`);
 
     const sum = d.summary || {};
     const trainsOk = Boolean(d.trains && d.trains.ok !== false);
@@ -108,47 +124,51 @@
     const shipsOk = Boolean(d.ships && d.ships.ok !== false);
 
     const broken = [];
-    if (!trainsOk) broken.push(t("Junat", "Trains"));
-    if (!flightsOk) broken.push(t("Lennot", "Flights"));
-    if (!roadsOk) broken.push(t("Tieliikenne", "Roads"));
-    if (!shipsOk) broken.push(t("Laivat", "Ferries"));
+    if (!trainsOk) broken.push(t("Junat", "Trains", "Tåg"));
+    if (!flightsOk) broken.push(t("Lennot", "Flights", "Flyg"));
+    if (!roadsOk) broken.push(t("Tieliikenne", "Roads", "Vägtrafik"));
+    if (!shipsOk) broken.push(t("Laivat", "Ferries", "Färjor"));
 
     if (ageMin > 25) {
       bar.classList.add("sys-bad");
       if (hdrDot) hdrDot.classList.add("dot-bad");
       txt.textContent = t(
         `Taustakeräys viivästynyt — viimeisin päivitys ${ageLabel}`,
-        `Backend collector delayed — last update ${ageLabel}`
+        `Backend collector delayed — last update ${ageLabel}`,
+        `Datainsamlingen försenad — senaste uppdatering ${ageLabel}`
       );
     } else if (ageMin > 10) {
       bar.classList.add("sys-warn");
       if (hdrDot) hdrDot.classList.add("dot-warn");
       txt.textContent = t(
         `Taustapäivitys hieman viivästynyt (${ageLabel})`,
-        `Backend update slightly delayed (${ageLabel})`
+        `Backend update slightly delayed (${ageLabel})`,
+        `Uppdateringen något försenad (${ageLabel})`
       );
     } else if (broken.length > 0) {
       bar.classList.add("sys-warn");
       if (hdrDot) hdrDot.classList.add("dot-warn");
       txt.textContent = t(
         `Taustajärjestelmä käynnissä (${ageLabel}) — häiriö lähteessä: ${broken.join(", ")}`,
-        `Backend running (${ageLabel}) — source issue: ${broken.join(", ")}`
+        `Backend running (${ageLabel}) — source issue: ${broken.join(", ")}`,
+        `Bakgrundssystemet igång (${ageLabel}) — störning i källa: ${broken.join(", ")}`
       );
     } else {
       bar.classList.add("sys-ok");
       txt.textContent = t(
         `Taustajärjestelmä kunnossa • päivitetty ${ageLabel}`,
-        `All systems operational • updated ${ageLabel}`
+        `All systems operational • updated ${ageLabel}`,
+        `Alla system fungerar normalt • uppdaterad ${ageLabel}`
       );
     }
 
     if (srcWrap) {
       const chips = [
-        { label: trainsOk ? t("Junat OK", "Trains OK") : t("Junat häiriö", "Trains issue"), ok: trainsOk },
-        { label: `${t("Bussit", "Buses")} ${busesLive}/${busesTotal}`, ok: true },
-        { label: flightsOk ? t("Lennot OK", "Flights OK") : t("Lennot häiriö", "Flights issue"), ok: flightsOk },
-        { label: roadsOk ? t("Tieliikenne OK", "Roads OK") : t("Tieliikenne häiriö", "Roads issue"), ok: roadsOk },
-        { label: shipsOk ? t("Laivat OK", "Ferries OK") : t("Laivat häiriö", "Ferries issue"), ok: shipsOk },
+        { label: trainsOk ? t("Junat OK", "Trains OK", "Tåg OK") : t("Junat häiriö", "Trains issue", "Tåg störning"), ok: trainsOk },
+        { label: `${t("Bussit", "Buses", "Bussar")} ${busesLive}/${busesTotal}`, ok: true },
+        { label: flightsOk ? t("Lennot OK", "Flights OK", "Flyg OK") : t("Lennot häiriö", "Flights issue", "Flyg störning"), ok: flightsOk },
+        { label: roadsOk ? t("Tieliikenne OK", "Roads OK", "Vägtrafik OK") : t("Tieliikenne häiriö", "Roads issue", "Vägtrafik störning"), ok: roadsOk },
+        { label: shipsOk ? t("Laivat OK", "Ferries OK", "Färjor OK") : t("Laivat häiriö", "Ferries issue", "Färjor störning"), ok: shipsOk },
       ];
       chips.forEach((c) => {
         srcWrap.appendChild(el("span", `sys-chip ${c.ok ? "chip-ok" : "chip-warn"}`, c.label));
@@ -164,8 +184,8 @@
     scoreEl.textContent = `${Number(d.overall_index ?? 100).toFixed(1)} %`;
     scoreEl.className = `index-score ${statusColorClass(d.overall_index)}`;
     document.getElementById("overall-label").textContent = trStatus(d.overall_status || "Sujuvaa");
-    const updTime = (d.updated_fi || "--").replace(" klo ", isEn() ? " at " : " klo ");
-    document.getElementById("updated-time").textContent = `${t("Päivitetty", "Updated")}: ${updTime}`;
+    const updTime = (d.updated_fi || "--").replace(" klo ", t(" klo ", " at ", " kl. "));
+    document.getElementById("updated-time").textContent = `${t("Päivitetty", "Updated", "Uppdaterad")}: ${updTime}`;
 
     // FMI Alerts
     const alertBox = document.getElementById("fmi-alerts");
@@ -173,12 +193,16 @@
     const alerts = d.alerts || [];
     if (alerts.length > 0) {
       alertBox.hidden = false;
-      const strong = el("strong", "", t("Ilmatieteen laitoksen varoitukset: ", "FMI Weather Warnings: "));
+      const strong = el("strong", "", t("Ilmatieteen laitoksen varoitukset: ", "FMI Weather Warnings: ", "Meteorologiska institutets varningar: "));
       alertBox.appendChild(strong);
       alerts.slice(0, 3).forEach((a, idx) => {
         if (idx > 0) alertBox.appendChild(document.createTextNode(" • "));
         const link = el("a", "", a.title);
-        link.href = a.link || (isEn() ? "https://en.ilmatieteenlaitos.fi/warnings" : "https://www.ilmatieteenlaitos.fi/varoitukset");
+        link.href = a.link || t(
+          "https://www.ilmatieteenlaitos.fi/varoitukset",
+          "https://en.ilmatieteenlaitos.fi/warnings",
+          "https://sv.ilmatieteenlaitos.fi/varningar"
+        );
         link.target = "_blank";
         link.rel = "noopener";
         alertBox.appendChild(link);
@@ -193,13 +217,15 @@
     trPctEl.className = `kpi-value ${statusColorClass(sum.trains_on_time_pct)}`;
     document.getElementById("kpi-trains-sub").textContent = t(
       `${sum.trains_active || 0} junaa seurannassa • ${sum.trains_delayed_5m || 0} myöhässä (≥5m) • ${sum.trains_cancelled || 0} peruttu`,
-      `${sum.trains_active || 0} trains tracked • ${sum.trains_delayed_5m || 0} delayed (≥5m) • ${sum.trains_cancelled || 0} cancelled`
+      `${sum.trains_active || 0} trains tracked • ${sum.trains_delayed_5m || 0} delayed (≥5m) • ${sum.trains_cancelled || 0} cancelled`,
+      `${sum.trains_active || 0} tåg i uppföljning • ${sum.trains_delayed_5m || 0} försenade (≥5 min) • ${sum.trains_cancelled || 0} inställda`
     );
 
-    document.getElementById("kpi-buses-val").textContent = `${Number(sum.buses_active || 0).toLocaleString(isEn() ? "en-US" : "fi-FI")}`;
+    document.getElementById("kpi-buses-val").textContent = `${Number(sum.buses_active || 0).toLocaleString(numLocale())}`;
     document.getElementById("kpi-buses-sub").textContent = t(
       `aktiivista ajoneuvoa • ${sum.cities_live || 0} / ${sum.cities_monitored || 19} kaupunkia`,
-      `live vehicles • ${sum.cities_live || 0} / ${sum.cities_monitored || 19} cities`
+      `live vehicles • ${sum.cities_live || 0} / ${sum.cities_monitored || 19} cities`,
+      `aktiva fordon • ${sum.cities_live || 0} / ${sum.cities_monitored || 19} städer`
     );
 
     const flPctEl = document.getElementById("kpi-flights-pct");
@@ -212,9 +238,10 @@
         flSub.textContent = hasFlights
           ? t(
               `${sum.flights_tracked} lentoa • ${sum.flights_delayed_15m || 0} myöhässä (≥15m) • ${sum.flights_cancelled || 0} peruttu`,
-              `${sum.flights_tracked} flights • ${sum.flights_delayed_15m || 0} delayed (≥15m) • ${sum.flights_cancelled || 0} cancelled`
+              `${sum.flights_tracked} flights • ${sum.flights_delayed_15m || 0} delayed (≥15m) • ${sum.flights_cancelled || 0} cancelled`,
+              `${sum.flights_tracked} flyg • ${sum.flights_delayed_15m || 0} försenade (≥15 min) • ${sum.flights_cancelled || 0} inställda`
             )
-          : t("Odotetaan Finavia-lentotietoja...", "Waiting for Finavia flight data...");
+          : t("Odotetaan Finavia-lentotietoja...", "Waiting for Finavia flight data...", "Väntar på Finavia-flygdata...");
       }
     }
 
@@ -229,9 +256,10 @@
         rdSub.textContent = hasRoads
           ? t(
               `${sum.roads_congested || 0} ruuhkakohtaa • ${sum.roads_incidents || 0} liikennetiedotetta`,
-              `${sum.roads_congested || 0} congested spots • ${sum.roads_incidents || 0} road alerts`
+              `${sum.roads_congested || 0} congested spots • ${sum.roads_incidents || 0} road alerts`,
+              `${sum.roads_congested || 0} köställen • ${sum.roads_incidents || 0} trafikmeddelanden`
             )
-          : t("Odotetaan Fintraffic-tieliikennetietoja...", "Waiting for Fintraffic road data...");
+          : t("Odotetaan Fintraffic-tieliikennetietoja...", "Waiting for Fintraffic road data...", "Väntar på Fintraffic-vägtrafikdata...");
       }
     }
 
@@ -240,20 +268,22 @@
     shPctEl.className = `kpi-value ${statusColorClass(sum.ferries_on_time_pct)}`;
     document.getElementById("kpi-ships-sub").textContent = t(
       `${sum.ferries_tracked || 0} matkustaja-alusta viime/seuraavan 24 h aikana`,
-      `${sum.ferries_tracked || 0} passenger vessels within ±24h`
+      `${sum.ferries_tracked || 0} passenger vessels within ±24h`,
+      `${sum.ferries_tracked || 0} passagerarfartyg inom ±24 h`
     );
 
     const compCount = sum.compensation_eligible_today || 0;
     const flCompCount = sum.flights_eu261 || 0;
     const totalComp = compCount + flCompCount;
     const compEl = document.getElementById("kpi-comp-val");
-    compEl.textContent = isEn() ? `${totalComp}` : `${totalComp} kpl`;
+    compEl.textContent = t(`${totalComp} kpl`, `${totalComp}`, `${totalComp} st`);
     compEl.className = `kpi-value ${totalComp > 0 ? "status-warn" : "status-ok"}`;
     const compSub = document.getElementById("kpi-comp-sub");
     if (compSub) {
       compSub.textContent = t(
         `${compCount} VR-junaa (≥60m) • ${flCompCount} lentoa (EU261)`,
-        `${compCount} VR trains (≥60m) • ${flCompCount} flights (EU261)`
+        `${compCount} VR trains (≥60m) • ${flCompCount} flights (EU261)`,
+        `${compCount} VR-tåg (≥60 min) • ${flCompCount} flyg (EU261)`
       );
     }
 
@@ -275,8 +305,12 @@
     const list = (d.history && d.history.compensation_today) || [];
     if (list.length === 0) {
       const empty = el("div", "comp-item");
-      empty.appendChild(el("span", "", t("Tänään ei vielä yhtään ≥ 60 min myöhästynyttä kaukoliikenteen junaa.", "No long-distance VR trains delayed ≥ 60 min today yet.")));
-      empty.appendChild(el("span", "pill-badge pill-ok", t("Hyvä täsmällisyys", "On time")));
+      empty.appendChild(el("span", "", t(
+        "Tänään ei vielä yhtään ≥ 60 min myöhästynyttä kaukoliikenteen junaa.",
+        "No long-distance VR trains delayed ≥ 60 min today yet.",
+        "Inga fjärrtåg försenade ≥ 60 min idag ännu."
+      )));
+      empty.appendChild(el("span", "pill-badge pill-ok", t("Hyvä täsmällisyys", "On time", "Bra punktlighet")));
       box.appendChild(empty);
       return;
     }
@@ -293,7 +327,7 @@
         el(
           "span",
           item.refund_pct >= 50 ? "pill-badge pill-bad" : "pill-badge pill-warn",
-          `+${item.max_delay_min} min → ${item.refund_pct} % ${t("hyvitys", "refund")}`
+          `+${item.max_delay_min} min → ${item.refund_pct} % ${t("hyvitys", "refund", "ersättning")}`
         )
       );
       row.appendChild(right);
@@ -308,8 +342,12 @@
     const list = (d.history && d.history.flight_eu261_today) || [];
     if (list.length === 0) {
       const empty = el("div", "comp-item");
-      empty.appendChild(el("span", "", t("Tänään ei vielä yhtään ≥ 3 h myöhästynyttä tai peruttua lentoa.", "No flights delayed ≥ 3h or cancelled today yet.")));
-      empty.appendChild(el("span", "pill-badge pill-ok", t("Hyvä täsmällisyys", "On time")));
+      empty.appendChild(el("span", "", t(
+        "Tänään ei vielä yhtään ≥ 3 h myöhästynyttä tai peruttua lentoa.",
+        "No flights delayed ≥ 3h or cancelled today yet.",
+        "Inga flyg försenade ≥ 3 h eller inställda idag ännu."
+      )));
+      empty.appendChild(el("span", "pill-badge pill-ok", t("Hyvä täsmällisyys", "On time", "Bra punktlighet")));
       box.appendChild(empty);
       return;
     }
@@ -320,15 +358,15 @@
       const strong = el("strong", "", `${item.flight}`);
       left.appendChild(strong);
       left.appendChild(
-        document.createTextNode(` • ${item.route}${item.scheduled ? ` (${t("klo", "at")} ${item.scheduled})` : ""}`)
+        document.createTextNode(` • ${item.route}${item.scheduled ? ` (${t("klo", "at", "kl.")} ${item.scheduled})` : ""}`)
       );
       row.appendChild(left);
 
       const right = el("div");
-      const statusText = item.cancelled ? t("Peruttu", "Cancelled") : `+${item.max_delay_min} min`;
+      const statusText = item.cancelled ? t("Peruttu", "Cancelled", "Inställt") : `+${item.max_delay_min} min`;
       right.appendChild(el("span", "pill-badge pill-bad", statusText));
       right.appendChild(document.createTextNode(" "));
-      right.appendChild(el("span", "pill-badge pill-warn", `${t("Mahd.", "Est.")} €${item.eu261_eur || 250}`));
+      right.appendChild(el("span", "pill-badge pill-warn", `${t("Mahd.", "Est.", "Uppsk.")} €${item.eu261_eur || 250}`));
       row.appendChild(right);
       box.appendChild(row);
     });
@@ -372,8 +410,8 @@
         "td",
         "",
         currentTrainFilter === "cancelled"
-          ? t("Ei peruttuja junia hakuehdoilla.", "No cancelled trains matching filters.")
-          : t("Ei ≥ 5 min myöhässä olevia junia hakuehdoilla.", "No trains delayed ≥ 5 min matching filters.")
+          ? t("Ei peruttuja junia hakuehdoilla.", "No cancelled trains matching filters.", "Inga inställda tåg med valda filter.")
+          : t("Ei ≥ 5 min myöhässä olevia junia hakuehdoilla.", "No trains delayed ≥ 5 min matching filters.", "Inga tåg försenade ≥ 5 min med valda filter.")
       );
       td.colSpan = 5;
       tr.appendChild(td);
@@ -388,21 +426,21 @@
       tr.appendChild(th);
 
       const tdRoute = el("td", "", r.route);
-      tdRoute.setAttribute("data-label", t("Reitti", "Route"));
+      tdRoute.setAttribute("data-label", t("Reitti", "Route", "Rutt"));
       tr.appendChild(tdRoute);
 
       const tdCat = el("td", "", trStatus(r.category));
-      tdCat.setAttribute("data-label", t("Tyyppi", "Type"));
+      tdCat.setAttribute("data-label", t("Tyyppi", "Type", "Typ"));
       tr.appendChild(tdCat);
 
       const tdSt = el("td", "", r.station || "—");
-      tdSt.setAttribute("data-label", t("Sijainti", "Location"));
+      tdSt.setAttribute("data-label", t("Sijainti", "Location", "Plats"));
       tr.appendChild(tdSt);
 
       const tdDelay = el("td");
-      tdDelay.setAttribute("data-label", t("Viive", "Delay"));
+      tdDelay.setAttribute("data-label", t("Viive", "Delay", "Försening"));
       if (r.cancelled) {
-        tdDelay.appendChild(el("span", "pill-badge pill-bad", t("Peruttu", "Cancelled")));
+        tdDelay.appendChild(el("span", "pill-badge pill-bad", t("Peruttu", "Cancelled", "Inställt")));
       } else {
         tdDelay.appendChild(el("span", delayPillClass(r.delay_min), `+${r.delay_min} min`));
       }
@@ -420,7 +458,7 @@
 
     const allBtn = el("button", `airport-chip${currentFlightAirport === "ALL" ? " active" : ""}`);
     allBtn.type = "button";
-    allBtn.appendChild(el("span", "", `${t("Kaikki", "All")} (${flights.total_flights || 0})`));
+    allBtn.appendChild(el("span", "", `${t("Kaikki", "All", "Alla")} (${flights.total_flights || 0})`));
     allBtn.addEventListener("click", () => {
       currentFlightAirport = "ALL";
       if (latestData) {
@@ -455,7 +493,7 @@
 
     if (!fl.ok || (fl.total_flights || 0) === 0) {
       const tr = el("tr");
-      const td = el("td", "", t("Lentotietoja ladataan Finavian rajapinnasta...", "Loading live flights from Finavia..."));
+      const td = el("td", "", t("Lentotietoja ladataan Finavian rajapinnasta...", "Loading live flights from Finavia...", "Laddar flyginformation från Finavia..."));
       td.colSpan = 5;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -466,7 +504,8 @@
     if (note) {
       note.textContent = t(
         `${fl.total_flights} lentoa seurannassa (${(fl.airports || []).length} kenttää) • Täsmällisyys ${Number(fl.on_time_pct).toFixed(1)} % (<15 min) • EU261-kynnys ≥ 3 h tai peruttu`,
-        `${fl.total_flights} flights tracked (${(fl.airports || []).length} airports) • On-time ${Number(fl.on_time_pct).toFixed(1)}% (<15 min) • EU261 ≥ 3h or cancelled`
+        `${fl.total_flights} flights tracked (${(fl.airports || []).length} airports) • On-time ${Number(fl.on_time_pct).toFixed(1)}% (<15 min) • EU261 ≥ 3h or cancelled`,
+        `${fl.total_flights} flyg i uppföljning (${(fl.airports || []).length} flygplatser) • Punktlighet ${Number(fl.on_time_pct).toFixed(1)} % (<15 min) • EU261 ≥ 3 h eller inställt`
       );
     }
 
@@ -501,8 +540,8 @@
         "td",
         "",
         currentFlightFilter === "cancelled"
-          ? t("Ei peruttuja lentoja valituilla suodattimilla.", "No cancelled flights matching filters.")
-          : t("Ei ≥ 15 min myöhässä olevia lentoja valituilla suodattimilla.", "No flights delayed ≥ 15 min matching filters.")
+          ? t("Ei peruttuja lentoja valituilla suodattimilla.", "No cancelled flights matching filters.", "Inga inställda flyg med valda filter.")
+          : t("Ei ≥ 15 min myöhässä olevia lentoja valituilla suodattimilla.", "No flights delayed ≥ 15 min matching filters.", "Inga flyg försenade ≥ 15 min med valda filter.")
       );
       td.colSpan = 5;
       tr.appendChild(td);
@@ -517,24 +556,24 @@
       tr.appendChild(th);
 
       const tdApt = el("td", "", `${r.airport_name} (${r.airport})`);
-      tdApt.setAttribute("data-label", t("Kenttä", "Airport"));
+      tdApt.setAttribute("data-label", t("Kenttä", "Airport", "Flygplats"));
       tr.appendChild(tdApt);
 
       const arrow = r.direction === "dep" ? "↗" : "↘";
-      const dirLbl = r.direction === "dep" ? t("Lähtevä", "Departure") : t("Saapuva", "Arrival");
+      const dirLbl = r.direction === "dep" ? t("Lähtevä", "Departure", "Avgående") : t("Saapuva", "Arrival", "Ankommande");
       const tdDest = el("td", "", `${arrow} ${dirLbl}: ${r.dest}${r.dest_code ? ` (${r.dest_code})` : ""}`);
-      tdDest.setAttribute("data-label", t("Suunta & Kohde", "Direction & Destination"));
+      tdDest.setAttribute("data-label", t("Suunta & Kohde", "Direction & Destination", "Riktning & destination"));
       tr.appendChild(tdDest);
 
       const timeStr = r.estimated && r.estimated !== r.scheduled ? `${r.scheduled} → ${r.estimated}` : r.scheduled;
-      const tdTime = el("td", "", r.gate ? `${timeStr} • ${t("Portti", "Gate")} ${r.gate}` : timeStr);
-      tdTime.setAttribute("data-label", t("Aikataulu", "Schedule"));
+      const tdTime = el("td", "", r.gate ? `${timeStr} • ${t("Portti", "Gate", "Gate")} ${r.gate}` : timeStr);
+      tdTime.setAttribute("data-label", t("Aikataulu", "Schedule", "Tidtabell"));
       tr.appendChild(tdTime);
 
       const tdSt = el("td");
-      tdSt.setAttribute("data-label", t("Tila / Viive", "Status / Delay"));
+      tdSt.setAttribute("data-label", t("Tila / Viive", "Status / Delay", "Status / Försening"));
       if (r.cancelled) {
-        tdSt.appendChild(el("span", "pill-badge pill-bad", t("Peruttu (EU261)", "Cancelled (EU261)")));
+        tdSt.appendChild(el("span", "pill-badge pill-bad", t("Peruttu (EU261)", "Cancelled (EU261)", "Inställt (EU261)")));
       } else {
         const cls = r.delay_min >= 180 ? "pill-badge pill-bad" : r.delay_min >= 45 ? "pill-badge pill-warn" : "pill-badge pill-info";
         const lbl = r.delay_min >= 180 ? `+${r.delay_min} min (EU261)` : `+${r.delay_min} min • ${trStatus(r.status)}`;
@@ -562,7 +601,7 @@
       if (c.mode === "live_delays" && c.on_time_pct !== null) {
         const pct = el("span", `city-pct ${statusColorClass(c.on_time_pct)}`, `${Number(c.on_time_pct).toFixed(1)} %`);
         metrics.appendChild(pct);
-        metrics.appendChild(el("span", "", `${c.active_vehicles} ${t("ajon.", "veh.")} • ${t("ka.", "avg")} +${c.avg_delay_min} min`));
+        metrics.appendChild(el("span", "", `${c.active_vehicles} ${t("ajon.", "veh.", "fordon")} • ${t("ka.", "avg", "medel")} +${c.avg_delay_min} min`));
         card.appendChild(metrics);
 
         const bar = el("div", "meter-bar");
@@ -576,20 +615,24 @@
         if (c.worst_lines && c.worst_lines.length > 0) {
           const worstStr = c.worst_lines
             .slice(0, 3)
-            .map((w) => `${t("Linja", "Line")} ${w.line} (+${w.delay_min}m)`)
+            .map((w) => `${t("Linja", "Line", "Linje")} ${w.line} (+${w.delay_min}m)`)
             .join(" • ");
-          card.appendChild(el("div", "city-worst", `${t("Pahimmat nyt", "Most delayed")}: ${worstStr}`));
+          card.appendChild(el("div", "city-worst", `${t("Pahimmat nyt", "Most delayed", "Mest försenade")}: ${worstStr}`));
         } else {
-          card.appendChild(el("div", "city-worst", t("Kaikki linjat lähes aikataulussa", "All lines running near schedule")));
+          card.appendChild(el("div", "city-worst", t("Kaikki linjat lähes aikataulussa", "All lines running near schedule", "Alla linjer nästan enligt tidtabell")));
         }
       } else {
         const vehCount = c.active_vehicles || 0;
         const routeCount = c.active_routes || 0;
         const vehLabel = isEn()
           ? (vehCount === 1 ? "1 bus" : `${vehCount} buses`)
+          : isSv()
+          ? (vehCount === 1 ? "1 buss" : `${vehCount} bussar`)
           : (vehCount === 1 ? "1 bussi" : `${vehCount} bussia`);
         const routeLabel = isEn()
           ? (routeCount === 1 ? "1 live line" : `${routeCount} live lines`)
+          : isSv()
+          ? (routeCount === 1 ? "1 linje live" : `${routeCount} linjer live`)
           : (routeCount === 1 ? "1 linja livenä" : `${routeCount} linjaa livenä`);
         const pct = el("span", `city-pct ${vehCount > 0 ? "status-ok" : "status-warn"}`, vehLabel);
         metrics.appendChild(pct);
@@ -606,9 +649,11 @@
         const sampleRoutes = Array.isArray(c.sample_routes) ? c.sample_routes : [];
         if (sampleRoutes.length > 0) {
           const suffix = routeCount > sampleRoutes.length ? "…" : "";
-          card.appendChild(el("div", "city-worst", `${t("Linjoja ajossa", "Active lines")}: ${sampleRoutes.slice(0, 6).join(", ")}${suffix}`));
+          card.appendChild(el("div", "city-worst", `${t("Linjoja ajossa", "Active lines", "Linjer i trafik")}: ${sampleRoutes.slice(0, 6).join(", ")}${suffix}`));
         } else {
-          card.appendChild(el("div", "city-worst", vehCount > 0 ? t("Live GPS-seuranta (Digitransit / Waltti)", "Live GPS tracking (Digitransit / Waltti)") : t("Ei aktiivisia vuoroja juuri nyt", "No active vehicles right now")));
+          card.appendChild(el("div", "city-worst", vehCount > 0
+            ? t("Live GPS-seuranta (Digitransit / Waltti)", "Live GPS tracking (Digitransit / Waltti)", "Live GPS-spårning (Digitransit / Waltti)")
+            : t("Ei aktiivisia vuoroja juuri nyt", "No active vehicles right now", "Inga aktiva turer just nu")));
         }
       }
 
@@ -622,7 +667,11 @@
     const list = ships.ferries || [];
     if (list.length === 0) {
       const tr = el("tr");
-      const td = el("td", "", t("Ei satamakäyntejä viime/seuraavan 24 tunnin sisällä.", "No ferry port calls within ±24 hours."));
+      const td = el("td", "", t(
+        "Ei satamakäyntejä viime/seuraavan 24 tunnin sisällä.",
+        "No ferry port calls within ±24 hours.",
+        "Inga hamnanlöp inom ±24 timmar."
+      ));
       td.colSpan = 4;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -636,15 +685,15 @@
       tr.appendChild(th);
 
       const tdPort = el("td", "", s.port);
-      tdPort.setAttribute("data-label", t("Satama", "Port"));
+      tdPort.setAttribute("data-label", t("Satama", "Port", "Hamn"));
       tr.appendChild(tdPort);
 
       const tdTime = el("td", "", s.time_local);
-      tdTime.setAttribute("data-label", t("Aika", "Time"));
+      tdTime.setAttribute("data-label", t("Aika", "Time", "Tid"));
       tr.appendChild(tdTime);
 
       const tdSt = el("td");
-      tdSt.setAttribute("data-label", t("Tila / Viive", "Status / Delay"));
+      tdSt.setAttribute("data-label", t("Tila / Viive", "Status / Delay", "Status / Försening"));
       const cls = s.delay_min >= 20 ? "pill-badge pill-warn" : "pill-badge pill-ok";
       tdSt.appendChild(el("span", cls, trStatus(s.status)));
       tr.appendChild(tdSt);
@@ -663,7 +712,11 @@
         el(
           "p",
           "section-note",
-          `Keräys käynnissä! Käyrä piirtyy automaattisesti heti kun vähintään 2 aikapistettä (6 min) on tallentunut. Nykyinen indeksi: ${latestData?.overall_index ?? "--"} %.`
+          t(
+            `Keräys käynnissä! Käyrä piirtyy automaattisesti heti kun vähintään 2 aikapistettä (6 min) on tallentunut. Nykyinen indeksi: ${latestData?.overall_index ?? "--"} %.`,
+            `Collecting data! The chart appears automatically once 2 snapshots (6 min) are stored. Current index: ${latestData?.overall_index ?? "--"}%.`,
+            `Insamling pågår! Kurvan ritas automatiskt så snart 2 mätpunkter (6 min) har sparats. Aktuellt index: ${latestData?.overall_index ?? "--"} %.`
+          )
         )
       );
     } else {
@@ -681,7 +734,11 @@
       svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
       svg.setAttribute("width", "100%");
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", t("Suomen täsmällisyysindeksin 24 tunnin kehitys", "24-hour Finland punctuality index trend"));
+      svg.setAttribute("aria-label", t(
+        "Suomen täsmällisyysindeksin 24 tunnin kehitys",
+        "24-hour Finland punctuality index trend",
+        "Finlands punktlighetsindex senaste 24 timmarna"
+      ));
 
       [50, 75, 90, 100].forEach((val) => {
         const y = padT + plotH * (1 - (val - 50) / 50);
@@ -741,7 +798,11 @@
     const reps = history.repeat_offenders_30d || [];
     if (reps.length === 0) {
       const tr = el("tr");
-      const td = el("td", "", t("Ei vielä ≥ 15 min myöhästymisiä tallennettuna 30 pv historiaan.", "No ≥ 15 min delays recorded in 30-day history yet."));
+      const td = el("td", "", t(
+        "Ei vielä ≥ 15 min myöhästymisiä tallennettuna 30 pv historiaan.",
+        "No ≥ 15 min delays recorded in 30-day history yet.",
+        "Inga förseningar ≥ 15 min registrerade i 30-dagars historiken ännu."
+      ));
       td.colSpan = 5;
       tr.appendChild(td);
       repBody.appendChild(tr);
@@ -755,20 +816,20 @@
       tr.appendChild(th);
 
       const tdRoute = el("td", "", r.route);
-      tdRoute.setAttribute("data-label", t("Reitti", "Route"));
+      tdRoute.setAttribute("data-label", t("Reitti", "Route", "Rutt"));
       tr.appendChild(tdRoute);
 
-      const tdDays = el("td", "", `${r.days_late} ${t("pv", "d")}`);
-      tdDays.setAttribute("data-label", t("Myöhässä (pv)", "Days Late"));
+      const tdDays = el("td", "", `${r.days_late} ${t("pv", "d", "d")}`);
+      tdDays.setAttribute("data-label", t("Myöhässä (pv)", "Days Late", "Dagar sena"));
       tr.appendChild(tdDays);
 
       const tdWorst = el("td");
-      tdWorst.setAttribute("data-label", t("Pahin viive", "Worst Delay"));
+      tdWorst.setAttribute("data-label", t("Pahin viive", "Worst Delay", "Största försening"));
       tdWorst.appendChild(el("span", delayPillClass(r.worst_min), `+${r.worst_min} min`));
       tr.appendChild(tdWorst);
 
       const tdAvg = el("td", "", `+${r.avg_min} min`);
-      tdAvg.setAttribute("data-label", t("Keskiarvo", "Average"));
+      tdAvg.setAttribute("data-label", t("Keskiarvo", "Average", "Medelvärde"));
       tr.appendChild(tdAvg);
 
       repBody.appendChild(tr);
@@ -783,15 +844,16 @@
         document.createTextNode(
           t(
             `${roads.directions_tracked} ajosuuntaa seurannassa (${Number(roads.flowing_pct ?? 100).toFixed(1)} % sujuvaa) • `,
-            `${roads.directions_tracked} road directions tracked (${Number(roads.flowing_pct ?? 100).toFixed(1)}% flowing) • `
+            `${roads.directions_tracked} road directions tracked (${Number(roads.flowing_pct ?? 100).toFixed(1)}% flowing) • `,
+            `${roads.directions_tracked} körriktningar i uppföljning (${Number(roads.flowing_pct ?? 100).toFixed(1)} % smidig) • `
           )
         )
       );
-      const mapLnk = el("a", "", t("Avaa ruuhkakartta →", "Open Traffic Map →"));
+      const mapLnk = el("a", "", t("Avaa ruuhkakartta →", "Open Traffic Map →", "Öppna trafikkarta →"));
       mapLnk.href = "/ruuhkakartta";
       noteEl.appendChild(mapLnk);
       noteEl.appendChild(document.createTextNode(" • "));
-      const lnk = el("a", "", t("Oma ruuhkasivu →", "Full Traffic Page →"));
+      const lnk = el("a", "", t("Oma ruuhkasivu →", "Full Traffic Page →", "Egen kösida →"));
       lnk.href = "/ruuhkat";
       noteEl.appendChild(lnk);
     }
@@ -812,8 +874,8 @@
           "td",
           "",
           q
-            ? t("Hakuehdolla ei löytynyt ruuhkakohtia juuri nyt.", "No congested spots matching your search.")
-            : t("Pääteillä ei merkittäviä ruuhkia juuri nyt — liikenne sujuu normaalisti.", "No significant highway congestion right now — traffic is flowing smoothly.")
+            ? t("Hakuehdolla ei löytynyt ruuhkakohtia juuri nyt.", "No congested spots matching your search.", "Inga köställen matchade din sökning just nu.")
+            : t("Pääteillä ei merkittäviä ruuhkia juuri nyt — liikenne sujuu normaalisti.", "No significant highway congestion right now — traffic is flowing smoothly.", "Inga betydande köer på huvudvägarna just nu — trafiken löper smidigt.")
         );
         td.colSpan = 4;
         tr.appendChild(td);
@@ -823,21 +885,21 @@
           const tr = el("tr");
           const placeTxt = r.municipality && !(r.place || "").toLowerCase().includes(r.municipality.toLowerCase())
             ? `${r.place} (${r.municipality})`
-            : (r.place || t("Tieosuus", "Road segment"));
+            : (r.place || t("Tieosuus", "Road segment", "Vägsträcka"));
           const th = el("th", "", placeTxt);
           th.scope = "row";
           tr.appendChild(th);
 
           const tdDir = el("td", "cell-nowrap", (r.direction_label || "—").replace("→ ", "→\u00A0"));
-          tdDir.setAttribute("data-label", t("Suunta", "Direction"));
+          tdDir.setAttribute("data-label", t("Suunta", "Direction", "Riktning"));
           tr.appendChild(tdDir);
 
           const tdSpd = el("td", "cell-nowrap", `${r.speed_kmh}\u00A0km/h`);
-          tdSpd.setAttribute("data-label", t("Nopeus", "Speed"));
+          tdSpd.setAttribute("data-label", t("Nopeus", "Speed", "Hastighet"));
           tr.appendChild(tdSpd);
 
           const tdStat = el("td", "cell-nowrap");
-          tdStat.setAttribute("data-label", t("Tilanne", "Status"));
+          tdStat.setAttribute("data-label", t("Tilanne", "Status", "Status"));
           const pClass = r.pct_of_free < 50 ? "pill-badge pill-bad" : "pill-badge pill-warn";
           tdStat.appendChild(el("span", pClass, `${trStatus(r.severity)} (${r.pct_of_free}\u00A0%)`));
           tr.appendChild(tdStat);
@@ -856,7 +918,9 @@
       });
       if (!incs.length) {
         incBox.appendChild(
-          el("p", "section-note", q ? t("Hakuehdolla ei aktiivisia liikennetiedotteita.", "No active traffic alerts matching your search.") : t("Ei aktiivisia tieliikenteen häiriötiedotteita juuri nyt.", "No active road traffic incident alerts right now."))
+          el("p", "section-note", q
+            ? t("Hakuehdolla ei aktiivisia liikennetiedotteita.", "No active traffic alerts matching your search.", "Inga aktiva trafikmeddelanden matchade din sökning.")
+            : t("Ei aktiivisia tieliikenteen häiriötiedotteita juuri nyt.", "No active road traffic incident alerts right now.", "Inga aktiva trafikstörningsmeddelanden just nu."))
         );
       } else {
         incs.slice(0, 8).forEach((it) => {
@@ -868,11 +932,13 @@
             const rawT = String(it.time_fi);
             const tLabel = isEn()
               ? rawT.replace(" klo ", " at ").replace(/^klo /, "")
+              : isSv()
+              ? rawT.replace(" klo ", " kl. ").replace(/^klo /, "kl. ")
               : (rawT.includes("klo") ? rawT : `klo ${rawT}`);
             top.appendChild(el("span", "incident-time", tLabel));
           }
           card.appendChild(top);
-          card.appendChild(el("strong", "incident-title", it.title || it.road || t("Liikennetiedote", "Traffic Alert")));
+          card.appendChild(el("strong", "incident-title", it.title || it.road || t("Liikennetiedote", "Traffic Alert", "Trafikmeddelande")));
           if (it.description) card.appendChild(el("p", "incident-desc", it.description));
           if (it.comment) card.appendChild(el("p", "incident-comment", it.comment));
           incBox.appendChild(card);
@@ -902,7 +968,7 @@
         row.appendChild(el("span", pCls, `${trStatus(c.status)} (${shownPct}\u00A0%)`));
         card.appendChild(row);
         if (c.volume_h) {
-          card.appendChild(el("div", "corridor-vol", `${Number(c.volume_h).toLocaleString(isEn() ? "en-US" : "fi-FI")} ${t("autoa/h", "cars/h")}`));
+          card.appendChild(el("div", "corridor-vol", `${Number(c.volume_h).toLocaleString(numLocale())} ${t("autoa/h", "cars/h", "bilar/h")}`));
         }
         corrGrid.appendChild(card);
       });
@@ -929,13 +995,20 @@
         ? `Is Finland moving today? Live punctuality index ${idx} — check trains, flights, buses & road traffic:`
         : "Is Finland moving today? Check live VR trains, Finavia flights, city buses & road traffic:";
     }
+    if (isSv()) {
+      return idx
+        ? `Rullar Finland idag? Punktlighetsindex nu ${idx} — se tåg, flyg, bussar och vägtrafik live:`
+        : "Rullar Finland idag? Se VR-tåg, flyg, stadsbussar i 19 städer och vägtrafik i realtid:";
+    }
     return idx
       ? `Kulkeeko Suomi tänään? Täsmällisyysindeksi nyt ${idx} — katso junat, lennot, bussit ja teiden ruuhkat livenä:`
       : "Kulkeeko Suomi tänään? Katso VR-junien, lentojen, 19 kaupungin bussien ja teiden ruuhkien tilanne livenä:";
   }
 
   function getShareUrl() {
-    return isEn() ? "https://kulkeekosuomi.fi/en" : "https://kulkeekosuomi.fi/";
+    if (isEn()) return "https://kulkeekosuomi.fi/en";
+    if (isSv()) return "https://kulkeekosuomi.fi/sv";
+    return "https://kulkeekosuomi.fi/";
   }
 
   function updateShareLinks() {
@@ -948,7 +1021,8 @@
     const encTitle = encodeURIComponent(
       t(
         "Kulkeeko Suomi tänään? — Reaaliaikainen liikenneseuranta",
-        "Is Finland Moving Today? — Live Finland Transport Dashboard"
+        "Is Finland Moving Today? — Live Finland Transport Dashboard",
+        "Rullar Finland idag? — Trafikläget i Finland i realtid"
       )
     );
 
@@ -972,7 +1046,7 @@
     clearTimeout(shareTimer);
     btn.removeAttribute("data-copied");
     btn.removeAttribute("data-failed");
-    let message = msgText || (ok ? t("Linkki kopioitu", "Link copied") : t("Kopiointi epäonnistui", "Copy failed"));
+    let message = msgText || (ok ? t("Linkki kopioitu", "Link copied", "Länk kopierad") : t("Kopiointi epäonnistui", "Copy failed", "Kopiering misslyckades"));
     if (message === lastShareMsg) message += "\u00A0";
     lastShareMsg = message;
     tip.textContent = "";
@@ -1071,9 +1145,9 @@
     closeShareMenu();
     try {
       await navigator.clipboard.writeText(getShareUrl());
-      reportShare(shareBtn, true, t("Linkki kopioitu", "Link copied"));
+      reportShare(shareBtn, true, t("Linkki kopioitu", "Link copied", "Länk kopierad"));
     } catch {
-      reportShare(shareBtn, false, t("Kopiointi epäonnistui", "Copy failed"));
+      reportShare(shareBtn, false, t("Kopiointi epäonnistui", "Copy failed", "Kopiering misslyckades"));
     }
   });
 
@@ -1081,10 +1155,10 @@
     closeShareMenu();
     try {
       await navigator.share({ title: "Kulkeeko Suomi", text: getShareText(), url: getShareUrl() });
-      reportShare(shareBtn, true, t("Jaettu", "Shared"));
+      reportShare(shareBtn, true, t("Jaettu", "Shared", "Delad"));
     } catch (err) {
       if (err && err.name === "AbortError") return;
-      reportShare(shareBtn, false, t("Jako epäonnistui", "Share failed"));
+      reportShare(shareBtn, false, t("Jako epäonnistui", "Share failed", "Delning misslyckades"));
     }
   });
 

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="sv" data-force-lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Kulkeeko Suomi — Tåg, flyg, bussar, vägtrafik &amp; färjor i Finland live</title>
+  <meta name="description" content="Trafikläget i Finland i realtid: VR-tågförseningar och ersättningsbevakning (≥60 min), Finavias flyg + EU261, stadsbussar i 19 städer, Finlands trafikkarta samt passagerarfärjor.">
+  <link rel="canonical" href="https://kulkeekosuomi.fi/sv">
+  <link rel="alternate" hreflang="fi" href="https://kulkeekosuomi.fi/">
+  <link rel="alternate" hreflang="sv" href="https://kulkeekosuomi.fi/sv">
+  <link rel="alternate" hreflang="en" href="https://kulkeekosuomi.fi/en">
+  <link rel="alternate" hreflang="x-default" href="https://kulkeekosuomi.fi/">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/logo.png" sizes="256x256">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#080d17">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="sv_FI">
+  <meta property="og:locale:alternate" content="fi_FI">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="Kulkeeko Suomi">
+  <meta property="og:title" content="Rullar Finland idag? Tåg, flyg, bussar &amp; vägtrafik i realtid">
+  <meta property="og:description" content="Trafikläget i Finland live (uppdateras var 3:e min): VR-tåg + 60/120 min ersättning, Finavia-flyg + EU261, bussar i 19 städer, färjor och trafikkarta.">
+  <meta property="og:url" content="https://kulkeekosuomi.fi/sv">
+  <meta property="og:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kulkeeko Suomi — Trafikläget i Finland i realtid">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Rullar Finland idag? Kollektivtrafik &amp; vägtrafik i realtid">
+  <meta name="twitter:description" content="VR-tågförseningar, Helsingfors-Vanda &amp; Finavia-flyg, stadsbussar i 19 städer, färjor samt ersättningsbevakning live.">
+  <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
+  <meta name="twitter:image:alt" content="Kulkeeko Suomi — Trafikläget i Finland i realtid">
+  <link rel="stylesheet" href="styles.css?v=20261206g">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Kulkeeko Suomi",
+        "url": "https://kulkeekosuomi.fi/sv",
+        "inLanguage": "sv",
+        "description": "Trafikläget i Finland i realtid: VR-tåg, Finavia-flyg, stadsbussar i 19 städer, passagerarfärjor, vägtrafikköer samt VR- och EU261-ersättningsbevakning."
+      },
+      {
+        "@type": "WebApplication",
+        "name": "Kulkeeko Suomi",
+        "url": "https://kulkeekosuomi.fi/sv",
+        "applicationCategory": "TravelApplication",
+        "operatingSystem": "All",
+        "inLanguage": "sv",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "EUR"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "När betalar VR förseningsersättning för ett försenat tåg?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "VR betalar 25 % ersättning för enkelbiljett i fjärrtrafik när tåget är 60–119 minuter försenat vid slutstationen, och 50 % när förseningen är 120 minuter eller mer. Minsta utbetalning är 4 €."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Hur stor är EU261-ersättningen för ett försenat eller inställt flyg?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Enligt EU-förordning 261/2004 är standardersättningen vid ≥ 3 timmars försening eller inställt flyg (flygbolagets ansvar) 250 € för flyg under 1 500 km, 400 € för 1 500–3 500 km och 600 € för långdistansflyg över 3 500 km."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Varifrån kommer Kulkeeko Suomis data och hur ofta uppdateras den?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Uppgifterna uppdateras automatiskt var 3:e minut från officiella finländska öppna gränssnitt: Fintraffic Digitraffic (tåg, vägtrafik och sjöfart), Finavia Public Flights, HRT/HSL, Åbo Föli, Tammerfors Nysse, Waltti/Digitransit (16 städer) samt Meteorologiska institutet (FMI)."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-PHGBBLQ3F3');
+  </script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#top">
+        <span id="header-live-dot" class="live-dot" aria-hidden="true"></span>
+        <span>Kulkeeko Suomi</span>
+      </a>
+      <nav class="nav-links" aria-label="Huvudmeny">
+        <a href="#korvaus">Ersättning</a>
+        <a href="#junat">Tåg</a>
+        <a href="#lennot">Flyg</a>
+        <a href="#kaupungit">Bussar (19)</a>
+        <a href="#tieliikenne">Vägtrafik</a>
+        <a href="#laivat">Färjor</a>
+        <a href="#historia">Historik</a>
+        <button type="button" id="refresh-btn" class="btn-refresh">↻ Uppdatera</button>
+        <span class="share-wrap">
+          <button type="button" id="share-btn" class="btn-refresh" aria-haspopup="menu" aria-expanded="false" commandfor="share-menu" command="toggle-popover">Dela <span aria-hidden="true">▾</span></button>
+          <div id="share-menu" class="share-menu" popover="auto">
+            <div focusgroup="menu nomemory" aria-labelledby="share-btn" class="share-menu-list">
+              <a class="share-item" data-share="whatsapp" href="https://wa.me/?text=Rullar%20Finland%20idag%3F%20https%3A%2F%2Fkulkeekosuomi.fi%2Fsv" target="_blank" rel="noopener"><span class="share-dot share-dot--wa" aria-hidden="true"></span>WhatsApp</a>
+              <a class="share-item" data-share="facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkulkeekosuomi.fi%2Fsv" target="_blank" rel="noopener"><span class="share-dot share-dot--fb" aria-hidden="true"></span>Facebook</a>
+              <a class="share-item" data-share="x" href="https://twitter.com/intent/tweet?text=Rullar%20Finland%20idag%3F&amp;url=https%3A%2F%2Fkulkeekosuomi.fi%2Fsv" target="_blank" rel="noopener"><span class="share-dot share-dot--x" aria-hidden="true"></span>X (Twitter)</a>
+              <a class="share-item" data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fkulkeekosuomi.fi%2Fsv" target="_blank" rel="noopener"><span class="share-dot share-dot--li" aria-hidden="true"></span>LinkedIn</a>
+              <a class="share-item" data-share="reddit" href="https://www.reddit.com/submit?url=https%3A%2F%2Fkulkeekosuomi.fi%2Fsv&amp;title=Rullar%20Finland%20idag%3F" target="_blank" rel="noopener"><span class="share-dot share-dot--rd" aria-hidden="true"></span>Reddit</a>
+              <a class="share-item" data-share="email" href="mailto:?subject=Rullar%20Finland%20idag%3F&amp;body=https%3A%2F%2Fkulkeekosuomi.fi%2Fsv"><span class="share-dot share-dot--mail" aria-hidden="true"></span>E-post</a>
+              <hr class="share-sep">
+              <button type="button" class="share-item" id="share-copy"><span class="share-dot share-dot--copy" aria-hidden="true"></span>Kopiera länk</button>
+              <button type="button" class="share-item" id="share-native" hidden><span class="share-dot share-dot--more" aria-hidden="true"></span>Fler appar…</button>
+            </div>
+          </div>
+          <span id="share-status" class="share-tip" role="status"></span>
+        </span>
+        <a class="btn-coffee" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer" aria-label="Stöd tjänsten på Buy Me a Coffee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Bjud på kaffe</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero & Traffic Light Index -->
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>Rullar Finland idag?</h1>
+          <p class="subtitle">Trafikläget i Finland i realtid: VR-tåg, Finavia-flyg, stadsbussar i 19 städer, passagerarfärjor, vägtrafik och ersättningsbevakning.</p>
+        </div>
+        <div class="index-badge" aria-live="polite">
+          <div id="overall-score" class="index-score status-ok">--%</div>
+          <div>
+            <div id="overall-label" class="index-label">Laddar...</div>
+            <div id="updated-time" class="index-meta">Uppdaterad: --</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="fmi-alerts" class="alert-bar" hidden></div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-kicker">Tågtrafik (VR / Fintraffic)</div>
+          <div id="kpi-trains-pct" class="kpi-value">--%</div>
+          <div id="kpi-trains-sub" class="kpi-sub">Laddar aktiva tåg...</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Stadsbussar &amp; spårvagnar</div>
+          <div id="kpi-buses-val" class="kpi-value">--</div>
+          <div id="kpi-buses-sub" class="kpi-sub">19 finländska städer</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Flygtrafik (Finavia)</div>
+          <div id="kpi-flights-pct" class="kpi-value">--%</div>
+          <div id="kpi-flights-sub" class="kpi-sub">Helsingfors-Vanda &amp; Finlands flygplatser</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Vägtrafik &amp; köer (Fintraffic)</div>
+          <div id="kpi-roads-pct" class="kpi-value">--%</div>
+          <div id="kpi-roads-sub" class="kpi-sub">500+ TMS-mätpunkter &amp; trafikmeddelanden</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Passagerarfärjor (Hamnar)</div>
+          <div id="kpi-ships-pct" class="kpi-value">--%</div>
+          <div id="kpi-ships-sub" class="kpi-sub">Helsingfors, Åbo, Nådendal, Åland, Vasa</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-kicker">Ersättningsbevakning (VR &amp; EU261)</div>
+          <div id="kpi-comp-val" class="kpi-value">0</div>
+          <div id="kpi-comp-sub" class="kpi-sub">Tåg (≥60 min) &amp; flyg (≥3 h/inställda) idag</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VR & EU261 Delay Compensation Trackers -->
+    <section id="korvaus" class="section">
+      <div class="comp-grid">
+        <div class="comp-box">
+          <div class="section-head" style="margin-block-end: 0.45rem;">
+            <h2 class="section-title">VR Förseningsersättning idag</h2>
+            <a href="https://www.vr.fi/sv/kundservice/ersattningar-och-gottgorelser" target="_blank" rel="noopener">Ansök hos VR →</a>
+          </div>
+          <p class="section-note">För VR:s fjärrtåg betalas <strong>25 % ersättning</strong> (≥ 60 min) och <strong>50 % ersättning</strong> (≥ 120 min).</p>
+          <div id="comp-list" class="comp-list"></div>
+        </div>
+
+        <div class="comp-box comp-box-flight">
+          <div class="section-head" style="margin-block-end: 0.45rem;">
+            <h2 class="section-title">EU261-flygersättning idag</h2>
+            <a href="#eu261">Guide (250–600 €) →</a>
+          </div>
+          <p class="section-note">För flyg som är försenade <strong>≥ 3 h</strong> eller <strong>ställs in</strong> (flygbolagets ansvar) betalas <strong>250–600 €</strong> enligt EU261.</p>
+          <div id="flight-comp-list" class="comp-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="ad-slot" aria-label="Annons" hidden></aside>
+
+    <!-- Live Trains -->
+    <section id="junat" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Försenade och inställda tåg nu</h2>
+        <p id="trains-summary-note" class="section-note">Officiell gräns: fjärrtrafik ≤ 5 min, närtrafik ≤ 3 min</p>
+      </div>
+
+      <div class="controls-row">
+        <div class="filter-group" role="group" aria-label="Filtrera tåg">
+          <button type="button" class="filter-btn active" data-train-filter="all">Alla försenade</button>
+          <button type="button" class="filter-btn" data-train-filter="Kaukoliikenne">Fjärrtrafik</button>
+          <button type="button" class="filter-btn" data-train-filter="Lähiliikenne">Närtrafik</button>
+          <button type="button" class="filter-btn" data-train-filter="cancelled">Inställda</button>
+        </div>
+        <input type="search" id="train-search" class="search-input" placeholder="Sök tåg eller stad (t.ex. Åbo, IC, Rovaniemi)..." aria-label="Sök tåg eller stad">
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="trains-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="trains-caption">Tågförseningar i Finland i realtid (Digitraffic)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tåg</th>
+              <th scope="col">Rutt</th>
+              <th scope="col">Typ</th>
+              <th scope="col">Plats</th>
+              <th scope="col">Försening</th>
+            </tr>
+          </thead>
+          <tbody id="trains-tbody">
+            <tr><td colspan="5">Laddar tågdata...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Live Flights (Finavia All Airports) -->
+    <section id="lennot" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Flygtrafik — Finlands flygplatser (Finavia)</h2>
+        <p id="flights-summary-note" class="section-note">Officiell gräns: försenat ≥ 15 min • <a href="#eu261">EU261-ersättningsguide (250–600 €) →</a></p>
+      </div>
+
+      <div id="airports-strip" class="airports-strip" role="group" aria-label="Filtrera efter flygplats"></div>
+
+      <div class="controls-row">
+        <div class="filter-group" role="group" aria-label="Filtrera flyg">
+          <button type="button" class="filter-btn active" data-flight-filter="all">Alla försenade</button>
+          <button type="button" class="filter-btn" data-flight-filter="dep">Avgående</button>
+          <button type="button" class="filter-btn" data-flight-filter="arr">Ankommande</button>
+          <button type="button" class="filter-btn" data-flight-filter="cancelled">Inställda</button>
+        </div>
+        <input type="search" id="flight-search" class="search-input" placeholder="Sök flyg eller destination (t.ex. AY, Rovaniemi, Stockholm)..." aria-label="Sök flyg eller destination">
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="flights-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="flights-caption">Försenade och inställda flyg vid Finlands flygplatser i realtid (Finavia)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Flyg</th>
+              <th scope="col">Flygplats</th>
+              <th scope="col">Riktning &amp; destination</th>
+              <th scope="col">Tidtabell</th>
+              <th scope="col">Status / Försening</th>
+            </tr>
+          </thead>
+          <tbody id="flights-tbody">
+            <tr><td colspan="5">Laddar flygdata...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- All 19 Finnish Cities -->
+    <section id="kaupungit" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Stadsbussar &amp; spårvagnar — 19 städer</h2>
+        <p class="section-note">Helsingfors, Åbo, Tammerfors, Uleåborg, Jyväskylä, Kuopio, Lahtis, Joensuu, Vasa, Björneborg, Raumo, Kotka, Kouvola, Tavastehus, Villmanstrand, S:t Michel, Rovaniemi, Salo &amp; Kajana</p>
+      </div>
+      <div id="cities-grid" class="cities-grid"></div>
+    </section>
+
+    <!-- Road Traffic Congestion & Incidents (Fintraffic Digitraffic Road) -->
+    <section id="tieliikenne" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Vägtrafik — Köer &amp; trafikmeddelanden nu</h2>
+        <p id="roads-summary-note" class="section-note">Fintraffic Digitraffic Road (500+ mätpunkter) • <a href="/ruuhkakartta?lang=sv">Öppna Finlands trafikkarta →</a> • <a href="/ruuhkat?lang=sv">Kölista →</a></p>
+      </div>
+
+      <search class="controls-row roads-controls-bar">
+        <input type="search" id="road-search" class="search-input" placeholder="Sök väg, led eller kommun (t.ex. Ring I, Rv 1, Åbo)..." aria-label="Sök väg eller kommun">
+        <a href="/ruuhkakartta?lang=sv" class="btn-map-link">🗺️ Öppna Finlands trafikkarta →</a>
+      </search>
+
+      <div class="roads-grid">
+        <div class="roads-panel">
+          <h3 class="roads-subhead">Köer &amp; långsamma vägsträckor (&lt; 75 % av normalt)</h3>
+          <div tabindex="0" role="region" aria-labelledby="roads-caption" class="table-wrapper">
+            <table class="data-table">
+              <caption id="roads-caption">Köer och medelhastigheter på Finlands vägar i realtid (Fintraffic TMS)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Väg &amp; plats</th>
+                  <th scope="col">Riktning</th>
+                  <th scope="col">Hastighet</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="roads-congested-tbody">
+                <tr><td colspan="4">Laddar hastighetsdata för vägtrafik...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="roads-panel">
+          <h3 class="roads-subhead">Olyckor &amp; trafikmeddelanden</h3>
+          <div id="roads-incidents-list" class="incident-list">
+            <p class="section-note">Laddar trafikmeddelanden...</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="roads-subhead roads-subhead--spaced">Snabböversikt över stora pendlingsleder</h3>
+      <div id="roads-corridors-grid" class="corridors-grid"></div>
+    </section>
+
+    <aside class="ad-slot" aria-label="Annons" hidden></aside>
+
+    <!-- Passenger Ferries -->
+    <section id="laivat" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Passagerarfärjor — Finlands hamnar</h2>
+        <p class="section-note">Fintraffic Marine Port Calls (Helsingfors, Åbo, Nådendal, Mariehamn, Vasa)</p>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="ships-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="ships-caption">Passagerarfärjornas ankomster och avgångar</caption>
+          <thead>
+            <tr>
+              <th scope="col">Fartyg</th>
+              <th scope="col">Hamn</th>
+              <th scope="col">Tid</th>
+              <th scope="col">Status / Försening</th>
+            </tr>
+          </thead>
+          <tbody id="ships-tbody">
+            <tr><td colspan="4">Laddar färjedata...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 24h / 30d History -->
+    <section id="historia" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Punktlighetshistorik (24 h &amp; 30 d)</h2>
+        <p class="section-note">Automatisk insamling dygnet runt — historiken byggs på kontinuerligt</p>
+      </div>
+      <div class="chart-card">
+        <div id="history-chart"></div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="repeat-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="repeat-caption">Oftast försenade tågturer under 30 dagar (≥ 15 min)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tåg</th>
+              <th scope="col">Rutt</th>
+              <th scope="col">Dagar sena</th>
+              <th scope="col">Största försening</th>
+              <th scope="col">Medelvärde</th>
+            </tr>
+          </thead>
+          <tbody id="repeat-tbody">
+            <tr><td colspan="5">Samlar in historikdata...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Open Data Info Accordion -->
+    <section class="section" aria-labelledby="info-heading">
+      <h2 id="info-heading" class="section-title" style="margin-block-end: 1rem;">Om tjänsten &amp; öppna datakällor</h2>
+      <div class="accordion">
+        <details>
+          <summary>Varifrån kommer datan och hur ofta uppdateras den?</summary>
+          <div class="accordion-body">
+            <p>Bakgrundsinsamlaren uppdaterar uppgifterna automatiskt <strong>var 3:e minut</strong> direkt från officiella öppna finländska gränssnitt: <strong>Fintraffic Digitraffic</strong> (tåg, vägtrafik &amp; sjöfart, CC 4.0 BY), <strong>Finavia Public Flights</strong> (alla flygplatser i Finland), <strong>HRT/HSL HFP v2</strong> (Huvudstadsregionen), <strong>Åbo Föli SIRI</strong>, <strong>Tammerfors Nysse Journeys</strong>, <strong>Waltti Open Data &amp; Digitransit</strong> (16 övriga städer) samt <strong>Meteorologiska institutet (FMI)</strong>.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Hur beräknas Finlands punktlighetsindex?</summary>
+          <div class="accordion-body">
+            <p>Indexet kombinerar punktligheten i realtid med viktade andelar: tåg (40 %, fjärrtrafik ≤ 5 min / närtrafik ≤ 3 min), stadsbussar (35 %, ≤ 3 min), flygtrafik (15 %, &lt; 15 min) och passagerarfärjor (10 %, &lt; 10 min).</p>
+          </div>
+        </details>
+        <details>
+          <summary>Hur beräknas bussförseningar i mindre Waltti-städer?</summary>
+          <div class="accordion-body">
+            <p>Förseningarna för Uleåborg, Jyväskylä, Lahtis och Joensuu kommer direkt från Walttis officiella <code>GTFS-RT TripUpdate</code>-flöde. För 12 övriga städer (Kuopio, Tavastehus, Kotka, Kouvola, Villmanstrand, S:t Michel, Björneborg, Raumo, Rovaniemi, Salo, Vasa, Kajana) beräknas förseningen genom att jämföra varje buss hållplatsposition och tidsstämpel mot dagens officiella GTFS-tidtabell.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- VR Delay Compensation Guide -->
+    <section id="opas" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Guide: Så ansöker du om VR:s förseningsersättning</h2>
+        <a href="/vr-korvaus?lang=sv">Öppna hela VR-ersättningssidan →</a>
+      </div>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <h3>1. När har du rätt till ersättning?</h3>
+          <ul>
+            <li><strong>60–119 min försenat vid slutstationen:</strong> 25 % av enkelbiljettens pris.</li>
+            <li><strong>120 min eller mer försenat:</strong> 50 % av enkelbiljettens pris.</li>
+            <li>Gäller VR:s fjärrtrafikbiljetter (InterCity, Pendolino, nattåg och regionaltåg med fjärrbiljett). Minsta utbetalning är 4 €.</li>
+          </ul>
+        </article>
+        <article class="guide-card">
+          <h3>2. Så ansöker du på en minut</h3>
+          <ol>
+            <li>Kontrollera i <strong>VR Förseningsersättning</strong> ovan om ditt tåg överskred gränsen på 60 eller 120 min.</li>
+            <li>Öppna <a href="https://www.vr.fi/sv/kundservice/ersattningar-och-gottgorelser" target="_blank" rel="noopener">VR:s ersättningsformulär</a> och ange biljettens beställningsnummer.</li>
+            <li>Få ersättningen direkt till ditt bankkonto eller som VR-presentkort — ansökan ska göras inom 6 månader efter resan.</li>
+          </ol>
+        </article>
+        <article class="guide-card">
+          <h3>3. Seriebiljett, periodbiljett &amp; anslutning</h3>
+          <p>Även innehavare av serie- och periodbiljetter kan få gottgörelse vid upprepade förseningar. Om en VR-anslutning bryts på grund av att det första tåget är försenat är VR skyldigt att ordna ersättande transport till destinationen. Närtrafiken (HRT/VR) har egna villkor.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- EU261 Air Passenger Rights Guide -->
+    <section id="eu261" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Guide: EU261-standardersättning för flyg (250–600 €)</h2>
+        <a href="/lentokorvaus?lang=sv">Öppna hela EU261-flygsidan →</a>
+      </div>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <h3>1. Ersättningsbelopp (≥ 3 h försenat eller inställt)</h3>
+          <ul>
+            <li><strong>Under 1 500 km</strong> (inrikes, Norden, Baltikum): <strong>250 €</strong></li>
+            <li><strong>1 500–3 500 km</strong> (Europaflyg): <strong>400 €</strong></li>
+            <li><strong>Över 3 500 km</strong> (långdistans utanför EU): <strong>600 €</strong> (<em>300 € om förseningen är 3–4 h</em>)</li>
+          </ul>
+          <p>Förseningen mäts vid ankomst till slutdestinationen (när flygplansdörren öppnas). Inställda flyg berättigar till ersättning om besked ges mindre än 14 dagar före avgång.</p>
+        </article>
+        <article class="guide-card">
+          <h3>2. Rätt till omsorg och undantag</h3>
+          <ul>
+            <li><strong>Ersättning betalas</strong> när orsaken ligger inom flygbolagets ansvar (t.ex. tekniskt fel, personalbrist eller följdförseningar).</li>
+            <li><strong>Extraordinära omständigheter</strong> (t.ex. extremväder, flygledarstrejk, fågelkollision) befriar från kontantersättning.</li>
+            <li><strong>Omsorg gäller alltid:</strong> vid långa förseningar (≥ 2–4 h beroende på sträcka) ska flygbolaget ordna gratis måltider, förfriskningar samt hotell och transporter vid behov.</li>
+          </ul>
+        </article>
+        <article class="guide-card">
+          <h3>3. Ansök själv utan mellanhänder</h3>
+          <ol>
+            <li>Spara bokningsbekräftelse, boardingkort och kvitton på eventuella mat- eller hotellutgifter.</li>
+            <li>Skicka en kostnadsfri ansökan direkt på flygbolagets webbplats (t.ex. Finnair, Norwegian, SAS, Lufthansa) — då behåller du <strong>100 % av ersättningen själv</strong> utan mellanhändernas 25–35 % provision.</li>
+            <li>Om bolaget avslår ett berättigat krav hjälper kostnadsfria <a href="https://www.kkv.fi/sv/konsumentarenden/resor/flygpassagerares-rattigheter/" target="_blank" rel="noopener">KKV / Konsumentrådgivningen →</a></li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- Unobtrusive ImpressionForge v2.0 Sponsor Card -->
+    <section id="impressionforge-promo" class="section" aria-label="ImpressionForge v2.0">
+      <a class="if-banner" href="https://shop.pietiniart.com/l/impressionforge" target="_blank" rel="noopener sponsored">
+        <img class="if-banner__icon" src="/impressionforge-icon.png" alt="ImpressionForge" width="64" height="64" loading="lazy" decoding="async" />
+        <div class="if-banner__body">
+          <div class="if-banner__meta">
+            <span class="if-banner__badge">Skaparens app • Ny v2.0</span>
+            <span class="if-banner__platforms">macOS • Windows • Linux • FI / EN</span>
+          </div>
+          <h2 class="if-banner__title">ImpressionForge v2.0 — Studio för konst- &amp; experimentell fotografering</h2>
+          <p class="if-banner__desc">Pep Ventosa, Michael Orton, Harris Shutter RGB, Time-Slice Day-to-Night, ICM &amp; Zoom Burst, David Hockney Joiner, Petzval Swirl Bokeh och Analogt Mörkrum (Cyanotypi, Wet Plate, Aerochrome IR) — i en blixtsnabb Rust-app.</p>
+        </div>
+        <span class="if-banner__cta">Se på Gumroad →</span>
+      </a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div id="sys-status-bar" class="sys-status-bar" role="status" aria-live="polite">
+        <span class="sys-status-main">
+          <span id="sys-status-dot" class="sys-dot" aria-hidden="true"></span>
+          <strong id="sys-status-text">Kontrollerar bakgrundssystemet...</strong>
+        </span>
+        <span id="sys-status-sources" class="sys-status-sources"></span>
+      </div>
+      <p><strong>Kulkeeko Suomi</strong> — Öppen trafiklägesbild för Finland • Utvecklad av <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">Niko Pietinen / PietiniArt</a> • Öppna data: Fintraffic Digitraffic (CC 4.0 BY), Finavia, HRT/HSL, Föli, Nysse, Digitransit/Waltti &amp; FMI</p>
+      <div class="footer-links">
+        <a href="/vr-korvaus?lang=sv">VR-ersättning &amp; guide</a>
+        <a href="/lentokorvaus?lang=sv">EU261-flygersättning</a>
+        <a href="/ruuhkat?lang=sv">Vägtrafik &amp; köer</a>
+        <a href="/ruuhkakartta?lang=sv">Finlands trafikkarta</a>
+        <a href="/tietoa">Om tjänsten &amp; datakällor</a>
+        <a href="/tietosuoja">Integritetspolicy (GDPR)</a>
+        <a href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+        <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">PietiniArt-butiken</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="i18n.js?v=20261206g" defer></script>
+  <script src="app.js?v=20261206g" defer></script>
+</body>
+</html>

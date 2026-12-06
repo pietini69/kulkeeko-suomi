@@ -1684,10 +1684,39 @@ p, .subtitle, .section-note { text-wrap: pretty; }
   border-color: var(--accent);
 }
 
-.btn-lang {
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-opt {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  min-inline-size: 38px;
+  line-height: 1;
+  padding: 0.34rem 0.48rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lang-opt:hover {
+  color: var(--text);
+}
+
+.lang-opt.is-active {
+  background: var(--accent);
+  color: #06131f;
 }
 
 @media (max-width: 640px) {
