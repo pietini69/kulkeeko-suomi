@@ -1653,7 +1653,7 @@ KEY_ROAD_CORRIDORS = [
     (23011, "Kehä I — Vartiokylä", "Pääkaupunkiseutu"),
     (20035, "Kehä III — Vantaanportti", "Pääkaupunkiseutu"),
     (23101, "Länsiväylä (Kt 51) — Hanasaari", "Pääkaupunkiseutu"),
-    (23117, "Turunväylä (Vt 1) — Munkkiniemi", "Pääkaupunkiseutu"),
+    (20017, "Turunväylä (Vt 1) — Espoonsilta", "Pääkaupunkiseutu"),
     (23153, "Tuusulanväylä (Kt 45) — Oulunkylä", "Pääkaupunkiseutu"),
     (23007, "Lahdenväylä (Vt 4) — Vantaa", "Pääkaupunkiseutu"),
     (23013, "Hämeenlinnanväylä (Vt 3) — Vantaa", "Pääkaupunkiseutu"),
@@ -1848,7 +1848,16 @@ def collect_roads(cache_dir: Path) -> Dict[str, Any]:
                 if pct is None or spd is None or vol is None or vol < 60:
                     continue
                 total_dirs += 1
-                if pct < 75.0:
+                # Avoid false overnight congestion alerts from low-volume urban junctions (e.g. Munkkiniemi 23117)
+                # where Digitraffic's freeFlowSpeed exceeds the real urban speed limit.
+                is_real_congestion = (
+                    int(sid) != 23117
+                    and (
+                        (pct < 50.0 and vol >= 120)
+                        or (pct < 75.0 and vol >= 240)
+                    )
+                )
+                if is_real_congestion:
                     if pct < 50.0:
                         jam_count += 1
                     else:
