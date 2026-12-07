@@ -205,6 +205,7 @@
     "Tietoa palvelusta": "About",
     "Tietosuojaseloste (GDPR)": "Privacy Policy (GDPR)",
     "Tietosuojaseloste": "Privacy Policy",
+    "NordicSky Live — Revontulet & yötaivas": "NordicSky Live — Aurora & Night Sky",
     "PietiniArt-kauppa": "PietiniArt Shop",
   };
 
@@ -415,6 +416,7 @@
     "Tietoa palvelusta": "Om tjänsten",
     "Tietosuojaseloste (GDPR)": "Integritetspolicy (GDPR)",
     "Tietosuojaseloste": "Integritetspolicy",
+    "NordicSky Live — Revontulet & yötaivas": "NordicSky Live — Norrsken & natthimmel",
     "PietiniArt-kauppa": "PietiniArt-butiken",
   };
 
