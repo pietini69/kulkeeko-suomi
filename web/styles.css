@@ -947,6 +947,34 @@ p, .subtitle, .section-note { text-wrap: pretty; }
   white-space: nowrap;
 }
 
+.promo-stack {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.if-banner--cyan {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, #38bdf8 9%, var(--surface)),
+    var(--surface)
+  );
+  border-color: color-mix(in srgb, #38bdf8 32%, var(--border));
+}
+
+.if-banner--cyan:hover {
+  border-color: #38bdf8;
+}
+
+.if-banner--cyan .if-banner__badge {
+  background: color-mix(in srgb, #38bdf8 18%, transparent);
+  color: #38bdf8;
+}
+
+.if-banner--cyan .if-banner__cta {
+  background: #38bdf8;
+  color: #06131f;
+}
+
 @media (max-width: 720px) {
   .if-banner {
     flex-direction: column;

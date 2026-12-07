@@ -130,12 +130,17 @@
     "2. Huolenpito-oikeus ja poikkeukset": "2. Right to care & exceptions",
     "3. Näin haet korvauksen ilman välikäsiä": "3. Claim 100% yourself with zero fees",
 
-    // ImpressionForge Promo
+    // ImpressionForge & FocusStackForge Promo
     "Tekijän sovellus • Uusi v2.0": "Maker's App • New v2.0",
     "ImpressionForge v2.0 — Taide- & kokeellisen valokuvauksen studio":
       "ImpressionForge v2.0 — Fine-Art & Experimental Photography Studio",
     "Pep Ventosa, Michael Orton, Harris Shutter RGB, Time-Slice Day-to-Night, ICM & Zoom Burst, David Hockney Joiner, Petzval Swirl Bokeh ja Analoginen Pimiö (Syanotypia, Wet Plate, Aerochrome IR) — yhdessä salamannopeassa Rust-sovelluksessa.":
       "Pep Ventosa, Michael Orton, Harris Shutter RGB, Time-Slice Day-to-Night, ICM & Zoom Burst, David Hockney Joiner, Petzval Swirl Bokeh & Analog Darkroom (Cyanotype, Wet Plate, Aerochrome IR) — in one fast native Rust app.",
+    "Tekijän sovellus • Uusi v1.0": "Maker's App • New v1.0",
+    "FocusStackForge v1.0 — Natiivi tarkennuspinoaja makro- & tuotekuvaukseen":
+      "FocusStackForge v1.0 — Native Rust Focus Stacking Studio",
+    "Täysi Camera RAW -tuki (CR2/CR3/NEF/ARW/DNG/RAF) ja 16-bit TIFF, automaattinen focus breathing -kohdistus, Depth Map (DMap), Laplacian Pyramid (PMax) ja interaktiivinen retusointisivellin — ilman kuukausimaksuja.":
+      "Full Camera RAW (CR2/CR3/NEF/ARW/DNG/RAF) & 16-bit TIFF support, automatic focus-breathing alignment, Depth Map (DMap), Laplacian Pyramid (PMax) & interactive retouching brush — 100% offline, zero subscriptions.",
     "Katso Gumroadissa →": "View on Gumroad →",
 
     // Ruuhkakartta page
@@ -331,12 +336,17 @@
     "2. Huolenpito-oikeus ja poikkeukset": "2. Rätt till omsorg och undantag",
     "3. Näin haet korvauksen ilman välikäsiä": "3. Ansök själv utan mellanhänder",
 
-    // ImpressionForge Promo
+    // ImpressionForge & FocusStackForge Promo
     "Tekijän sovellus • Uusi v2.0": "Skaparens app • Ny v2.0",
     "ImpressionForge v2.0 — Taide- & kokeellisen valokuvauksen studio":
       "ImpressionForge v2.0 — Studio för konst- & experimentell fotografering",
     "Pep Ventosa, Michael Orton, Harris Shutter RGB, Time-Slice Day-to-Night, ICM & Zoom Burst, David Hockney Joiner, Petzval Swirl Bokeh ja Analoginen Pimiö (Syanotypia, Wet Plate, Aerochrome IR) — yhdessä salamannopeassa Rust-sovelluksessa.":
       "Pep Ventosa, Michael Orton, Harris Shutter RGB, Time-Slice Day-to-Night, ICM & Zoom Burst, David Hockney Joiner, Petzval Swirl Bokeh och Analogt Mörkrum (Cyanotypi, Wet Plate, Aerochrome IR) — i en blixtsnabb Rust-app.",
+    "Tekijän sovellus • Uusi v1.0": "Skaparens app • Ny v1.0",
+    "FocusStackForge v1.0 — Natiivi tarkennuspinoaja makro- & tuotekuvaukseen":
+      "FocusStackForge v1.0 — Snabb fokusstackning i Rust för makro & produktfoto",
+    "Täysi Camera RAW -tuki (CR2/CR3/NEF/ARW/DNG/RAF) ja 16-bit TIFF, automaattinen focus breathing -kohdistus, Depth Map (DMap), Laplacian Pyramid (PMax) ja interaktiivinen retusointisivellin — ilman kuukausimaksuja.":
+      "Fullt Camera RAW-stöd (CR2/CR3/NEF/ARW/DNG/RAF) och 16-bitars TIFF, automatisk focus-breathing-justering, Depth Map (DMap), Laplacian Pyramid (PMax) och interaktiv retuschpensel — helt offline utan prenumeration.",
     "Katso Gumroadissa →": "Se på Gumroad →",
 
     // Ruuhkakartta page
