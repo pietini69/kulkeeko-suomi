@@ -434,6 +434,7 @@
       }
       const forced = (document.documentElement.getAttribute("data-force-lang") || "").toLowerCase();
       if (SUPPORTED.includes(forced)) {
+        localStorage.setItem(STORAGE_KEY, forced);
         return forced;
       }
       const saved = (localStorage.getItem(STORAGE_KEY) || "").toLowerCase();
