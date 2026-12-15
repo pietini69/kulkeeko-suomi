@@ -23,7 +23,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
-  <link rel="stylesheet" href="styles.css?v=20261206g">
+  <link rel="stylesheet" href="styles.css?v=20261214a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -35,6 +35,14 @@
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "VR maksaa kaukoliikenteen kertalipusta 25 % korvauksen, kun juna on määräasemalla 60–119 minuuttia myöhässä, ja 50 % korvauksen, kun myöhästyminen on 120 minuuttia tai enemmän. Pienin maksettava korvaus on 4 €."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Vaikuttaako myöhästymisen syy VR:n viivästyskorvaukseen?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Kyllä voi vaikuttaa EU:n uudemman rautatiematkustaja-asetuksen (EU 2021/782) myötä. Jos viivästys johtuu rautatieliikenteestä riippumattomista poikkeuksellisista olosuhteista (esimerkiksi äärimmäinen myrsky, suuri luonnonilmiö tai ulkopuolisen aiheuttama ratahäiriö), rautatieyhtiö voi olla vapautettu rahakorvauksesta. Tekniset kalustoviat, henkilöstöpula ja VR:n oma toiminta oikeuttavat aina korvaukseen — ja huolenpitovelvollisuus (esim. jatkoyhteyden järjestäminen) pätee syystä riippumatta."
         }
       },
       {
@@ -52,16 +60,25 @@
           "@type": "Answer",
           "text": "25 % / 50 % vakiokorvaus koskee kaukoliikenteen kertalippuja (IC, Pendolino, yöjunat ja kaukoliikenteen taajamajunat). Sarja- ja kausilipuille on omat toistuvien viivästysten hyvityskäytännöt, ja HSL-alueen lähijunissa sovelletaan HSL:n ehtoja."
         }
+      },
+      {
+        "@type": "Question",
+        "name": "Mitä tapahtuu, jos myöhästyminen katkaisee VR:n jatkoyhteyden?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Jos koko matka on ostettu yhdellä VR:n kaukoliikennelipulla ja ensimmäinen juna myöhästyy niin, ettet ehdi jatkoyhteyteen, VR järjestää sinulle jatkoyhteyden seuraavalla junalla tai korvaavalla kuljetuksella (bussi/taksi). Korvaus lasketaan koko matkan saapumisviiveestä lopulliselle määräasemalle."
+        }
       }
     ]
   }
   </script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-11270412594"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-PHGBBLQ3F3');
+    gtag('config', 'AW-11270412594');
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
 </head>
@@ -73,9 +90,10 @@
         <span>Kulkeeko Suomi</span>
       </a>
       <nav class="nav-links" aria-label="Päävalikko">
-        <a href="/">← Koko tilannekuva</a>
-        <a href="/lentokorvaus">EU261-lentokorvaus</a>
-        <a href="/tietoa">Tietoa</a>
+        <a href="/">← Tilannekuva</a>
+        <a href="/ruuhkakartta">Ruuhkakartta</a>
+        <a href="/ruuhkat">Ruuhkalista</a>
+        <a href="/oppaat">Oppaat</a>
         <a class="btn-coffee" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Tarjoa kahvi</span></a>
       </nav>
     </div>
@@ -178,6 +196,112 @@
         </article>
       </div>
     </section>
+
+    <section class="section" aria-labelledby="vr-opas-heading">
+      <article class="editorial-card">
+        <div class="editorial-meta">
+          <span>Opas junamatkustajan oikeuksiin Suomessa</span>
+          <span>Päivitetty: 13.12.2026</span>
+          <span>Perustuu EU-asetukseen 2021/782 &amp; VR:n ehtoihin</span>
+        </div>
+        <h2 id="vr-opas-heading">Kattava opas VR:n viivästyskorvauksiin ja junamatkustajan oikeuksiin</h2>
+        <figure class="editorial-figure">
+          <img src="/images/editorial/juna-talvi.jpg" alt="Suomalainen kaksikerroksinen kaukojuna talvisessa mäntymetsässä" width="1200" height="675" loading="lazy">
+          <figcaption>VR:n kaukoliikenteen junissa (IC, Pendolino, yöjunat) lakisääteinen viivästyskorvaus alkaa 60 minuutin saapumisviiveestä lopullisella määräasemalla. <em>Kuvituskuva (AI).</em></figcaption>
+        </figure>
+        <p>VR:n kaukoliikenteen junat kulkevat Suomessa pääsääntöisesti täsmällisesti, mutta talvimyrskyt, ratavauriot, kalustohäiriöt ja yksiraiteisten rataosuuksien ketjuuntuvat viiveet aiheuttavat joka kuukausi tilanteita, joissa matkustaja saapuu määräasemalle yli tunnin myöhässä. Yllättävän moni matkustaja jättää lakisääteisen korvauksen hakematta, vaikka hakemuksen täyttäminen vie VR:n verkkolomakkeella vain minuutin.</p>
+
+        <h3>Korvaustaulukko ja esimerkkilaskelmat kertalipulle</h3>
+        <p>Viivästyskorvauksen ratkaisee aina <strong>todellinen saapumisaika lippuun merkitylle lopulliselle määräasemalle</strong> — ei junan myöhästyminen lähtöasemalla. Jos juna lähtee Helsingistä 70 minuuttia myöhässä, mutta kiriessään aikataulua kiinni saapuu Ouluun 55 minuuttia myöhässä, 60 minuutin raja ei ylity. Vastaavasti jos ensimmäinen juna myöhästyy vain 25 minuuttia mutta katkaisee jatkoyhteytesi ja saavut perille 95 minuuttia myöhässä, olet oikeutettu 25 % korvaukseen koko yhdellä lipulla ostetun matkan hinnasta.</p>
+
+        <div tabindex="0" role="region" aria-labelledby="vr-taulukko-cap" class="table-wrapper">
+          <table class="data-table">
+            <caption id="vr-taulukko-cap">VR kaukoliikenteen kertalipun vakiokorvaukset ja esimerkit</caption>
+            <thead>
+              <tr>
+                <th scope="col">Saapumisviive määräasemalla</th>
+                <th scope="col">Korvausprosentti</th>
+                <th scope="col">Esim. 24 € lippu</th>
+                <th scope="col">Esim. 56 € lippu</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Alle 60 minuuttia</td>
+                <td>0 % (ei vakiokorvausta)</td>
+                <td>0 €</td>
+                <td>0 €</td>
+              </tr>
+              <tr>
+                <td><strong>60–119 minuuttia</strong></td>
+                <td><strong>25 %</strong> (minimi 4 €)</td>
+                <td>6,00 €</td>
+                <td>14,00 €</td>
+              </tr>
+              <tr>
+                <td><strong>120 minuuttia tai enemmän</strong></td>
+                <td><strong>50 %</strong> (minimi 4 €)</td>
+                <td>12,00 €</td>
+                <td>28,00 €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Huomaa <strong>4 euron vähimmäisraja</strong>: jos 25 % edullisesta Säästölipusta jäisi alle neljän euron (esimerkiksi 12 € lipusta 25 % = 3 €), rahakorvausta ei makseta, ellei viive ylitä 120 minuuttia (50 % = 6 €). Meno–paluulipussa korvaus lasketaan myöhästyneen matkasuunnan osuudesta.</p>
+
+        <h3>Vaikuttaako myöhästymisen syy VR:n korvaukseen?</h3>
+        <p>Tämä on yksi yleisimmistä kysymyksistä, ja käytäntö muuttui kesäkuussa 2023 voimaan tulleen EU:n uudistetun rautatiematkustaja-asetuksen (EU 2021/782) myötä. Aiemmin rautatieyhtiö oli velvollinen maksamaan viivästyskorvauksen lähes syystä riippumatta. Nykyisen sääntelyn mukaan rautatieyhtiö voi vapautua rahakorvauksesta <strong>poikkeuksellisissa olosuhteissa</strong>, jotka ovat yhtiön vaikutusmahdollisuuksien ulkopuolella:</p>
+        <ul>
+          <li><strong>Korvaus kuuluu tyypillisesti:</strong> kalustoviat (veturi- tai vaunuvika), henkilöstöpula, rautatieyhtiön oma lakko, tavanomainen talvikeli tai ennakoidut ratatyöt sekä toisen junan aiheuttamat ketjuviiveet rataverkolla.</li>
+          <li><strong>Korvaus voi jäädä maksamatta:</strong> poikkeukselliset äärisääilmiöt (esim. myrskyn kaatamat puut ajolangoille), vakava luonnononnettomuus, kansanterveyskriisi tai kolmannen osapuolen aiheuttama häiriö (esim. tasoristeysonnettomuus, kaapelivarkaus tai asiattomien liikkuminen radalla).</li>
+        </ul>
+
+        <div class="info-callout">
+          <p><strong>Tärkeää:</strong> Kulkeeko Suomi näyttää jokaisen korvausrajan ylittäneen junan yhteydessä myös Fintraffic Digitrafficin raportoiman virallisen myöhästymissyyn silloin kun se on saatavilla. Jos syy on epäselvä, hakemus kannattaa silti aina lähettää VR:lle — arviointi on maksuton ja VR vahvistaa oikeuden korvaukseen automaattisesti.</p>
+        </div>
+
+        <h3>Sarjaliput, kausiliput ja lähiliikenne</h3>
+        <p>Kaukoliikenteen 60/120 minuutin vakiokorvaus koskee InterCity-, Pendolino-, yö- ja kaukoliikenteen taajamajunien kertalippuja. Jos matkustat VR:n <strong>sarjalipulla tai kausilipulla</strong> ja kohtaat toistuvia merkittäviä viivästyksiä tai peruutuksia, voit hakea erillistä hyvitystä VR:n asiakaspalvelun kautta — pidä tällöin tallessa myöhästyneiden vuorojen päivämäärät ja junanumerot. HSL-alueen lähijunissa (A, E, I, K, L, P, U, Y) sovelletaan HSL:n matkustusehtoja, mutta VR:n oman lähiliikenteen alueella (esim. R-, D-, G-, M-, T- ja Z-junat) kaukoliikenteen liityntämatkoissa oikeudet määräytyvät koko matkaketjun mukaan.</p>
+
+        <h3>Huolenpito, majoitus ja matkan peruminen</h3>
+        <p>Jos juna on yli 60 minuuttia myöhässä, sinulla on oikeus <strong>kohtuullisiin aterioihin ja virvokkeisiin</strong> (jos niitä on junassa tai asemalla kohtuudella saatavilla). Jos matkan jatkaminen samana päivänä estyy myöhästymisen tai peruutuksen vuoksi, VR:n on järjestettävä majoitus ja kuljetus majoituspaikkaan tai vaihtoehtoinen kuljetus määränpäähän. Jos ennakoitu saapumisviive on yli 60 minuuttia jo ennen lähtöä, voit myös luopua matkasta kokonaan ja saada lipun hinnan 100-prosenttisesti takaisin.</p>
+
+        <h3>Yleisimmät vinkit nopeaan korvaushakuun</h3>
+        <ol>
+          <li><strong>Ota talteen junanumero ja päivämäärä:</strong> Esimerkiksi <code>IC 27</code> tai <code>S 45</code> — näet ne suoraan yllä olevasta listasta tai VR Matkalla -sovelluksesta.</li>
+          <li><strong>Tarkista tilausnumero:</strong> Löydät 6–9-merkkisen tilausnumeron sähköpostin tilausvahvistuksesta tai sovelluksen lippuhistoriasta.</li>
+          <li><strong>Hae 6 kuukauden sisällä:</strong> Korvaus voidaan maksaa pankkitilille (IBAN) tai lahjakorttina. Pankkitilille maksu kestää tyypillisesti muutamasta arkipäivästä pariin viikkoon.</li>
+        </ol>
+
+        <p>Seuraatko VR-liikennettä päivittäin? Koko Suomen junien, bussien ja tieliikenteen yhteisnäkymän löydät <a href="/">etusivulta</a>, ja maanteiden talvikeliin voit perehtyä <a href="/talviajokeli-opas">Talviajokelioppaassa</a>.</p>
+      </article>
+    </section>
+
+    <section class="section" aria-labelledby="vr-faq-heading">
+      <h2 id="vr-faq-heading" class="section-title" style="margin-block-end: 0.9rem;">Usein kysytyt kysymykset VR:n viivästyskorvauksesta</h2>
+      <div class="accordion">
+        <details>
+          <summary>Paljonko VR maksaa korvausta junan myöhästymisestä?</summary>
+          <div class="accordion-body"><p>VR maksaa kaukoliikenteen kertalipusta 25 % korvauksen, kun juna on määräasemalla 60–119 minuuttia myöhässä, ja 50 % korvauksen, kun myöhästyminen on 120 minuuttia tai enemmän. Pienin maksettava korvaus on 4 €.</p></div>
+        </details>
+        <details>
+          <summary>Vaikuttaako myöhästymisen syy VR:n viivästyskorvaukseen?</summary>
+          <div class="accordion-body"><p>Kyllä voi vaikuttaa EU:n rautatiematkustaja-asetuksen (EU 2021/782) mukaisesti. Äärimmäiset luonnonilmiöt tai kolmannen osapuolen aiheuttamat häiriöt radalla voivat vapauttaa rahakorvauksesta, mutta kalustoviat, henkilöstöpula ja VR:n oma toiminta oikeuttavat korvaukseen. Huolenpitovelvollisuus ja jatkoyhteyksien järjestäminen pätevät syystä riippumatta.</p></div>
+        </details>
+        <details>
+          <summary>Kuinka kauan VR:n viivästyskorvausta voi hakea?</summary>
+          <div class="accordion-body"><p>Viivästyskorvaushakemus on tehtävä VR:lle viimeistään 6 kuukauden kuluessa matkasta lipun tilausnumerolla.</p></div>
+        </details>
+        <details>
+          <summary>Koskeeko korvaus myös lähijunia tai sarjalippuja?</summary>
+          <div class="accordion-body"><p>25 % / 50 % vakiokorvaus koskee kaukoliikenteen kertalippuja (IC, Pendolino, yöjunat ja kaukoliikenteen taajamajunat). Sarja- ja kausilipuille on omat toistuvien viivästysten hyvityskäytännöt, ja HSL-alueen lähijunissa sovelletaan HSL:n ehtoja.</p></div>
+        </details>
+        <details>
+          <summary>Mitä tapahtuu, jos myöhästyminen katkaisee VR:n jatkoyhteyden?</summary>
+          <div class="accordion-body"><p>Jos koko matka on ostettu yhdellä VR:n kaukoliikennelipulla, VR järjestää sinulle jatkoyhteyden seuraavalla junalla tai korvaavalla kuljetuksella, ja korvaus lasketaan koko matkan lopullisesta saapumisviiveestä.</p></div>
+        </details>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -191,15 +315,19 @@
       <p data-en-html="<strong>Kulkeeko Suomi</strong> — Live Finland Transport Dashboard • Data: Fintraffic Digitraffic (CC 4.0 BY)" data-sv-html="<strong>Kulkeeko Suomi</strong> — Öppen trafiklägesbild • Data: Fintraffic Digitraffic (CC 4.0 BY)"><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Data: Fintraffic Digitraffic (CC 4.0 BY)</p>
       <div class="footer-links">
         <a href="/">Etusivu</a>
-        <a href="/lentokorvaus">EU261-lentokorvausvahti</a>
-        <a href="/tietoa">Tietoa palvelusta</a>
-        <a href="/tietosuoja">Tietosuojaseloste</a>
-        <a href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+        <a href="/ruuhkakartta">Suomen ruuhkakartta</a>
+        <a href="/ruuhkat">Ruuhkalista</a>
+        <a href="/oppaat">Oppaat</a>
+        <a href="/lentokorvaus">Lentokorvaus</a>
+        <a href="/laivakorvaus">Laivakorvaus</a>
+        <a href="/bussiopas">Bussiopas</a>
+        <a href="/tietoa">Tietoa &amp; lähteet</a>
+        <a href="/tietosuoja">Tietosuoja</a>
       </div>
     </div>
   </footer>
 
-  <script src="i18n.js?v=20261206g" defer></script>
-  <script src="live-landing.js?v=20261206g" defer></script>
+  <script src="i18n.js?v=20261211f" defer></script>
+  <script src="live-landing.js?v=20261214a" defer></script>
 </body>
 </html>

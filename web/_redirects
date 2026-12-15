@@ -1,0 +1,31 @@
+# Permanent 301 redirects from retired doorway pages to main interactive hubs
+/tie-keha-1 /ruuhkakartta 301
+/tie-keha-1.html /ruuhkakartta 301
+/tie-keha-3 /ruuhkakartta 301
+/tie-keha-3.html /ruuhkakartta 301
+/tie-turunvayla /ruuhkakartta 301
+/tie-turunvayla.html /ruuhkakartta 301
+/tie-lansivayla /ruuhkakartta 301
+/tie-lansivayla.html /ruuhkakartta 301
+/tie-vt-4 /ruuhkakartta 301
+/tie-vt-4.html /ruuhkakartta 301
+/tie-vt-3 /ruuhkakartta 301
+/tie-vt-3.html /ruuhkakartta 301
+/tie-tuusulanvayla /ruuhkakartta 301
+/tie-tuusulanvayla.html /ruuhkakartta 301
+
+/liikenne-helsinki /ruuhkakartta 301
+/liikenne-helsinki.html /ruuhkakartta 301
+/liikenne-tampere /ruuhkakartta 301
+/liikenne-tampere.html /ruuhkakartta 301
+/liikenne-turku /ruuhkakartta 301
+/liikenne-turku.html /ruuhkakartta 301
+/liikenne-oulu /ruuhkakartta 301
+/liikenne-oulu.html /ruuhkakartta 301
+/liikenne-jyvaskyla /ruuhkakartta 301
+/liikenne-jyvaskyla.html /ruuhkakartta 301
+
+/junat-helsinki-tampere /vr-korvaus 301
+/junat-helsinki-tampere.html /vr-korvaus 301
+/junat-helsinki-turku /vr-korvaus 301
+/junat-helsinki-turku.html /vr-korvaus 301

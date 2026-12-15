@@ -23,7 +23,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
-  <link rel="stylesheet" href="styles.css?v=20261206g">
+  <link rel="stylesheet" href="styles.css?v=20261214a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -48,12 +48,13 @@
     ]
   }
   </script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-11270412594"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-PHGBBLQ3F3');
+    gtag('config', 'AW-11270412594');
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
 </head>
@@ -65,11 +66,9 @@
         <span>Kulkeeko Suomi</span>
       </a>
       <nav class="nav-links" aria-label="Päävalikko">
-        <a href="/">← Koko tilannekuva</a>
+        <a href="/">← Tilannekuva</a>
         <a href="/ruuhkakartta">Ruuhkakartta</a>
-        <a href="/vr-korvaus">VR-korvausvahti</a>
-        <a href="/lentokorvaus">EU261-lentokorvaus</a>
-        <a href="/tietoa">Tietoa</a>
+        <a href="/oppaat">Oppaat</a>
         <a class="btn-coffee" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Tarjoa kahvi</span></a>
       </nav>
     </div>
@@ -146,12 +145,57 @@
       </div>
     </section>
 
-    <section class="section">
+      <section class="section">
       <div class="section-head">
         <h2 class="section-title">Suurimpien työmatkaväylien pikatila</h2>
         <p class="section-note">Pääkaupunkiseutu, Tampere, Turku, Oulu, Jyväskylä, Kuopio &amp; Lahti</p>
       </div>
       <div id="rd-corridors-grid" class="corridors-grid"></div>
+    </section>
+
+    <section class="section" aria-labelledby="ruuhkat-opas-heading">
+      <article class="editorial-card">
+        <h2 id="ruuhkat-opas-heading">Näin luet Suomen tieliikenteen ruuhkalistaa ja LAM-nopeuksia</h2>
+        <p>Kulkeeko Suomi yhdistää tälle sivulle kaksi Suomen tärkeintä avoimen tieliikennedatan lähdettä: <strong>Fintraffic Digitrafficin yli 500 automaattista LAM-mittauspistettä</strong> sekä <strong>viralliset tieliikennetiedotteet</strong> (onnettomuudet, kaistasulut, esteet ja tietyöt). Tiedot noudetaan taustapalvelimelta automaattisesti 3 minuutin välein ympäri vuorokauden.</p>
+
+        <h3>Miten ruuhka ja hidastuma määritellään?</h3>
+        <p>Pelkkä tuntinopeus ei kerro suoraan ruuhkasta, koska moottoritiellä 70 km/h on selvä hidastuma, kun taas taajaman sisääntuloväylällä 55 km/h voi olla täysin sujuvaa. Siksi vertaamme jokaisen mittauspisteen 5 minuutin liukuvaa keskinopeutta kyseisen pisteen normaaliin vapaan liikenteen nopeuteen:</p>
+        <ul>
+          <li><strong>Sujuva (≥ 75 % normaalista):</strong> Liikenne etenee normaalisti ilman jonoutumista. Yläreunan <em>Pääteistä sujuvia nyt</em> -prosentti kertoo kaikkien aktiivisten mittauspisteiden kokonaiskuvan.</li>
+          <li><strong>Hidastunut (50–74 % normaalista):</strong> Liikenne on selvästi tiivistynyt työmatkaruuhkan, raskaan liikenteen, tietyön tai liukkaan talvikelin vuoksi.</li>
+          <li><strong>Ruuhka (&lt; 50 % normaalista):</strong> Liikenne matelee tai seisoo — syynä on usein kolari, kaistasulku tai ruuhkahuipun pullonkaula. Tarkista viereisestä tiedotepaneelista, onko kyseisellä tiellä aktiivinen häiriötiedote.</li>
+        </ul>
+
+        <h3>Fintrafficin tieliikennetiedotteiden tyypit ja merkitys ajoreitille</h3>
+        <p>Ruuhkalistan rinnalla näkyvät Fintrafficin viralliset tieliikennetiedotteet jakautuvat käytännössä neljään luokkaan, joiden vaikutus matka-aikaan on hyvin erilainen:</p>
+        <ul>
+          <li><strong>Onnettomuus / pelastustyöt:</strong> Aiheuttaa yleensä nopeimman ja arvaamattomimman pysähdyksen. Jos tiedotteessa mainitaan <em>kaista suljettu</em> tai <em>tie poikki</em>, kiertoreitti kannattaa valita heti ennen jonon häntää.</li>
+          <li><strong>Ajoneuvo tiellä / este ajoradalla:</strong> Rikkoutunut rekka tai pientareelle pysähtynyt henkilöauto hidastaa erityisesti vilkkailla kaksikaistaisilla osuuksilla ja kehäteillä.</li>
+          <li><strong>Tietyö ja kaistajärjestelyt:</strong> Pitkäkestoiset työmaat näkyvät usein jo ennakkoon — ruuhka syntyy vasta aamu- ja iltapäivähuippujen aikaan.</li>
+          <li><strong>Keli- ja eläinvaroitukset:</strong> Erityisesti syksyn hirvikolarikausi ja talven äkillinen pääkallokeli laskevat keskinopeuksia laajalla alueella ilman yksittäistä kolaria.</li>
+        </ul>
+
+        <h3>Suomen vilkkaimmat työmatka- ja lomaväylät</h3>
+        <p>Voit hakea yllä olevasta hakukentästä suoraan minkä tahansa päätien tai kaupungin (esim. <em>Kehä I, Kehä III, Turunväylä, Länsiväylä, Tuusulanväylä, Vt 3, Vt 4, Tampere, Turku, Oulu</em>). Katso syvällisempi analyysi pullonkauloista ja kiertoreiteistä <a href="/ruuhkaopas">Suomen pääteiden ruuhkaoppaasta</a>, avaa visuaalinen <a href="/ruuhkakartta">Suomen ruuhkakartta</a> tai tutustu <a href="/talviajokeli-opas">Talviajokelioppaaseen</a> ja <a href="/sahkoauto-talvi">Sähköauton talvioppaaseen</a>.</p>
+      </article>
+    </section>
+
+    <section class="section" aria-labelledby="ruuhkat-faq-heading">
+      <h2 id="ruuhkat-faq-heading" class="section-title" style="margin-block-end: 0.9rem;">Usein kysytyt kysymykset tieliikenteen seurannasta</h2>
+      <div class="accordion">
+        <details>
+          <summary>Mistä Suomen teiden reaaliaikaiset ruuhkatiedot tulevat?</summary>
+          <div class="accordion-body"><p>Ruuhkatiedot perustuvat Fintraffic Digitrafficin yli 500 automaattisen LAM-liikennemittauspisteen (TMS) 5 minuutin liukuviin keskinopeuksiin sekä Fintrafficin virallisiin tieliikennetiedotteisiin. Suurimpien kaupunkien katuverkon tilanne täydentyy erillisellä katuverkkoseurannalla.</p></div>
+        </details>
+        <details>
+          <summary>Milloin tieosuus luokitellaan hidastuneeksi tai ruuhkaiseksi?</summary>
+          <div class="accordion-body"><p>Tieosuus näytetään hidastuneena, kun 5 minuutin liukuva keskinopeus laskee alle 75 prosenttiin pisteen normaalista vapaan liikenteen nopeudesta, ja ruuhkana kun nopeus laskee alle 50 prosenttiin.</p></div>
+        </details>
+        <details>
+          <summary>Miksi yöaikaan yksittäinen piste voi puuttua ruuhkalistalta?</summary>
+          <div class="accordion-body"><p>Jos mittauspisteen ohi ajaa 5 minuutin aikana vain yksittäinen hidas ajoneuvo tai lumiaura, suodatamme erittäin pienen liikennemäärän satunnaispiikit pois, jotta ruuhkalista ei hälytä turhaan yöaikaan.</p></div>
+        </details>
+      </div>
     </section>
   </main>
 
@@ -167,16 +211,18 @@
       <div class="footer-links">
         <a href="/">Etusivu</a>
         <a href="/ruuhkakartta">Suomen ruuhkakartta</a>
-        <a href="/vr-korvaus">VR-korvausvahti</a>
-        <a href="/lentokorvaus">EU261-lentokorvaus</a>
-        <a href="/tietoa">Tietoa palvelusta</a>
-        <a href="/tietosuoja">Tietosuojaseloste</a>
-        <a href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+        <a href="/oppaat">Oppaat</a>
+        <a href="/vr-korvaus">VR-korvaus</a>
+        <a href="/lentokorvaus">Lentokorvaus</a>
+        <a href="/laivakorvaus">Laivakorvaus</a>
+        <a href="/bussiopas">Bussiopas</a>
+        <a href="/tietoa">Tietoa &amp; lähteet</a>
+        <a href="/tietosuoja">Tietosuoja</a>
       </div>
     </div>
   </footer>
 
-  <script src="i18n.js?v=20261206g" defer></script>
-  <script src="live-landing.js?v=20261206g" defer></script>
+  <script src="i18n.js?v=20261213a" defer></script>
+  <script src="live-landing.js?v=20261214a" defer></script>
 </body>
 </html>

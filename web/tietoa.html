@@ -4,19 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>Tietoa palvelusta &amp; datalähteet — Kulkeeko Suomi</title>
-  <meta name="description" content="Miten Kulkeeko Suomi laskee junien, 19 kaupungin bussien ja matkustajalaivojen täsmällisyyden. Avoimet rajapinnat, lisenssit ja yhteystiedot.">
+  <title>Tietoa palvelusta, menetelmä &amp; datalähteet — Kulkeeko Suomi</title>
+  <meta name="description" content="Miten Kulkeeko Suomi laskee Suomen junien, tieliikenteen, lentojen, 19 kaupungin bussien ja matkustajalaivojen täsmällisyyden. Avoimet rajapinnat, arkkitehtuuri, lisenssit ja yhteystiedot.">
   <link rel="canonical" href="https://kulkeekosuomi.fi/tietoa">
+  <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="/logo.png" sizes="256x256">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261205a">
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <meta name="theme-color" content="#080d17">
+  <link rel="stylesheet" href="styles.css?v=20261214a">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-11270412594"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-PHGBBLQ3F3');
+    gtag('config', 'AW-11270412594');
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
 </head>
@@ -28,8 +31,10 @@
         <span>Kulkeeko Suomi</span>
       </a>
       <nav class="nav-links" aria-label="Päävalikko">
-        <a href="/">← Etusivu</a>
-        <a href="/tietosuoja.html">Tietosuojaseloste</a>
+        <a href="/">← Tilannekuva</a>
+        <a href="/ruuhkakartta">Ruuhkakartta</a>
+        <a href="/ruuhkat">Ruuhkalista</a>
+        <a href="/oppaat">Oppaat</a>
         <a class="btn-coffee" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Tarjoa kahvi</span></a>
       </nav>
     </div>
@@ -39,34 +44,52 @@
     <article class="prose-card">
       <a class="back-link" href="/">← Takaisin reaaliaikaiseen seurantaan</a>
       <h1>Tietoa Kulkeeko Suomi -palvelusta</h1>
-      <p><strong>Kulkeeko Suomi</strong> on riippumaton suomalainen joukkoliikenteen seurantapalvelu, joka kokoaa yhdelle selkeälle sivulle VR:n kauko- ja lähijunien täsmällisyyden, Finavian lentokenttien lentoliikenteen, 19 kaupungin bussi- ja raitiovaunuliikenteen, Suomen satamien matkustajalaivat sekä Ilmatieteen laitoksen liikenne- ja säävaroitukset.</p>
+      <p><strong>Kulkeeko Suomi</strong> on riippumaton suomalainen joukkoliikenteen ja tieliikenteen reaaliaikainen tilannekuvapalvelu. Sen tavoite on vastata yhdellä silmäyksellä arkiseen mutta tärkeään kysymykseen: <em>kulkeeko liikenne Suomessa tänään normaalisti, vai kannattaako varata lisäaikaa tai vaihtaa kulkumuotoa?</em></p>
+      <p>Sivusto kokoaa yhteen VR:n kauko- ja lähijunien täsmällisyyden, yli 500 maantien LAM-mittauspisteen ajonopeudet, suurimpien kaupunkien katuverkon ruuhkat, Finavian lentoasemien lähdöt ja saapumiset, 19 suomalaisen kaupungin bussi- ja raitiovaunuliikenteen, matkustajalaivat sekä Ilmatieteen laitoksen liikenne- ja säävaroitukset. Palvelu on saatavilla suomeksi, ruotsiksi ja englanniksi.</p>
 
-      <h2>Miten täsmällisyysindeksi lasketaan?</h2>
-      <p>Taustakerääjämme hakee uuden tilannekuvan automaattisesti <strong>3 minuutin välein</strong> ympäri vuorokauden ja tallentaa 30 vuorokauden tilastohistorian. Kokonaisindeksi (0–100 %) lasketaan painotetusti:</p>
+      <h2>Miten kokonaistäsmällisyysindeksi (0–100 %) lasketaan?</h2>
+      <p>Oma taustakerääjämme hakee uuden tilannekuvan virallisista avoimista rajapinnoista <strong>3 minuutin välein</strong> ympäri vuorokauden ja tallentaa 30 vuorokauden tilastohistorian. Kokonaisindeksi yhdistää eri liikennemuodot painotetuksi keskiarvoksi, joka kuvaa matkustajien arkista liikkumiskokemusta koko maassa:</p>
       <ul>
-        <li><strong>Junaliikenne (40 %):</strong> Kaukoliikenne katsotaan täsmälliseksi, kun myöhästyminen on enintään 5 minuuttia, ja lähiliikenne kun myöhästyminen on enintään 3 minuuttia (Fintrafficin / VR:n virallinen määritelmä).</li>
-        <li><strong>Kaupunkiliikenne (35 %):</strong> Kaikkien 19 suomalaisen kaupungin reaaliaikainen viiveseuranta (Helsinki HSL, Turku Föli, Tampere Nysse, 15 Waltti-kaupunkia sekä Rauma Gyyt; täsmällinen ≤ 3 min myöhässä).</li>
-        <li><strong>Lentoliikenne (15 %):</strong> Finavian kaikkien Suomen lentoasemien lähtevät ja saapuvat lennot (virallinen ilmailun täsmällisyyskynnys &lt; 15 min myöhässä).</li>
-        <li><strong>Matkustajalaivat (10 %):</strong> Suomen päämatkustajasatamien (Helsinki, Turku, Naantali, Maarianhamina, Långnäs, Vaasa) matkustaja-alusten saapumis- ja lähtöaikatoteuma.</li>
+        <li><strong>Junaliikenne (40 %):</strong> Fintraffic Digitraffic Rail -rajapinnasta laskettu aktiivisten junien täsmällisyys. Kaukoliikenne (IC, Pendolino, yöjunat) lasketaan täsmälliseksi, kun myöhästyminen on enintään 5 minuuttia, ja lähiliikenne kun myöhästyminen on enintään 3 minuuttia — tämä vastaa VR:n ja Fintrafficin virallista raportointimääritelmää.</li>
+        <li><strong>Kaupunkiliikenne (35 %):</strong> 19 suomalaisen kaupungin paikallisliikenteen reaaliaikainen viiveseuranta (Helsinki/PK-seutu HSL, Turku Föli, Tampere Nysse, 15 Waltti-kaupunkia sekä Rauma Gyyt). Vuoro katsotaan täsmälliseksi, kun aikataulupoikkeama on enintään 3 minuuttia myöhässä.</li>
+        <li><strong>Lentoliikenne (15 %):</strong> Finavian kaikkien Suomen lentoasemien (mm. Helsinki-Vantaa, Oulu, Rovaniemi, Turku, Tampere-Pirkkala, Kittilä, Kuopio, Vaasa) lähtevät ja saapuvat lennot kansainvälisellä ilmailun täsmällisyyskynnyksellä (&lt; 15 min myöhässä).</li>
+        <li><strong>Matkustajalaivat (10 %):</strong> Suomen päämatkustajasatamien (Helsinki, Turku, Naantali, Maarianhamina, Långnäs, Vaasa) matkustaja-alusten aikataulutoteuma.</li>
+      </ul>
+      <p>Mikäli jokin yksittäinen rajapinta on tilapäisesti huoltokatkolla (esimerkiksi yöllisen aikataulupäivityksen aikana), sen paino skaalataan automaattisesti pois laskennasta eikä indeksi vääristy. Alareunan järjestelmäpalkki kertoo läpinäkyvästi kunkin tietolähteen tuoreuden.</p>
+
+      <h2>Miten tieliikenteen sujuvuus ja 12 tunnin ajokeliennuste muodostetaan?</h2>
+      <p>Maanteiden sujuvuus perustuu Fintrafficin automaattisiin liikenteen mittausasemiin (LAM/TMS). Jokaisesta aktiivisesta mittauspisteestä verrataan 5 minuutin liukuvaa keskinopeutta tien normaaliin vapaan liikenteen nopeuteen. Alle 75 % taso merkitään hidastuneeksi ja alle 50 % varsinaiseksi ruuhkaksi. Kaupunkien keskustakaduilla (Helsinki, Espoo, Tampere, Turku ja Oulu) maantiemittauksia täydentää erillinen reaaliaikainen katuverkon liikennevirta.</p>
+      <p>Etusivun ja <a href="/joululiikenne">Joululiikenne-sivun</a> <strong>12 tunnin ajokeli- ja ruuhkariskiennuste</strong> yhdistää Fintrafficin ja Ilmatieteen laitoksen tiesääennusteet (+2 h, +4 h, +6 h ja +12 h) vuorokaudenaikojen tyypillisiin liikennepiikkeihin Etelä-, Keski- ja Pohjois-Suomessa. Tarkemman selityksen keliluokista löydät <a href="/talviajokeli-opas">Talviajokelioppaasta</a>.</p>
+
+      <h2>Korvausvahdit ja matkustajan oikeudet</h2>
+      <p>Kulkeeko Suomi seuraa päiväkohtaisesti junia ja lentoja, jotka ylittävät lakisääteiset korvausrajat:</p>
+      <ul>
+        <li><strong><a href="/vr-korvaus">VR-korvausvahti ja opas:</a></strong> Listaa kaukoliikenteen junat, joiden viive on vähintään 60 minuuttia (25 % kertalipusta) tai 120 minuuttia (50 % kertalipusta), ja näyttää Fintrafficin ilmoittaman myöhästymissyyn aina kun se on saatavilla.</li>
+        <li><strong><a href="/lentokorvaus">EU261-lentokorvausvahti ja opas:</a></strong> Listaa Suomen lentoasemien vähintään 3 tuntia myöhästyneet tai perutut lennot ja opastaa hakemaan 250–600 € vakiokorvauksen itse suoraan lentoyhtiöltä ilman perintäpalvelujen palkkioita.</li>
       </ul>
 
-      <h2>Avoimet datalähteet ja lisenssit</h2>
+      <h2>Viralliset avoimet datalähteet ja lisenssit</h2>
       <ul>
-        <li><strong>Junat, Tieliikenne &amp; Meriliikenne:</strong> Fintraffic / Digitraffic Rail, Road (500+ LAM-mittauspistettä &amp; liikennetiedotteet) ja Marine (lisenssi: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC 4.0 BY</a>).</li>
+        <li><strong>Junat, Tieliikenne, Kelikamerat &amp; Meriliikenne:</strong> Fintraffic / Digitraffic Rail, Road (500+ LAM-mittauspistettä, kelikamerat, tiesääennusteet &amp; liikennetiedotteet) ja Marine — lisenssi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons 4.0 BY</a>.</li>
         <li><strong>Lentoliikenne:</strong> Finavia Public Flights API (Helsinki-Vantaa ja maakuntakentät).</li>
         <li><strong>Helsinki / PK-seutu:</strong> HSL High-Frequency Positioning (HFP v2).</li>
         <li><strong>Turku:</strong> Föli SIRI avoin data.</li>
         <li><strong>Tampere:</strong> Nysse / ITS Factory Journeys API.</li>
-        <li><strong>16 muuta kaupunkia:</strong> Waltti Open Data GTFS-RT (<code>TripUpdate</code>), yölliset GTFS-aikataulut ja Digitransit avoin MQTT-syöte (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa ja Kajaani).</li>
-        <li><strong>Säävaroitukset:</strong> Ilmatieteen laitos (FMI CAP/RSS).</li>
+        <li><strong>16 muuta kaupunkia:</strong> Waltti Open Data GTFS-RT (<code>TripUpdate</code>), päivittäin päivittyvät GTFS-aikataulut ja Digitransit avoin MQTT-syöte (Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa ja Kajaani).</li>
+        <li><strong>Katuverkon ruuhkat &amp; karttapohjat:</strong> TomTom Traffic Flow API sekä OpenStreetMap-karttapohjat (© OpenStreetMap contributors).</li>
+        <li><strong>Sää- ja ajokelivaroitukset:</strong> Ilmatieteen laitos (FMI CAP/RSS ja avoin tiesäädata).</li>
       </ul>
 
-      <h2>Vastuuvapauslauseke</h2>
-      <p>Kulkeeko Suomi on epävirallinen tilannepalvelu eikä se edusta VR:ää, Fintrafficia, HSL:ää tai muita liikennöitsijöitä. Tarkista aina sitovat lähtöajat ja korvausehdot suoraan liikennöitsijän omasta palvelusta ennen matkaa tai korvaushakemusta.</p>
+      <h2>Riippumattomuus ja vastuuvapauslauseke</h2>
+      <p>Kulkeeko Suomi on täysin riippumaton harraste- ja avoimen datan palvelu. Se ei edusta VR:ää, Fintrafficia, Finaviaa, HSL:ää, Föliä, Nysseä, Walttia tai Ilmatieteen laitosta, eikä vastaa kolmannen osapuolen rajapintojen mahdollisista viiveistä tai virheistä. Tarkista aina sitovat lähtöajat, laituritiedot ja korvausehdot suoraan liikennöitsijän omasta palvelusta ennen matkaa tai korvaushakemuksen lähettämistä.</p>
 
-      <h2>Tekijä &amp; yhteystiedot</h2>
-      <p>Palvelun on suunnitellut ja toteuttanut <strong>Niko Pietinen (PietiniArt)</strong>.<br>
-      Palaute, bugi-ilmoitukset ja yhteistyöehdotukset: <a href="mailto:palaute@kulkeekosuomi.fi">palaute@kulkeekosuomi.fi</a></p>
+      <h2>Tekijä, palaute ja yhteystiedot</h2>
+      <p>Palvelun on suunnitellut, toteuttanut ja sitä ylläpitää <strong>Niko Pietinen (PietiniArt)</strong> Suomesta.<br>
+      Palaute, kehitysideat, virheilmoitukset ja yhteistyöehdotukset: <a href="mailto:palaute@kulkeekosuomi.fi">palaute@kulkeekosuomi.fi</a></p>
+      <p>Voit seurata reaaliaikaisia suuria liikennehäiriöitä ja päivityksiä myös somekanaviemme kautta: <a href="https://bsky.app/profile/kulkeekosuomi.bsky.social" target="_blank" rel="noopener">Bluesky</a>, <a href="https://mastodon.social/@kulkeekosuomi" target="_blank" rel="me noopener">Mastodon</a>, <a href="https://t.me/kulkeekosuomi" target="_blank" rel="noopener">Telegram</a> ja <a href="https://www.facebook.com/profile.php?id=61597230432833" target="_blank" rel="noopener">Facebook</a>.</p>
+      <h2>Kuvituskuvat ja tekoälyn läpinäkyvyys (EU AI Act)</h2>
+      <p>Kulkeeko Suomen opassivujen yleiset kuvituskuvat on luotu tekoälyavusteisesti ja tarkistettu käsin ennen julkaisua. Kuvituskuvat on merkitty EU:n tekoälyasetuksen (artikla 50) läpinäkyvyysperiaatteiden mukaisesti sekä kuvateksteissä (<em>Kuvituskuva (AI)</em>) että koneluettavalla IPTC/XMP-metatiedolla (<code>trainedAlgorithmicMedia</code>). Kaikki etusivun ja tieosuuksien live-kelikamerakuvat, ruuhkatiedot, tiedotteet ja liikennetilastot ovat aitoa, reaaliaikaista viranomaisdataa Fintrafficilta, Finavialta, FMI:ltä ja joukkoliikenneviranomaisilta.</p>
+
       <p style="margin-block-start: 1rem;">
         <a class="btn-coffee btn-coffee--lg" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Tue ylläpitoa — Buy Me a Coffee</span></a>
       </p>
@@ -75,13 +98,17 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva</p>
+      <p><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen ja tieliikenteen tilannekuva</p>
       <div class="footer-links">
         <a href="/">Etusivu</a>
-        <a href="/tietoa.html">Tietoa palvelusta</a>
-        <a href="/tietosuoja.html">Tietosuojaseloste</a>
-        <a href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
-        <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">PietiniArt-kauppa</a>
+        <a href="/ruuhkakartta">Suomen ruuhkakartta</a>
+        <a href="/ruuhkat">Ruuhkalista</a>
+        <a href="/oppaat">Oppaat</a>
+        <a href="/vr-korvaus">VR-korvaus</a>
+        <a href="/lentokorvaus">Lentokorvaus</a>
+        <a href="/laivakorvaus">Laivakorvaus</a>
+        <a href="/bussiopas">Bussiopas</a>
+        <a href="/tietosuoja">Tietosuoja</a>
       </div>
     </div>
   </footer>

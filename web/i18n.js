@@ -29,8 +29,8 @@
 
     // Main Index Hero & KPIs
     "Kulkeeko Suomi tänään?": "Is Finland Moving Today?",
-    "Reaaliaikainen liikenneseuranta: junat, lennot (Finavia), 19 kaupungin bussit, matkustajalaivat ja VR-korvausvahti.":
-      "Real-time Finland transport tracker: VR trains, Finavia flights, 19-city buses, ferries, road traffic & delay compensation alerts.",
+    "Reaaliaikainen liikenneseuranta: tieliikenteen ruuhkat, 19 kaupungin bussit, VR-junat, Finavian lennot, matkustajalaivat ja korvausvahdit.":
+      "Real-time Finland transport tracker: road traffic & congestion, 19-city buses, VR trains, Finavia flights, ferries & delay compensation alerts.",
     "Ladataan...": "Loading...",
     "Junaliikenne (VR / Fintraffic)": "Rail Traffic (VR / Fintraffic)",
     "Kaupunkibussit & ratikat": "City Buses & Trams",
@@ -152,6 +152,25 @@
     "Pääkaupunkiseutu": "Helsinki Region",
     "Lappi": "Lapland",
     "Kaikki pisteet": "All sensors",
+    "🏙️ Katuruuhkat": "🏙️ City streets",
+    "🟢 Pääkadut & ruuhkat": "🟢 Main streets & flow",
+    "🔴 Kaikki hidastumat": "🔴 All slowdowns",
+    "Koko Suomen ruuhkakartta →": "Full Finland Traffic Map →",
+    "Alueen pääväylät & ajonopeudet nyt": "Regional Highways & Speeds Now",
+    "Tieliikenteen onnettomuudet & tiedotteet": "Road Accidents & Traffic Alerts",
+    "Ruuhkat & hidastuneet tieosuudet alueella": "Congested & Slow Road Segments in the Area",
+    "Usein kysytyt kysymykset": "Frequently Asked Questions",
+    "Alueen tieliikenne": "Regional Road Traffic",
+    "VR-junat alueella": "VR Trains in the Area",
+    "Reaaliaikainen seuranta": "Live tracking",
+    "Katso kaikki junat →": "View all trains →",
+    "Avaa ruuhkakartta →": "Open Traffic Map →",
+    "🗺️ Avaa ruuhkakartta →": "🗺️ Open Traffic Map →",
+    "Joululiikenne 2026 livenä": "Holiday Traffic 2026 Live",
+    "Joululiikenne": "Holiday Traffic",
+    "🦋 Häiriövahti Blueskyssa": "🦋 Live Alerts on Bluesky",
+    "🐘 Häiriövahti Mastodonissa": "🐘 Live Alerts on Mastodon",
+    "✈️ Hälytykset Telegramissa": "✈️ Live Alerts on Telegram",
     "Ruuhkat & hidastuneet pisteet nyt": "Congested & Slow Points Now",
     "Klikkaa riviä zoomataksesi kartalla": "Click any row to zoom on the map",
     "Klikkaa korttia nähdäksesi sijainnin kartalla": "Click any card to locate on the map",
@@ -236,8 +255,8 @@
 
     // Main Index Hero & KPIs
     "Kulkeeko Suomi tänään?": "Rullar Finland idag?",
-    "Reaaliaikainen liikenneseuranta: junat, lennot (Finavia), 19 kaupungin bussit, matkustajalaivat ja VR-korvausvahti.":
-      "Trafikläget i Finland i realtid: VR-tåg, Finavia-flyg, stadsbussar i 19 städer, passagerarfärjor, vägtrafik och ersättningsbevakning.",
+    "Reaaliaikainen liikenneseuranta: tieliikenteen ruuhkat, 19 kaupungin bussit, VR-junat, Finavian lennot, matkustajalaivat ja korvausvahdit.":
+      "Trafikläget i Finland i realtid: vägtrafik & köer, stadsbussar i 19 städer, VR-tåg, Finavia-flyg, passagerarfärjor och ersättningsbevakning.",
     "Ladataan...": "Laddar...",
     "Junaliikenne (VR / Fintraffic)": "Tågtrafik (VR / Fintraffic)",
     "Kaupunkibussit & ratikat": "Stadsbussar & spårvagnar",
@@ -363,6 +382,25 @@
     "Lahti": "Lahtis",
     "Lappi": "Lappland",
     "Kaikki pisteet": "Alla punkter",
+    "🏙️ Katuruuhkat": "🏙️ Stadsgator",
+    "🟢 Pääkadut & ruuhkat": "🟢 Huvudgator & flöde",
+    "🔴 Kaikki hidastumat": "🔴 Alla förseningar",
+    "Koko Suomen ruuhkakartta →": "Hela Finlands trafikkarta →",
+    "Alueen pääväylät & ajonopeudet nyt": "Regionens huvudleder & hastigheter nu",
+    "Tieliikenteen onnettomuudet & tiedotteet": "Vägolyckor & trafikmeddelanden",
+    "Ruuhkat & hidastuneet tieosuudet alueella": "Köer & långsamma vägsträckor i området",
+    "Usein kysytyt kysymykset": "Vanliga frågor",
+    "Alueen tieliikenne": "Regionens vägtrafik",
+    "VR-junat alueella": "VR-tåg i området",
+    "Reaaliaikainen seuranta": "Realtidsbevakning",
+    "Katso kaikki junat →": "Visa alla tåg →",
+    "Avaa ruuhkakartta →": "Öppna trafikkarta →",
+    "🗺️ Avaa ruuhkakartta →": "🗺️ Öppna trafikkarta →",
+    "Joululiikenne 2026 livenä": "Jultrafik 2026 live",
+    "Joululiikenne": "Jultrafik",
+    "🦋 Häiriövahti Blueskyssa": "🦋 Störningsbevakning på Bluesky",
+    "🐘 Häiriövahti Mastodonissa": "🐘 Störningsbevakning på Mastodon",
+    "✈️ Hälytykset Telegramissa": "✈️ Trafikvarningar på Telegram",
     "Ruuhkat & hidastuneet pisteet nyt": "Köer & långsamma punkter nu",
     "Klikkaa riviä zoomataksesi kartalla": "Klicka på en rad för att zooma på kartan",
     "Klikkaa korttia nähdäksesi sijainnin kartalla": "Klicka på ett kort för att se platsen på kartan",
@@ -508,15 +546,28 @@
       "Kaukoliikenne": "Long-distance",
       "Lähiliikenne": "Commuter",
       "Peruttu": "Cancelled",
+      "Lento peruttu": "Cancelled",
       "Lähtevä": "Departure",
       "Saapuva": "Arrival",
       "Onnettomuus": "Accident",
       "Liikennetiedote": "Traffic Alert",
+      "Tiedote": "Alert",
       "Aikataulussa": "On time",
+      "Arvioitu aika": "Estimated",
+      "Laskeutunut": "Landed",
+      "Portti auki": "Gate open",
+      "Siirry portille": "Go to gate",
+      "Koneeseen nousu": "Boarding",
+      "Viimeinen kuulutus": "Final call",
       "Satamassa": "In port",
       "Saapunut": "Arrived",
       "Lähtenyt": "Departed",
+      "Keskustakatu": "City street",
       "Pääkaupunkiseutu": "Helsinki Region",
+      "Helsinki (Keskusta)": "Helsinki (Center)",
+      "Helsinki / PK-seutu": "Helsinki Region",
+      "Helsinki-Vantaa": "Helsinki Airport",
+      "Maarianhamina": "Mariehamn",
     };
     const mapSv = {
       "Sujuvaa": "Smidig trafik",
@@ -530,19 +581,44 @@
       "Kaukoliikenne": "Fjärrtrafik",
       "Lähiliikenne": "Närtrafik",
       "Peruttu": "Inställd",
+      "Lento peruttu": "Inställt",
       "Lähtevä": "Avgående",
       "Saapuva": "Ankommande",
       "Onnettomuus": "Olycka",
       "Liikennetiedote": "Trafikmeddelande",
+      "Tiedote": "Meddelande",
       "Aikataulussa": "I tid",
+      "Arvioitu aika": "Beräknad tid",
+      "Laskeutunut": "Landat",
+      "Portti auki": "Gate öppen",
+      "Siirry portille": "Gå till gate",
+      "Koneeseen nousu": "Ombordstigning",
+      "Viimeinen kuulutus": "Sista utropet",
       "Satamassa": "I hamn",
       "Saapunut": "Anlänt",
       "Lähtenyt": "Avgått",
+      "Keskustakatu": "Stadsgata",
       "Pääkaupunkiseutu": "Huvudstadsregionen",
+      "Helsinki (Keskusta)": "Helsingfors (Centrum)",
+      "Helsinki / PK-seutu": "Helsingforsregionen",
+      "Helsinki-Vantaa": "Helsingfors-Vanda",
+      "Tampere-Pirkkala": "Tammerfors-Birkala",
+      "Helsinki": "Helsingfors",
+      "Espoo": "Esbo",
+      "Vantaa": "Vanda",
       "Tampere": "Tammerfors",
       "Turku": "Åbo",
+      "Naantali": "Nådendal",
+      "Maarianhamina": "Mariehamn",
       "Oulu": "Uleåborg",
       "Lahti": "Lahtis",
+      "Vaasa": "Vasa",
+      "Pori": "Björneborg",
+      "Rauma": "Raumo",
+      "Hämeenlinna": "Tavastehus",
+      "Lappeenranta": "Villmanstrand",
+      "Mikkeli": "S:t Michel",
+      "Kajaani": "Kajana",
     };
     const map = isSv() ? mapSv : mapEn;
     if (map[s]) return map[s];
@@ -550,12 +626,65 @@
       if (s.startsWith("Myöhässä")) return s.replace("Myöhässä", "Försenad");
       if (s.startsWith("Lähtee")) return s.replace("Lähtee", "Avgår");
       if (s.startsWith("Saapuu")) return s.replace("Saapuu", "Anländer");
+      if (s.startsWith("→ ")) {
+        const dest = s.slice(2).trim();
+        return `→ ${mapSv[dest] || dest}`;
+      }
     } else {
       if (s.startsWith("Myöhässä")) return s.replace("Myöhässä", "Delayed");
       if (s.startsWith("Lähtee")) return s.replace("Lähtee", "Departs");
       if (s.startsWith("Saapuu")) return s.replace("Saapuu", "Arrives");
     }
     return s;
+  }
+
+  function translateIncident(it) {
+    if (!it) return { title: "", description: "", comment: "", originalFi: false };
+    if (isEn()) {
+      if (it.title_en) {
+        return {
+          title: it.title_en,
+          description: it.description_en || it.description || "",
+          comment: it.comment_en || it.comment || "",
+          originalFi: false,
+        };
+      }
+      return {
+        title: it.title || it.road || "Traffic Alert",
+        description: it.description || "",
+        comment: it.comment || "",
+        originalFi: true,
+      };
+    }
+    if (isSv()) {
+      if (it.title_sv) {
+        return {
+          title: it.title_sv,
+          description: it.description_sv || it.description || "",
+          comment: it.comment_sv || it.comment || "",
+          originalFi: false,
+        };
+      }
+      return {
+        title: it.title || it.road || "Trafikmeddelande",
+        description: it.description || "",
+        comment: it.comment || "",
+        originalFi: true,
+      };
+    }
+    return {
+      title: it.title || it.road || "Liikennetiedote",
+      description: it.description || "",
+      comment: it.comment || "",
+      originalFi: false,
+    };
+  }
+
+  function selectAlerts(d) {
+    if (!d) return [];
+    if (isEn() && Array.isArray(d.alerts_en) && d.alerts_en.length) return d.alerts_en;
+    if (isSv() && Array.isArray(d.alerts_sv) && d.alerts_sv.length) return d.alerts_sv;
+    return Array.isArray(d.alerts) ? d.alerts : [];
   }
 
   function translateStaticDom() {
@@ -732,6 +861,13 @@
       }
     }
 
+    // Keep "Home" links on subpages aligned with active language (/en or /sv)
+    const homeHref = isEn() ? "/en" : isSv() ? "/sv" : "/";
+    document.querySelectorAll('a[href="/"], a[data-home-link="1"]').forEach((a) => {
+      a.setAttribute("data-home-link", "1");
+      a.setAttribute("href", homeHref);
+    });
+
     // Update 3-way language switcher state
     const switcher = document.getElementById("lang-switcher");
     if (switcher) {
@@ -791,8 +927,11 @@
       // ignore
     }
     const forced = (document.documentElement.getAttribute("data-force-lang") || "").toLowerCase();
-    if (forced && forced !== clean) {
-      window.location.href = clean === "fi" ? "/" : `/${clean}`;
+    const path = window.location.pathname;
+    const isHome = path === "/" || path === "/index.html" || path === "/en" || path === "/en.html" || path === "/sv" || path === "/sv.html";
+    if ((forced && forced !== clean) || (isHome && ((clean === "en" && !path.startsWith("/en")) || (clean === "sv" && !path.startsWith("/sv")) || (clean === "fi" && (path.startsWith("/en") || path.startsWith("/sv")))))) {
+      const hash = window.location.hash || "";
+      window.location.href = (clean === "fi" ? "/" : `/${clean}`) + hash;
       return;
     }
     translateStaticDom();
@@ -807,6 +946,17 @@
   }
 
   function init() {
+    // If user explicitly chose EN or SV earlier and lands on "/", navigate cleanly to native /en or /sv
+    try {
+      const saved = (localStorage.getItem(STORAGE_KEY) || "").toLowerCase();
+      const path = window.location.pathname;
+      if ((path === "/" || path === "/index.html") && (saved === "en" || saved === "sv")) {
+        window.location.replace(`/${saved}${window.location.hash || ""}`);
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
     injectLangSwitcher();
     translateStaticDom();
   }
@@ -819,6 +969,8 @@
     locale,
     t,
     trStatus: translateStatusText,
+    trIncident: translateIncident,
+    trAlerts: selectAlerts,
     setLang,
     onChange: (fn) => listeners.add(fn),
   };

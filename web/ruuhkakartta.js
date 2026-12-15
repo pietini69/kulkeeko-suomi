@@ -36,6 +36,7 @@
 
   let map = null;
   let tileLayer = null;
+  let streetFlowLayer = null;
   let canvasRenderer = null;
   let stationsLayer = null;
   let incidentsLayer = null;
@@ -50,6 +51,7 @@
 
   let filterMode = "all"; // "all" | "congested"
   let showIncidents = true;
+  let showStreetFlow = true;
   let searchQuery = "";
 
   function el(tag, className, text) {
@@ -143,8 +145,20 @@
     });
 
     tileLayer = L.tileLayer(getTileUrl(), {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> contributors &bull; Street Flow &copy; TomTom',
       maxZoom: 19,
+    }).addTo(map);
+
+    // Custom pane above base tiles so dark-mode invert filter never distorts red/orange street congestion colors
+    const flowPane = map.createPane("trafficFlowPane");
+    flowPane.style.zIndex = "350";
+    flowPane.style.pointerEvents = "none";
+
+    streetFlowLayer = L.tileLayer("/api/traffic-tile/relative0/{z}/{x}/{y}", {
+      pane: "trafficFlowPane",
+      minZoom: 10,
+      maxZoom: 16,
+      opacity: 0.9,
     }).addTo(map);
 
     stationsLayer = L.layerGroup().addTo(map);
@@ -746,6 +760,7 @@
     const btnAll = document.getElementById("filter-all");
     const btnCong = document.getElementById("filter-congested");
     const btnInc = document.getElementById("filter-incidents");
+    const btnStreetFlow = document.getElementById("filter-street-flow");
 
     btnAll?.addEventListener("click", () => {
       filterMode = "all";
@@ -765,6 +780,14 @@
       showIncidents = !showIncidents;
       btnInc.setAttribute("aria-pressed", String(showIncidents));
       renderMapLayers();
+    });
+
+    btnStreetFlow?.addEventListener("click", () => {
+      showStreetFlow = !showStreetFlow;
+      btnStreetFlow.setAttribute("aria-pressed", String(showStreetFlow));
+      if (!map || !streetFlowLayer) return;
+      if (showStreetFlow) streetFlowLayer.addTo(map);
+      else map.removeLayer(streetFlowLayer);
     });
 
     const searchInput = document.getElementById("map-search");

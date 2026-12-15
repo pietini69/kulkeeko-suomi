@@ -9,6 +9,7 @@
   let currentFlightAirport = "ALL";
   let currentFlightQuery = "";
   let currentRoadQuery = "";
+  let currentRoadRegion = "all";
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -23,6 +24,18 @@
 
   function trStatus(s) {
     return window.KS_I18N ? window.KS_I18N.trStatus(s) : s;
+  }
+
+  function trIncident(it) {
+    return window.KS_I18N && window.KS_I18N.trIncident
+      ? window.KS_I18N.trIncident(it)
+      : { title: it?.title || it?.road || "", description: it?.description || "", comment: it?.comment || "" };
+  }
+
+  function trAlerts(d) {
+    return window.KS_I18N && window.KS_I18N.trAlerts
+      ? window.KS_I18N.trAlerts(d)
+      : (d?.alerts || []);
   }
 
   function isEn() {
@@ -187,10 +200,10 @@
     const updTime = (d.updated_fi || "--").replace(" klo ", t(" klo ", " at ", " kl. "));
     document.getElementById("updated-time").textContent = `${t("Päivitetty", "Updated", "Uppdaterad")}: ${updTime}`;
 
-    // FMI Alerts
+    // FMI Alerts (native FI / EN / SV)
     const alertBox = document.getElementById("fmi-alerts");
     alertBox.textContent = "";
-    const alerts = d.alerts || [];
+    const alerts = trAlerts(d);
     if (alerts.length > 0) {
       alertBox.hidden = false;
       const strong = el("strong", "", t("Ilmatieteen laitoksen varoitukset: ", "FMI Weather Warnings: ", "Meteorologiska institutets varningar: "));
@@ -287,6 +300,8 @@
       );
     }
 
+    renderMyCommute(d);
+    renderOverview(d);
     renderCompensation(d);
     renderFlightCompensation(d);
     renderTrainsTable(d);
@@ -320,16 +335,32 @@
       const left = el("div");
       left.appendChild(el("strong", "", item.train));
       left.appendChild(document.createTextNode(`  •  ${item.route}`));
+      if (item.cause) {
+        const prefix = item.comp_status === "force_majeure"
+          ? t("⚠️ Poikkeuksellinen syy: ", "⚠️ Possible force majeure: ", "⚠️ Möjlig force majeure: ")
+          : `${t("Syy", "Cause", "Orsak")}: `;
+        left.appendChild(el("div", "train-cause-tag", `${prefix}${trRailCause(item.cause)}`));
+      }
       row.appendChild(left);
 
       const right = el("div");
-      right.appendChild(
-        el(
-          "span",
-          item.refund_pct >= 50 ? "pill-badge pill-bad" : "pill-badge pill-warn",
-          `+${item.max_delay_min} min → ${item.refund_pct} % ${t("hyvitys", "refund", "ersättning")}`
-        )
-      );
+      if (item.comp_status === "force_majeure") {
+        right.appendChild(el("span", "pill-badge pill-warn", t("Force majeure -varauma", "Force majeure caveat", "Force majeure-förbehåll")));
+        right.appendChild(document.createTextNode(" "));
+        right.appendChild(el("span", "pill-badge pill-bad", `+${item.max_delay_min} min (${item.refund_pct} %?)`));
+      } else {
+        if (item.comp_status === "likely") {
+          right.appendChild(el("span", "pill-badge pill-ok", t("Todennäk. korvattava", "Likely eligible", "Troligen ersättningsgill")));
+          right.appendChild(document.createTextNode(" "));
+        }
+        right.appendChild(
+          el(
+            "span",
+            item.refund_pct >= 50 ? "pill-badge pill-bad" : "pill-badge pill-warn",
+            `+${item.max_delay_min} min → ${item.refund_pct} % ${t("hyvitys", "refund", "ersättning")}`
+          )
+        );
+      }
       row.appendChild(right);
       box.appendChild(row);
     });
@@ -372,6 +403,34 @@
     });
   }
 
+  function trRailCause(fiCause) {
+    if (!fiCause) return "";
+    if (!isEn() && !isSv()) return fiCause;
+    const s = String(fiCause);
+    const l = s.toLowerCase();
+    const map = [
+      ["ratainfran laiteviat", "Track infrastructure fault", "Fel i baninfrastruktur"],
+      ["turvalaite", "Signalling fault", "Signalfel"],
+      ["vaihdevika", "Switch / points fault", "Växelfel"],
+      ["sähkörata", "Overhead power line fault", "Kontaktledningsfel"],
+      ["ratatyö", "Track maintenance", "Banarbete"],
+      ["kalusto", "Rolling stock fault", "Fordonsfel"],
+      ["edeltävä", "Preceding train delay", "Föregående tåg försenat"],
+      ["liikenteenohjaus", "Traffic control", "Trafikledning"],
+      ["henkilökunta", "Crew delay", "Personalbrist / fördröjning"],
+      ["matkustaja", "Passenger-related delay", "Passagerarrelaterat"],
+      ["sää", "Weather conditions", "Väderförhållanden"],
+      ["lumi", "Snow / winter conditions", "Snö / vinterväder"],
+      ["onnettomuus", "Accident / incident", "Olycka / tillbud"],
+      ["ulkopuolinen", "External incident", "Yttre orsak"],
+      ["aikataulu", "Scheduling / operations", "Tidtabell / trafikering"],
+    ];
+    for (const [k, en, sv] of map) {
+      if (l.includes(k)) return t(s, en, sv);
+    }
+    return s;
+  }
+
   function renderTrainsTable(d) {
     const tbody = document.getElementById("trains-tbody");
     tbody.textContent = "";
@@ -387,6 +446,7 @@
         station: "—",
         delay_min: null,
         cancelled: true,
+        cause: c.cause || "",
       }));
     } else {
       rows = (trains.top_delayed || []).filter((t) => {
@@ -400,7 +460,8 @@
         (r) =>
           (r.train || "").toLowerCase().includes(q) ||
           (r.route || "").toLowerCase().includes(q) ||
-          (r.station || "").toLowerCase().includes(q)
+          (r.station || "").toLowerCase().includes(q) ||
+          (r.cause || "").toLowerCase().includes(q)
       );
     }
 
@@ -425,8 +486,12 @@
       th.scope = "row";
       tr.appendChild(th);
 
-      const tdRoute = el("td", "", r.route);
+      const tdRoute = el("td");
       tdRoute.setAttribute("data-label", t("Reitti", "Route", "Rutt"));
+      tdRoute.appendChild(document.createTextNode(r.route || "—"));
+      if (r.cause) {
+        tdRoute.appendChild(el("div", "train-cause-tag", `⚠️ ${trRailCause(r.cause)}`));
+      }
       tr.appendChild(tdRoute);
 
       const tdCat = el("td", "", trStatus(r.category));
@@ -555,7 +620,7 @@
       th.scope = "row";
       tr.appendChild(th);
 
-      const tdApt = el("td", "", `${r.airport_name} (${r.airport})`);
+      const tdApt = el("td", "", `${trStatus(r.airport_name)} (${r.airport})`);
       tdApt.setAttribute("data-label", t("Kenttä", "Airport", "Flygplats"));
       tr.appendChild(tdApt);
 
@@ -593,7 +658,7 @@
       const card = el("article", "city-card");
 
       const top = el("div", "city-top");
-      top.appendChild(el("span", "city-name", c.city));
+      top.appendChild(el("span", "city-name", trStatus(c.city)));
       top.appendChild(el("span", "city-op", c.operator));
       card.appendChild(top);
 
@@ -684,7 +749,7 @@
       th.scope = "row";
       tr.appendChild(th);
 
-      const tdPort = el("td", "", s.port);
+      const tdPort = el("td", "", trStatus(s.port));
       tdPort.setAttribute("data-label", t("Satama", "Port", "Hamn"));
       tr.appendChild(tdPort);
 
@@ -890,7 +955,8 @@
           th.scope = "row";
           tr.appendChild(th);
 
-          const tdDir = el("td", "cell-nowrap", (r.direction_label || "—").replace("→ ", "→\u00A0"));
+          const rawDir = trStatus(r.direction_label || "—");
+          const tdDir = el("td", "cell-nowrap", rawDir.replace("→ ", "→\u00A0"));
           tdDir.setAttribute("data-label", t("Suunta", "Direction", "Riktning"));
           tr.appendChild(tdDir);
 
@@ -937,23 +1003,59 @@
               : (rawT.includes("klo") ? rawT : `klo ${rawT}`);
             top.appendChild(el("span", "incident-time", tLabel));
           }
+          const iv = trIncident(it);
+          if (iv.originalFi) {
+            const langTag = el("span", "pill-badge pill-info", "FI");
+            langTag.title = t("", "Official Fintraffic alert (Finnish)", "Officiellt Fintraffic-meddelande (finska)");
+            top.insertBefore(langTag, top.children[1] || null);
+          }
           card.appendChild(top);
-          card.appendChild(el("strong", "incident-title", it.title || it.road || t("Liikennetiedote", "Traffic Alert", "Trafikmeddelande")));
-          if (it.description) card.appendChild(el("p", "incident-desc", it.description));
-          if (it.comment) card.appendChild(el("p", "incident-comment", it.comment));
+          card.appendChild(el("strong", "incident-title", iv.title || t("Liikennetiedote", "Traffic Alert", "Trafikmeddelande")));
+          if (iv.description) card.appendChild(el("p", "incident-desc", iv.description));
+          if (iv.comment) card.appendChild(el("p", "incident-comment", iv.comment));
           incBox.appendChild(card);
         });
       }
     }
 
-    // 3) Key commuter corridors
+    // 3) Key commuter corridors & urban streets (region filter + search)
     const corrGrid = document.getElementById("roads-corridors-grid");
     if (corrGrid) {
       corrGrid.textContent = "";
-      const corrs = (roads.corridors || []).filter((c) => {
+      const matchRegion = (c) => {
+        if (q || currentRoadRegion === "all") return true;
+        const r = c.region || "";
+        if (currentRoadRegion === "congested") return Number(c.pct_of_free ?? 100) < 80;
+        if (currentRoadRegion === "hki-center") return r === "Helsinki (Keskusta)";
+        if (currentRoadRegion === "pks") return r === "Pääkaupunkiseutu";
+        if (currentRoadRegion === "tampere") return r === "Tampere";
+        if (currentRoadRegion === "turku") return r === "Turku" || r === "Salo";
+        if (currentRoadRegion === "north") return ["Oulu", "Kajaani", "Rovaniemi"].includes(r);
+        return !["Helsinki (Keskusta)", "Pääkaupunkiseutu", "Tampere", "Turku", "Salo", "Oulu", "Kajaani", "Rovaniemi"].includes(r);
+      };
+      let corrs = (roads.corridors || []).filter((c) => {
+        if (!matchRegion(c)) return false;
         if (!q) return true;
         return `${c.label || ""} ${c.region || ""}`.toLowerCase().includes(q);
       });
+      if (currentRoadRegion === "congested" && !q) {
+        corrs = corrs.slice().sort((a, b) => Number(a.pct_of_free ?? 100) - Number(b.pct_of_free ?? 100));
+      } else {
+        corrs = corrs.slice().sort((a, b) => {
+          const ra = trStatus(a.region || "");
+          const rb = trStatus(b.region || "");
+          const rc = ra.localeCompare(rb, "fi");
+          if (rc !== 0) return rc;
+          return (a.label || "").localeCompare(b.label || "", "fi");
+        });
+      }
+      if (!corrs.length) {
+        corrGrid.appendChild(
+          el("p", "section-note", currentRoadRegion === "congested" && !q
+            ? t("Ei ruuhkautuneita väyliä tai keskustakatuja juuri nyt — kaikki 53 pistettä kulkevat sujuvasti.", "No congested corridors or city streets right now — all 53 points are flowing smoothly.", "Inga köade leder eller stadsgator just nu — alla 53 punkter flyter bra.")
+            : t("Ei hakua vastaavia väyliä.", "No matching corridors or streets.", "Inga matchande leder eller gator."))
+        );
+      }
       corrs.forEach((c) => {
         const card = el("article", "corridor-card");
         card.appendChild(el("div", "corridor-region", trStatus(c.region || "")));
@@ -969,10 +1071,248 @@
         card.appendChild(row);
         if (c.volume_h) {
           card.appendChild(el("div", "corridor-vol", `${Number(c.volume_h).toLocaleString(numLocale())} ${t("autoa/h", "cars/h", "bilar/h")}`));
+        } else if (c.free_speed_kmh) {
+          card.appendChild(el("div", "corridor-vol", t(`Normaali ${c.free_speed_kmh} km/h • Keskustakatu`, `Normal ${c.free_speed_kmh} km/h • City street`, `Normalt ${c.free_speed_kmh} km/h • Stadsgata`)));
         }
         corrGrid.appendChild(card);
       });
     }
+
+    // 4) 12h Driving Weather & Congestion Risk Forecast
+    renderRoadForecastSection(roads.forecast);
+
+    // 5) Live Highway Weather Cameras
+    renderRoadCamerasSection(roads.cameras || [], q);
+  }
+
+  function riskBadgeInfo(level) {
+    if (level === "severe") return { cls: "pill-badge pill-bad", label: t("Erittäin korkea", "Severe risk", "Mycket hög") };
+    if (level === "high") return { cls: "pill-badge pill-bad", label: t("Korkea riski", "High risk", "Hög risk") };
+    if (level === "moderate") return { cls: "pill-badge pill-warn", label: t("Kohonnut", "Moderate", "Förhöjd") };
+    return { cls: "pill-badge pill-ok", label: t("Matala", "Low risk", "Låg risk") };
+  }
+
+  function condBadgeInfo(code) {
+    if (code === "very_poor") return { cls: "pill-badge pill-bad", label: t("Erittäin huono", "Very poor", "Mycket dåligt") };
+    if (code === "poor") return { cls: "pill-badge pill-warn", label: t("Huono keli", "Poor", "Dåligt") };
+    return { cls: "pill-badge pill-ok", label: t("Normaali", "Normal", "Normalt") };
+  }
+
+  let currentForecastRegion = (() => {
+    try {
+      const saved = localStorage.getItem("ks_fc_region");
+      return ["all", "south", "central", "north"].includes(saved) ? saved : "all";
+    } catch {
+      return "all";
+    }
+  })();
+
+  function getForecastRegionMeta(regionKey, forecast) {
+    const regs = (forecast && forecast.regions) || {};
+    if (regionKey === "south") {
+      const n = (regs.south && regs.south.sections) || 109;
+      return {
+        horizons: (regs.south && regs.south.horizons) || forecast.horizons || [],
+        sub: t(
+          `Etelä-Suomi (${n} tieosuutta) — PK-seutu, Turku, Tampere, Lahti, Kouvola, Pori`,
+          `Southern Finland (${n} road sections) — Helsinki, Turku, Tampere, Lahti`,
+          `Södra Finland (${n} vägavsnitt) — Helsingfors, Åbo, Tammerfors, Lahtis`
+        ),
+      };
+    }
+    if (regionKey === "central") {
+      const n = (regs.central && regs.central.sections) || 104;
+      return {
+        horizons: (regs.central && regs.central.horizons) || forecast.horizons || [],
+        sub: t(
+          `Keski-Suomi (${n} tieosuutta) — Jyväskylä, Kuopio, Mikkeli, Vaasa, Seinäjoki, Joensuu`,
+          `Central Finland (${n} road sections) — Jyväskylä, Kuopio, Mikkeli, Vaasa, Joensuu`,
+          `Mellersta Finland (${n} vägavsnitt) — Jyväskylä, Kuopio, S:t Michel, Vasa, Joensuu`
+        ),
+      };
+    }
+    if (regionKey === "north") {
+      const n = (regs.north && regs.north.sections) || 64;
+      return {
+        horizons: (regs.north && regs.north.horizons) || forecast.horizons || [],
+        sub: t(
+          `Pohjois-Suomi (${n} tieosuutta) — Oulu, Kajaani, Kemi, Rovaniemi, Lappi`,
+          `Northern Finland (${n} road sections) — Oulu, Kajaani, Kemi, Rovaniemi, Lapland`,
+          `Norra Finland (${n} vägavsnitt) — Uleåborg, Kajana, Kemi, Rovaniemi, Lappland`
+        ),
+      };
+    }
+    const n = forecast.sections_count || 277;
+    return {
+      horizons: forecast.horizons || [],
+      sub: t(
+        `Koko Suomi (${n} tieosuutta) — Fintraffic / Ilmatieteen laitos tiesääennuste + ruuhkaikkunat`,
+        `All Finland (${n} road sections) — Official Fintraffic / FMI road weather forecast + rush hours`,
+        `Hela Finland (${n} vägavsnitt) — Fintraffic / FMI väglagsprognos + rusningstider`
+      ),
+    };
+  }
+
+  function syncForecastRegionButtons() {
+    document.querySelectorAll(".forecast-region-btn[data-fc-region]").forEach((btn) => {
+      const active = btn.getAttribute("data-fc-region") === currentForecastRegion;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest?.(".forecast-region-btn[data-fc-region]");
+    if (!btn) return;
+    const reg = btn.getAttribute("data-fc-region");
+    if (!["all", "south", "central", "north"].includes(reg)) return;
+    currentForecastRegion = reg;
+    try { localStorage.setItem("ks_fc_region", reg); } catch {}
+    syncForecastRegionButtons();
+    if (latestData && latestData.roads && latestData.roads.forecast) {
+      const fc = latestData.roads.forecast;
+      renderForecastHorizonsInto(document.getElementById("ov-forecast-horizons"), fc);
+      renderForecastHorizonsInto(document.getElementById("roads-forecast-horizons"), fc);
+    }
+  });
+
+  function renderForecastHorizonsInto(container, forecast) {
+    if (!container || !forecast || !forecast.ok) return;
+    syncForecastRegionButtons();
+    const meta = getForecastRegionMeta(currentForecastRegion, forecast);
+    const ovSub = document.getElementById("ov-forecast-sub");
+    if (ovSub) ovSub.textContent = meta.sub;
+    const rdNote = document.getElementById("roads-forecast-note");
+    if (rdNote) rdNote.textContent = meta.sub;
+
+    container.textContent = "";
+    (meta.horizons || []).forEach((h) => {
+      const card = el("div", `forecast-card forecast-card--${h.risk_level || "low"}`);
+      const top = el("div", "forecast-card-top");
+      top.appendChild(el("strong", "", `+${h.horizon} (${h.time_fi})`));
+      const badge = riskBadgeInfo(h.risk_level);
+      top.appendChild(el("span", badge.cls, badge.label));
+      card.appendChild(top);
+
+      const reason = isEn() ? h.reason_en : (isSv() ? h.reason_sv : h.reason_fi);
+      const traffic = isEn() ? h.traffic_en : (isSv() ? h.traffic_sv : h.traffic_fi);
+      card.appendChild(el("div", "forecast-card-main", reason || ""));
+      const tempTxt = h.avg_temp_c !== null && h.avg_temp_c !== undefined
+        ? `${h.avg_temp_c > 0 ? "+" : ""}${h.avg_temp_c} °C`
+        : "";
+      const badTxt = h.bad_pct > 0
+        ? t(`${Math.round(h.bad_pct)} % teistä huonoa`, `${Math.round(h.bad_pct)}% poor roads`, `${Math.round(h.bad_pct)} % dåligt väglag`)
+        : t("Normaali keli", "Normal roads", "Normalt väglag");
+      card.appendChild(el("div", "forecast-card-sub", [traffic, tempTxt, badTxt].filter(Boolean).join(" • ")));
+      container.appendChild(card);
+    });
+  }
+
+  function renderRoadForecastSection(forecast) {
+    const block = document.getElementById("roads-forecast-block");
+    if (!block) return;
+    if (!forecast || !forecast.ok || !(forecast.horizons || []).length) {
+      block.hidden = true;
+      return;
+    }
+    block.hidden = false;
+    renderForecastHorizonsInto(document.getElementById("roads-forecast-horizons"), forecast);
+
+    const corrWrap = document.getElementById("roads-forecast-corridors");
+    if (corrWrap) {
+      corrWrap.textContent = "";
+      (forecast.corridors || []).forEach((c) => {
+        const card = el("article", "fc-corr-card");
+        const head = el("div", "fc-corr-head");
+        head.appendChild(el("strong", "", c.corridor || ""));
+        if (c.temp_c !== null && c.temp_c !== undefined) {
+          head.appendChild(el("span", "fc-corr-temp", `${c.temp_c > 0 ? "+" : ""}${c.temp_c} °C`));
+        }
+        card.appendChild(head);
+        const reason = isEn() ? c.reason_en : (isSv() ? c.reason_sv : c.reason_fi);
+        card.appendChild(el("div", "fc-corr-reason", reason || ""));
+        const row = el("div", "fc-corr-pills");
+        [["+2h", c.cond_2h], ["+6h", c.cond_6h], ["+12h", c.cond_12h]].forEach(([lbl, code]) => {
+          const b = condBadgeInfo(code);
+          row.appendChild(el("span", b.cls, `${lbl}: ${b.label}`));
+        });
+        card.appendChild(row);
+        corrWrap.appendChild(card);
+      });
+    }
+  }
+
+  function openWeatherCamDialog(cam, cacheBust) {
+    const dlg = document.getElementById("weathercam-dialog");
+    if (!dlg) return;
+    const titleEl = document.getElementById("cam-dialog-title");
+    const imgEl = document.getElementById("cam-dialog-img");
+    const metaEl = document.getElementById("cam-dialog-meta");
+    if (titleEl) titleEl.textContent = `📷 ${cam.label}`;
+    if (imgEl) {
+      imgEl.src = `${cam.url}?t=${cacheBust}`;
+      imgEl.alt = cam.label || "";
+    }
+    if (metaEl) metaEl.textContent = `${cam.road || ""} • ${cam.region || ""} • Fintraffic Digitraffic`;
+    if (typeof dlg.showModal === "function") dlg.showModal();
+  }
+
+  (function initWeatherCamDialog() {
+    const dlg = document.getElementById("weathercam-dialog");
+    if (!dlg) return;
+    document.getElementById("cam-dialog-close")?.addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+  })();
+
+  function renderRoadCamerasSection(cameras, queryStr) {
+    const block = document.getElementById("roads-cameras-block");
+    const grid = document.getElementById("roads-cameras-grid");
+    if (!block || !grid) return;
+    if (!cameras || !cameras.length) {
+      block.hidden = true;
+      return;
+    }
+    block.hidden = false;
+    grid.textContent = "";
+    const q = (queryStr || "").trim().toLowerCase();
+    const bucket = Math.floor(Date.now() / 180000);
+
+    const matchCamRegion = (cam) => {
+      if (q || currentRoadRegion === "all" || currentRoadRegion === "congested") return true;
+      const reg = (cam.region || "").toLowerCase();
+      if (currentRoadRegion === "hki-center" || currentRoadRegion === "pks") return reg.includes("pk-seutu");
+      if (currentRoadRegion === "tampere") return reg.includes("tampere");
+      if (currentRoadRegion === "turku") return reg.includes("turku");
+      if (currentRoadRegion === "north") return reg.includes("oulu") || reg.includes("lappi");
+      return !["pk-seutu", "tampere", "turku", "oulu", "lappi"].some((k) => reg.includes(k));
+    };
+
+    const shown = cameras.filter((cam) => {
+      if (!matchCamRegion(cam)) return false;
+      if (!q) return true;
+      return `${cam.label || ""} ${cam.road || ""} ${cam.region || ""}`.toLowerCase().includes(q);
+    });
+    const list = shown.length ? shown : cameras.slice(0, 6);
+
+    list.forEach((cam) => {
+      const btn = el("button", "cam-card");
+      btn.type = "button";
+      const img = document.createElement("img");
+      img.className = "cam-card-img";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.alt = cam.label || "";
+      img.src = `${cam.url}?t=${bucket}`;
+      btn.appendChild(img);
+      const cap = el("div", "cam-card-cap");
+      cap.appendChild(el("strong", "", cam.label || ""));
+      cap.appendChild(el("span", "cam-card-tag", cam.road || ""));
+      btn.appendChild(cap);
+      btn.addEventListener("click", () => openWeatherCamDialog(cam, bucket));
+      grid.appendChild(btn);
+    });
   }
 
   // Event listeners
@@ -1195,13 +1535,927 @@
     if (latestData) renderRoads(latestData.roads || {});
   });
 
-  fetchStatus();
-  setInterval(fetchStatus, 180000);
+  document.querySelectorAll("[data-road-region]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-road-region]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentRoadRegion = btn.getAttribute("data-road-region") || "all";
+      if (latestData) renderRoads(latestData.roads || {});
+    });
+  });
+
+  // ===== Live Overview Tab Renderer & Mode Tab Badges =====
+  function setTabBadge(id, count) {
+    const elBadge = document.getElementById(id);
+    if (!elBadge) return;
+    if (count > 0) {
+      elBadge.textContent = String(count);
+      elBadge.hidden = false;
+    } else {
+      elBadge.hidden = true;
+    }
+  }
+
+  function renderOverview(d) {
+    const sum = d.summary || {};
+    const roads = d.roads || {};
+    const trains = d.trains || {};
+    const flights = d.flights || {};
+
+    // Update numeric badges on mode tabs
+    setTabBadge("tab-badge-roads", (sum.roads_congested || 0) + (sum.roads_incidents || 0));
+    setTabBadge("tab-badge-trains", (sum.trains_delayed_5m || 0) + (sum.trains_cancelled || 0));
+    setTabBadge("tab-badge-flights", (sum.flights_delayed_15m || 0) + (sum.flights_cancelled || 0));
+    setTabBadge("tab-badge-comp", (sum.compensation_eligible_today || 0) + (sum.flights_eu261 || 0));
+
+    // 1) Overview Roads (slowest corridors/urban streets + latest incidents)
+    const ovRoads = document.getElementById("ov-roads-list");
+    if (ovRoads) {
+      ovRoads.textContent = "";
+      const slowCorridors = (roads.corridors || [])
+        .filter((c) => Number(c.pct_of_free ?? 100) < 80)
+        .sort((a, b) => Number(a.pct_of_free ?? 100) - Number(b.pct_of_free ?? 100))
+        .slice(0, 4);
+      const topIncidents = (roads.incidents || []).slice(0, 2);
+
+      slowCorridors.forEach((c) => {
+        const row = el("div", "overview-row");
+        const main = el("div", "overview-row-main");
+        main.appendChild(el("span", "overview-row-title", c.label || ""));
+        main.appendChild(el("span", "overview-row-sub", `${trStatus(c.region || "")} • ${c.speed_kmh} km/h`));
+        const pCls = c.pct_of_free < 50 ? "pill-badge pill-bad" : "pill-badge pill-warn";
+        row.appendChild(main);
+        row.appendChild(el("span", pCls, `${trStatus(c.status)} (${Math.min(100, Number(c.pct_of_free ?? 100))}\u00A0%)`));
+        ovRoads.appendChild(row);
+      });
+
+      topIncidents.forEach((it) => {
+        const iv = trIncident(it);
+        const row = el("div", "overview-row");
+        const main = el("div", "overview-row-main");
+        main.appendChild(el("span", "overview-row-title", iv.title || t("Liikennetiedote", "Traffic Alert", "Trafikmeddelande")));
+        main.appendChild(el("span", "overview-row-sub", trStatus(it.municipality || "") || iv.description || ""));
+        row.appendChild(main);
+        row.appendChild(el("span", it.is_accident ? "pill-badge pill-bad" : "pill-badge pill-warn", trStatus(it.kind || "Tiedote")));
+        ovRoads.appendChild(row);
+      });
+
+      if (!slowCorridors.length && !topIncidents.length) {
+        ovRoads.appendChild(el("p", "section-note", t(
+          "Tieliikenne kulkee sujuvasti — ei merkittäviä ruuhkia tai onnettomuustiedotteita juuri nyt.",
+          "Road traffic is flowing smoothly — no major congestion or accident alerts right now.",
+          "Vägtrafiken flyter bra — inga större köer eller olycksmeddelanden just nu."
+        )));
+      }
+    }
+
+    // 0) Overview 12h Driving Weather & Congestion Risk Strip
+    const ovFcCard = document.getElementById("ov-forecast-card");
+    const fc = roads.forecast;
+    if (ovFcCard) {
+      if (fc && fc.ok && (fc.horizons || []).length) {
+        ovFcCard.hidden = false;
+        renderForecastHorizonsInto(document.getElementById("ov-forecast-horizons"), fc);
+      } else {
+        ovFcCard.hidden = true;
+      }
+    }
+
+    // 2) Overview Trains & Flights (biggest delays)
+    const ovTransit = document.getElementById("ov-transit-list");
+    if (ovTransit) {
+      ovTransit.textContent = "";
+      const topTrains = (trains.top_delayed || trains.delayed || []).slice(0, 3);
+      const topFlights = (flights.delayed || []).slice(0, 3);
+
+      topTrains.forEach((tr) => {
+        const row = el("div", "overview-row");
+        const main = el("div", "overview-row-main");
+        main.appendChild(el("span", "overview-row-title", `🚆 ${tr.train} ${tr.route || ""}`));
+        const subParts = [tr.station || trStatus(tr.category || "")];
+        if (tr.cause) subParts.push(`⚠️ ${trRailCause(tr.cause)}`);
+        main.appendChild(el("span", "overview-row-sub", subParts.filter(Boolean).join(" • ")));
+        const dMin = Number(tr.delay_min || 0);
+        row.appendChild(main);
+        row.appendChild(el("span", dMin >= 30 ? "pill-badge pill-bad" : "pill-badge pill-warn", `+${dMin}\u00A0min`));
+        ovTransit.appendChild(row);
+      });
+
+      topFlights.forEach((fl) => {
+        const row = el("div", "overview-row");
+        const main = el("div", "overview-row-main");
+        const arrow = fl.direction === "arr" ? "←" : "→";
+        main.appendChild(el("span", "overview-row-title", `✈️ ${fl.flight || ""} (${fl.airport || ""}) ${arrow} ${fl.destination || ""}`));
+        main.appendChild(el("span", "overview-row-sub", fl.scheduled_fi || ""));
+        const dMin = Number(fl.delay_min || 0);
+        row.appendChild(main);
+        row.appendChild(el("span", dMin >= 60 ? "pill-badge pill-bad" : "pill-badge pill-warn", `+${dMin}\u00A0min`));
+        ovTransit.appendChild(row);
+      });
+
+      if (!topTrains.length && !topFlights.length) {
+        ovTransit.appendChild(el("p", "section-note", t(
+          "Juna- ja lentoliikenne kulkevat tällä hetkellä ajallaan.",
+          "Both rail and air traffic are running on schedule right now.",
+          "Både tåg- och flygtrafiken går i tid just nu."
+        )));
+      }
+    }
+
+    // 3) Overview Top 6 Cities
+    const ovCities = document.getElementById("ov-cities-mini");
+    if (ovCities) {
+      ovCities.textContent = "";
+      const MAJOR_IDS = ["hsl", "nysse", "foli", "oulu", "jyvaskyla", "lahti"];
+      const byId = new Map((d.cities || []).map((c) => [c.id, c]));
+      const list = MAJOR_IDS.map((id) => byId.get(id)).filter(Boolean);
+      const finalCities = list.length ? list : (d.cities || []).slice(0, 6);
+
+      finalCities.forEach((c) => {
+        const chip = el("div", "overview-city-chip");
+        const top = el("div", "overview-city-top");
+        top.appendChild(el("span", "", trStatus(c.city || c.id || "")));
+        const pctVal = c.on_time_pct !== null && c.on_time_pct !== undefined ? `${Number(c.on_time_pct).toFixed(0)} %` : "—";
+        const pctSpan = el("span", statusColorClass(c.on_time_pct), pctVal);
+        top.appendChild(pctSpan);
+        chip.appendChild(top);
+        const veh = Number(c.active_vehicles ?? c.vehicles_active ?? c.vehicles ?? 0);
+        chip.appendChild(el("div", "overview-city-sub", `${c.operator || ""} • ${veh} ${t("ajon.", "veh.", "fordon")}`));
+        ovCities.appendChild(chip);
+      });
+    }
+
+    // 4) Overview Compensation Watch
+    const ovComp = document.getElementById("ov-comp-list");
+    if (ovComp) {
+      ovComp.textContent = "";
+      const vrList = ((d.history && d.history.compensation_today) || []).slice(0, 3);
+      const euList = ((d.history && d.history.flight_eu261_today) || (flights && flights.eu261) || []).slice(0, 3);
+
+      vrList.forEach((item) => {
+        const row = el("div", "overview-row");
+        const main = el("div", "overview-row-main");
+        main.appendChild(el("span", "overview-row-title", `🚆 ${item.train} ${item.route || ""}`));
+        const mins = item.max_delay_min ?? item.delay_min ?? 0;
+        const pct = item.refund_pct ?? (mins >= 120 ? 50 : 25);
+        const isFm = item.comp_status === "force_majeure";
+        const baseSub = isFm
+          ? t(`Force majeure -varauma (tarkista VR:ltä)`, `Force majeure caveat (check VR)`, `Force majeure-förbehåll (kolla VR)`)
+          : t(`VR-korvaus ${pct} %`, `VR refund ${pct}%`, `VR-ersättning ${pct} %`);
+        const subTxt = item.cause ? `${baseSub} • ${trRailCause(item.cause)}` : baseSub;
+        main.appendChild(el("span", "overview-row-sub", subTxt));
+        row.appendChild(main);
+        row.appendChild(el("span", isFm ? "pill-badge pill-warn" : "pill-badge pill-bad", `+${mins}\u00A0min`));
+        ovComp.appendChild(row);
+      });
+
+      euList.forEach((fl) => {
+        const row = el("div", "overview-row");
+        const main = el("div", "overview-row-main");
+        const titleStr = fl.route
+          ? `✈️ ${fl.flight || ""} ${fl.route}`
+          : `✈️ ${fl.flight || ""} (${fl.airport || ""}) ${fl.destination || ""}`;
+        main.appendChild(el("span", "overview-row-title", titleStr));
+        main.appendChild(el("span", "overview-row-sub", `EU261 (${fl.eu261_eur ? fl.eu261_eur + " €" : "250–600 €"})`));
+        row.appendChild(main);
+        const fMin = fl.max_delay_min ?? fl.delay_min ?? 0;
+        row.appendChild(el("span", "pill-badge pill-bad", fl.cancelled ? t("Peruttu", "Cancelled", "Inställt") : `+${fMin}\u00A0min`));
+        ovComp.appendChild(row);
+      });
+
+      if (!vrList.length && !euList.length) {
+        ovComp.appendChild(el("p", "section-note", t(
+          "Tänään ei vielä yhtään VR ≥ 60 min tai EU261-korvauskelpoista vuoroa.",
+          "No VR ≥ 60 min train or EU261 flight claims triggered today yet.",
+          "Inga VR ≥ 60 min tåg eller EU261-ersättningsflyg idag ännu."
+        )));
+      }
+    }
+
+    // 5) Live Aurora & Stargazing Driving Tip (NordicSky Live cross-link)
+    renderNordicSkyCard(roads.forecast);
+    // 6) Live Fishing & Ice-Fishing Driving Tip (Kalaan Live cross-link, FI only)
+    renderKalaanCard(roads, trAlerts(d));
+  }
+
+  function renderNordicSkyCard(forecast) {
+    const card = document.getElementById("ov-nordicsky-card");
+    if (!card) return;
+    const sky = forecast && forecast.sky;
+    if (!sky) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+
+    const kp = sky.kp !== null && sky.kp !== undefined ? Number(sky.kp) : null;
+    const bestZone = sky.best_zone || "north";
+    const bestPct = Number(sky.best_clear_pct || 0);
+    const smoothRoad = Boolean(sky.best_road_smooth);
+
+    const zoneName = bestZone === "south"
+      ? t("Etelä-Suomessa", "in Southern Finland", "i Södra Finland")
+      : bestZone === "central"
+        ? t("Keski-Suomessa", "in Central Finland", "i Mellersta Finland")
+        : t("Pohjois-Suomessa", "in Northern Finland", "i Norra Finland");
+
+    const roadHint = smoothRoad
+      ? t("Ajokeli on pääosin hyvä retkelle.", "Driving conditions look good for a sky trip.", "Väglaget ser bra ut för en kvällstur.")
+      : t("Huomioi liukas talvikeli matkalla.", "Watch for slippery winter roads on the drive.", "Se upp för vinterhalka längs vägen.");
+
+    let titleTxt = "";
+    let subTxt = "";
+
+    if (kp !== null && kp >= 4.0) {
+      titleTxt = bestPct >= 25
+        ? t(`Revontuliaktiivisuus korkea (Kp ${kp.toFixed(1)}) ja selkeää ${zoneName}!`, `High aurora activity (Kp ${kp.toFixed(1)}) with clear skies ${zoneName}!`, `Hög norrskensaktivitet (Kp ${kp.toFixed(1)}) och klart ${zoneName}!`)
+        : t(`Revontuliaktiivisuus koholla (Kp ${kp.toFixed(1)}) — katso missä pilvet rakoilevat`, `Elevated aurora activity (Kp ${kp.toFixed(1)}) — check cloud breaks live`, `Förhöjd norrskensaktivitet (Kp ${kp.toFixed(1)}) — se var molnen spricker upp`);
+      subTxt = `${roadHint} ${t("Katso reaaliaikainen revontulipisteytys, FMI-magnetometri ja pilvikartta NordicSky Livestä.", "Check live aurora score, FMI magnetometer & cloud forecast on NordicSky Live.", "Se live norrskenspoäng, FMI-magnetometer och molnprognos på NordicSky Live.")}`;
+    } else if (kp !== null && kp >= 3.0) {
+      titleTxt = t(
+        `Revontulimahdollisuus etenkin ${bestZone === "north" ? "Pohjois-Suomessa" : zoneName} (Kp ${kp.toFixed(1)})`,
+        `Aurora chance ${bestZone === "north" ? "in Northern Finland" : zoneName} (Kp ${kp.toFixed(1)})`,
+        `Norrskenschans ${bestZone === "north" ? "i Norra Finland" : zoneName} (Kp ${kp.toFixed(1)})`
+      );
+      subTxt = `${roadHint} ${t("Tarkista pimeä ikkuna, kuun häiriö ja pilvisyys ennen lähtöä.", "Check the dark window, moonlight interference & sky clarity before heading out.", "Kolla mörkt fönster, månljus och molnighet innan du åker.")}`;
+    } else if (bestPct >= 30) {
+      titleTxt = t(
+        `Tähtikirkasta taivasta luvassa ${zoneName} (${bestPct} % selkeää)`,
+        `Clear starry skies ahead ${zoneName} (${bestPct}% clear)`,
+        `Stjärnklart väder på gång ${zoneName} (${bestPct} % klart)`
+      );
+      subTxt = `${roadHint} ${t("Hyvä sää lähteä tähtitaivaan tai planeettojen katseluun — katso kuun vaihe ja havaintoikkuna NordicSky Livestä.", "Great weather for stargazing & night photography — check moon phase and observing window on NordicSky Live.", "Fint väder för stjärnskådning — se månfas och observationsfönster på NordicSky Live.")}`;
+    } else {
+      titleTxt = t(
+        `Suunnitteletko revontuli- tai tähtiretkeä? Katso missä taivas selkenee`,
+        `Planning a Northern Lights or stargazing drive? Check where skies clear`,
+        `Planerar du en norrskens- eller stjärntur? Se var himlen klarnar`
+      );
+      subTxt = `${t("Suurimmassa osassa maata on nyt pilvistä, mutta pilvipeitteen aukot, 3 vrk revontuliennuste ja pimeä ikkuna näkyvät livenä NordicSky Livessä.", "Skies are mostly cloudy across Finland right now — track cloud breaks, 3-day aurora outlook & dark windows live on NordicSky Live.", "Det är mest mulet över Finland just nu — följ molnluckor, 3-dygns norrskensprognos och mörkt fönster live på NordicSky Live.")}`;
+    }
+
+    const tEl = document.getElementById("ov-nordicsky-title");
+    const sEl = document.getElementById("ov-nordicsky-sub");
+    const pWrap = document.getElementById("ov-nordicsky-pills");
+    const cta = document.getElementById("ov-nordicsky-cta");
+    if (tEl) tEl.textContent = titleTxt;
+    if (sEl) sEl.textContent = subTxt;
+    if (cta) {
+      cta.href = isEn() ? "https://nordicskylive.com/" : (isSv() ? "https://nordicskylive.com/sv" : "https://nordicskylive.com/fi");
+    }
+    if (pWrap) {
+      pWrap.textContent = "";
+      if (kp !== null) {
+        const kpCls = kp >= 4 ? "pill-badge pill-ok" : (kp >= 3 ? "pill-badge pill-warn" : "pill-badge");
+        pWrap.appendChild(el("span", kpCls, `Kp ${kp.toFixed(1)}`));
+      }
+      const skyCls = bestPct >= 30 ? "pill-badge pill-ok" : "pill-badge";
+      pWrap.appendChild(el("span", skyCls, `${t("Selkeintä", "Clearest", "Klarast")}: ${zoneName} (${bestPct}\u00A0%)`));
+      pWrap.appendChild(el("span", smoothRoad ? "pill-badge pill-ok" : "pill-badge pill-warn", smoothRoad ? t("Ajokeli sujuva", "Good roads", "Bra väglag") : t("Talvikeli / liukkaus", "Slippery winter roads", "Vinterhalka")));
+    }
+  }
+
+  function renderKalaanCard(roads, alerts) {
+    const card = document.getElementById("ov-kalaan-card");
+    if (!card) return;
+    if (isEn() || isSv()) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+
+    const month = new Date().getMonth() + 1;
+    const isIceSeason = month >= 11 || month <= 4;
+    const flowPct = Number(roads?.flowing_pct ?? 100);
+    const hasRoadWarn = Array.isArray(alerts) && alerts.some((a) => {
+      const txt = `${a.headline || ""} ${a.event || ""}`.toLowerCase();
+      return txt.includes("liikennesää") || txt.includes("ajokeli") || txt.includes("tuuli") || txt.includes("myrsky");
+    });
+
+    const tEl = document.getElementById("ov-kalaan-title");
+    const sEl = document.getElementById("ov-kalaan-sub");
+    const pWrap = document.getElementById("ov-kalaan-pills");
+
+    if (tEl) {
+      if (isIceSeason) {
+        tEl.textContent = hasRoadWarn
+          ? "Pilkkireissu mielessä? Huomioi ajokelivaroitus matkalla ja tarkista jään paksuus"
+          : (flowPct >= 95
+            ? "Ajokeli pääteillä sujuva — katso päivän pilkkisää, jään paksuus & syvyyskartta"
+            : "Lähdössä pilkille? Tarkista pilkkisää, SYKE-jäämittaukset & syvyyskartta");
+      } else {
+        tEl.textContent = hasRoadWarn
+          ? "Kalareissu suunnitteilla? Tarkista tuuli- & ajokelivaroitukset sekä ottikeli"
+          : "Ajokeli pääteillä sujuva — katso kalastussää, ilmanpainetrendi & 5 100+ veneenlaskupaikkaa";
+      }
+    }
+    if (sEl) {
+      sEl.textContent = isIceSeason
+        ? "Kalaan Live kokoaa yhteen ilmanpaineen 48 h trendin, Solunar-syöntiajat, SYKE:n viralliset jääpaksuudet, MML/Traficom-syvyyskartan ja 2026 kalastusluvat."
+        : "Kalaan Live kokoaa yhteen ilmanpaineen 48 h trendin, tuulet, veden lämpötilan, koskien virtaamat, syvyyskartan sekä 5 100+ veneenlaskupaikkaa ja laavua.";
+    }
+    if (pWrap) {
+      pWrap.textContent = "";
+      pWrap.appendChild(el("span", hasRoadWarn ? "pill-badge pill-warn" : "pill-badge pill-ok", hasRoadWarn ? "Säävaroitus voimassa" : `Päätiet ${Math.round(flowPct)} % sujuvia`));
+      pWrap.appendChild(el("span", "pill-badge", isIceSeason ? "SYKE jää & pilkkisää" : "Ilmanpaine & Solunar"));
+      pWrap.appendChild(el("span", "pill-badge", "Syvyyskartta & 5 100+ paikkaa"));
+    }
+  }
+
+  // ===== Primary Mode Tab Controller (WAI-ARIA, focusgroup, hidden="until-found" + beforematch) =====
+  function initModeTabs() {
+    const tablist = document.getElementById("mode-tabs");
+    const panelsWrap = document.getElementById("mode-panels");
+    if (!tablist || !panelsWrap) return;
+
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"][data-tab]'));
+    const panels = Array.from(panelsWrap.querySelectorAll('[role="tabpanel"][data-tab-panel]'));
+    const validIds = new Set(tabs.map((btn) => btn.getAttribute("data-tab")));
+    const nativeFocusgroup = Object.hasOwn(HTMLElement.prototype, "focusGroup");
+
+    const HASH_MAP = {
+      yleiskatsaus: "overview",
+      overview: "overview",
+      tieliikenne: "tieliikenne",
+      kaupungit: "kaupungit",
+      junat: "junat",
+      lennot: "lennot",
+      laivat: "laivat",
+      korvaus: "korvaus",
+      historia: "historia",
+    };
+
+    function activateTab(tabName, opts = {}) {
+      const target = validIds.has(tabName) ? tabName : "overview";
+      const { scroll = false, updateHash = false, focusTab = false } = opts;
+      let selectedTab = null;
+
+      tabs.forEach((btn) => {
+        const isSel = btn.getAttribute("data-tab") === target;
+        btn.setAttribute("aria-selected", String(isSel));
+        btn.toggleAttribute("focusgroupstart", isSel);
+        if (!nativeFocusgroup) {
+          btn.tabIndex = isSel ? 0 : -1;
+        }
+        if (isSel) selectedTab = btn;
+      });
+
+      panels.forEach((panel) => {
+        const isSel = panel.getAttribute("data-tab-panel") === target;
+        if (isSel) {
+          panel.removeAttribute("hidden");
+        } else {
+          panel.hidden = "until-found";
+        }
+      });
+
+      document.querySelectorAll("button.kpi-card[data-switch-tab]").forEach((card) => {
+        card.setAttribute("data-active-kpi", String(card.getAttribute("data-switch-tab") === target));
+      });
+
+      if (selectedTab) {
+        selectedTab.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
+        if (focusTab) selectedTab.focus();
+      }
+
+      if (updateHash) {
+        const newHash = target === "overview" ? "" : `#${target}`;
+        if (window.location.hash !== newHash) {
+          try {
+            history.replaceState(null, "", newHash || window.location.pathname + window.location.search);
+          } catch {
+            // ignore in restricted contexts
+          }
+        }
+      }
+
+      if (scroll) {
+        const anchor = document.getElementById("mode-tabs-anchor");
+        if (anchor) {
+          const topY = anchor.getBoundingClientRect().top + window.scrollY - 64;
+          window.scrollTo({ top: Math.max(0, topY), behavior: "smooth" });
+        }
+      }
+    }
+
+    // Click activation on tabs
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activateTab(btn.getAttribute("data-tab"), { updateHash: true });
+      });
+    });
+
+    // Keyboard fallback when native focusgroup is unsupported (Firefox / Safari):
+    // Arrows move focus (selection by activation since panels vary in height & update URL hash)
+    if (!nativeFocusgroup) {
+      tabs.forEach((btn, idx) => {
+        btn.tabIndex = btn.getAttribute("aria-selected") === "true" ? 0 : -1;
+        btn.addEventListener("keydown", (e) => {
+          let nextIdx = -1;
+          if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+          else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === "Home") nextIdx = 0;
+          else if (e.key === "End") nextIdx = tabs.length - 1;
+          if (nextIdx >= 0) {
+            e.preventDefault();
+            tabs[nextIdx].focus();
+          }
+        });
+      });
+    }
+
+    // Sync tab state when browser native Find-in-Page matches text inside a hidden="until-found" panel
+    panelsWrap.addEventListener("beforematch", (e) => {
+      const panel = e.target?.closest?.('[role="tabpanel"][data-tab-panel]');
+      if (!panel) return;
+      const tabName = panel.getAttribute("data-tab-panel");
+      if (tabName) activateTab(tabName, { scroll: false, updateHash: false });
+    });
+
+    // Wire KPI cards & overview "Show all ->" buttons
+    document.querySelectorAll("[data-switch-tab]").forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        const target = trigger.getAttribute("data-switch-tab");
+        if (target) activateTab(target, { scroll: true, updateHash: true });
+      });
+    });
+
+    // Wire header nav links (#tieliikenne, #kaupungit, #junat, etc.) to switch tabs cleanly
+    document.querySelectorAll(".nav-links a[href^='#']").forEach((link) => {
+      const hashKey = (link.getAttribute("href") || "").slice(1);
+      if (!HASH_MAP[hashKey]) return;
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        activateTab(HASH_MAP[hashKey], { scroll: true, updateHash: true });
+      });
+    });
+
+    // Scroll-fade fallback via IntersectionObserver when scroll-driven animations are unsupported
+    if (!CSS.supports("animation-timeline", "scroll()")) {
+      const first = tablist.firstElementChild;
+      const last = tablist.lastElementChild;
+      if (first && last && "IntersectionObserver" in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const { target, intersectionRatio } of entries) {
+              tablist.classList.toggle(target === first ? "more-start" : "more-end", intersectionRatio < 1);
+            }
+          },
+          { root: tablist, threshold: 1, rootMargin: "1px" }
+        );
+        io.observe(first);
+        io.observe(last);
+      }
+    }
+
+    // Honor initial URL hash deep links (#junat, #tieliikenne, etc.) and hashchange
+    const applyHash = (doScroll) => {
+      const key = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+      if (HASH_MAP[key]) {
+        activateTab(HASH_MAP[key], { scroll: doScroll, updateHash: false });
+      }
+    };
+    applyHash(false);
+    window.addEventListener("hashchange", () => applyHash(true));
+  }
+
+  initModeTabs();
+
+  // ===== My Commute (Oma työmatka) — localStorage favorites + Modern Dialog =====
+  const COMMUTE_KEY = "ks_my_commute_v1";
+  const AIRPORTS_LIST = [
+    ["", "Ei valittu / None"],
+    ["HEL", "Helsinki-Vantaa (HEL)"],
+    ["OUL", "Oulu (OUL)"],
+    ["RVN", "Rovaniemi (RVN)"],
+    ["TMP", "Tampere-Pirkkala (TMP)"],
+    ["TKU", "Turku (TKU)"],
+    ["KUO", "Kuopio (KUO)"],
+    ["VAA", "Vaasa (VAA)"],
+    ["KTT", "Kittilä (KTT)"],
+    ["IVL", "Ivalo (IVL)"],
+  ];
+
+  function loadCommute() {
+    try {
+      const raw = localStorage.getItem(COMMUTE_KEY);
+      if (!raw) return { roads: [], cities: [], train: "", airport: "" };
+      const parsed = JSON.parse(raw);
+      return {
+        roads: Array.isArray(parsed.roads) ? parsed.roads : [],
+        cities: Array.isArray(parsed.cities) ? parsed.cities : [],
+        train: typeof parsed.train === "string" ? parsed.train : "",
+        airport: typeof parsed.airport === "string" ? parsed.airport : "",
+      };
+    } catch {
+      return { roads: [], cities: [], train: "", airport: "" };
+    }
+  }
+
+  function saveCommute(cfg) {
+    try {
+      localStorage.setItem(COMMUTE_KEY, JSON.stringify(cfg));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function hasCommuteConfig(cfg) {
+    return Boolean(
+      (cfg.roads && cfg.roads.length) ||
+      (cfg.cities && cfg.cities.length) ||
+      (cfg.train && cfg.train.trim()) ||
+      (cfg.airport && cfg.airport.trim())
+    );
+  }
+
+  let draftCommute = null;
+  let commuteFilterQuery = "";
+
+  function updateCommuteSaveLabel() {
+    const saveBtn = document.getElementById("commute-save-btn");
+    if (!saveBtn || !draftCommute) return;
+    const trainVal = (document.getElementById("commute-train-input")?.value || "").trim();
+    const airVal = (document.getElementById("commute-airport-select")?.value || "").trim();
+    const count =
+      (draftCommute.roads?.length || 0) +
+      (draftCommute.cities?.length || 0) +
+      (trainVal ? 1 : 0) +
+      (airVal ? 1 : 0);
+    const base = t("Tallenna oma työmatka", "Save My Commute", "Spara min pendling");
+    saveBtn.textContent = count > 0 ? `${base} (${count})` : base;
+  }
+
+  function renderCommutePickerChips(d) {
+    const roadsWrap = document.getElementById("commute-roads-chips");
+    const citiesWrap = document.getElementById("commute-cities-chips");
+    if (!roadsWrap || !citiesWrap || !draftCommute) return;
+
+    const q = commuteFilterQuery.trim().toLowerCase();
+
+    // Group 35+ corridors cleanly by macro-region
+    roadsWrap.textContent = "";
+    const corridors = (d && d.roads && d.roads.corridors) || [];
+    const grouped = new Map();
+    const macroRegion = (r) => {
+      if (r === "Helsinki (Keskusta)") return t("Helsinki keskusta — kadut", "Helsinki City Center — Streets", "Helsingfors centrum — gator");
+      if (r === "Pääkaupunkiseutu") return t("Pääkaupunkiseutu & Uusimaa", "Helsinki Region & Uusimaa", "Huvudstadsregionen & Nyland");
+      if (r === "Tampere") return t("Tampere & Pirkanmaa", "Tampere & Pirkanmaa", "Tammerfors & Birkaland");
+      if (r === "Turku" || r === "Salo") return t("Turku & Varsinais-Suomi", "Turku & Southwest Finland", "Åbo & Egentliga Finland");
+      if (["Oulu", "Kajaani", "Rovaniemi"].includes(r)) return t("Pohjois-Suomi (Oulu, Kajaani, Rovaniemi)", "Northern Finland (Oulu, Kajaani, Rovaniemi)", "Norra Finland (Uleåborg, Kajana, Rovaniemi)");
+      return t("Muu Suomi (Häme, Itä-, Keski- & Länsi-Suomi)", "Other Regions (Lahti, Kuopio, Jyväskylä, Pori, Vaasa…)", "Övriga Finland (Lahtis, Kuopio, Jyväskylä, Björneborg, Vasa…)");
+    };
+
+    corridors.forEach((c) => {
+      const label = c.label || "";
+      if (!label) return;
+      const reg = c.region || "";
+      if (q && !`${label} ${reg}`.toLowerCase().includes(q)) return;
+      const grp = macroRegion(reg);
+      if (!grouped.has(grp)) grouped.set(grp, []);
+      grouped.get(grp).push(c);
+    });
+
+    if (grouped.size === 0) {
+      roadsWrap.appendChild(el("p", "section-note", t("Ei hakua vastaavia tieväyliä.", "No matching highways.", "Inga matchande vägar.")));
+    } else {
+      grouped.forEach((list, grpName) => {
+        const block = el("div", "commute-region-block");
+        block.appendChild(el("div", "commute-region-label", grpName));
+        const grid = el("div", "commute-chip-grid");
+        list.forEach((c) => {
+          const label = c.label || "";
+          const btn = el("button", "commute-chip", label);
+          btn.type = "button";
+          const active = draftCommute.roads.includes(label);
+          btn.setAttribute("aria-pressed", String(active));
+          btn.addEventListener("click", () => {
+            const idx = draftCommute.roads.indexOf(label);
+            if (idx >= 0) draftCommute.roads.splice(idx, 1);
+            else draftCommute.roads.push(label);
+            btn.setAttribute("aria-pressed", String(idx < 0));
+            updateCommuteSaveLabel();
+          });
+          grid.appendChild(btn);
+        });
+        block.appendChild(grid);
+        roadsWrap.appendChild(block);
+      });
+    }
+
+    citiesWrap.textContent = "";
+    const cities = (d && d.cities) || [];
+    let matchedCities = 0;
+    cities.forEach((c) => {
+      const cid = c.id || "";
+      if (!cid) return;
+      const label = `${c.city || cid} (${c.operator || ""})`.replace(" ()", "");
+      if (q && !`${label} ${cid}`.toLowerCase().includes(q)) return;
+      matchedCities++;
+      const btn = el("button", "commute-chip", label);
+      btn.type = "button";
+      const active = draftCommute.cities.includes(cid);
+      btn.setAttribute("aria-pressed", String(active));
+      btn.addEventListener("click", () => {
+        const idx = draftCommute.cities.indexOf(cid);
+        if (idx >= 0) draftCommute.cities.splice(idx, 1);
+        else draftCommute.cities.push(cid);
+        btn.setAttribute("aria-pressed", String(idx < 0));
+        updateCommuteSaveLabel();
+      });
+      citiesWrap.appendChild(btn);
+    });
+    if (matchedCities === 0) {
+      citiesWrap.appendChild(el("p", "section-note", t("Ei hakua vastaavia kaupunkeja.", "No matching cities.", "Inga matchande städer.")));
+    }
+  }
+
+  function populateCommuteDialog(d) {
+    const trainInp = document.getElementById("commute-train-input");
+    const airSel = document.getElementById("commute-airport-select");
+    const filterInp = document.getElementById("commute-filter-input");
+
+    draftCommute = loadCommute();
+    commuteFilterQuery = "";
+    if (filterInp) filterInp.value = "";
+
+    renderCommutePickerChips(d);
+
+    if (trainInp) trainInp.value = draftCommute.train || "";
+    if (airSel) {
+      airSel.textContent = "";
+      AIRPORTS_LIST.forEach(([code, name]) => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = code ? name : t("Ei valittu", "None", "Ingen vald");
+        if (code === draftCommute.airport) opt.selected = true;
+        airSel.appendChild(opt);
+      });
+    }
+    updateCommuteSaveLabel();
+  }
+
+  function renderMyCommute(d) {
+    const cardsBox = document.getElementById("commute-cards");
+    const subEl = document.getElementById("commute-sub");
+    const openBtn = document.getElementById("commute-open-btn");
+    const clearBtn = document.getElementById("commute-clear-btn");
+    if (!cardsBox) return;
+
+    const cfg = loadCommute();
+    cardsBox.textContent = "";
+
+    if (!hasCommuteConfig(cfg)) {
+      cardsBox.hidden = true;
+      if (clearBtn) clearBtn.hidden = true;
+      if (subEl) {
+        subEl.textContent = t(
+          "Tallenna suosikkiväyläsi, kaupunkibussit ja junareittisi selaimeen — näet ne aina heti ylhäällä ilman kirjautumista.",
+          "Pin your favorite highways, city buses & train route in your browser — instant snapshot on every visit, no login.",
+          "Fäst dina favoritvägar, stadsbussar och tåglinjer i webbläsaren — snabb överblick direkt utan inloggning."
+        );
+      }
+      if (openBtn) {
+        openBtn.textContent = t("⭐ Valitse oma työmatka", "⭐ Set My Commute", "⭐ Välj min pendling");
+      }
+      return;
+    }
+
+    cardsBox.hidden = false;
+    if (clearBtn) clearBtn.hidden = false;
+    if (subEl) {
+      subEl.textContent = t(
+        "Tallennettu selaimeesi • päivittyy automaattisesti 3 min välein",
+        "Saved in your browser • updates automatically every 3 min",
+        "Sparad i din webbläsare • uppdateras automatiskt var 3:e min"
+      );
+    }
+    if (openBtn) {
+      openBtn.textContent = t("⚙ Muokkaa työmatkaa", "⚙ Edit Commute", "⚙ Redigera pendling");
+    }
+
+    // 1. Pinned road corridors
+    const corridors = (d.roads && d.roads.corridors) || [];
+    const incidents = (d.roads && d.roads.incidents) || [];
+    cfg.roads.forEach((roadLabel) => {
+      const c = corridors.find((x) => x.label === roadLabel);
+      const card = el("article", "commute-card");
+      card.appendChild(el("div", "commute-card-kicker", t("Tieliikenne", "Road Traffic", "Vägtrafik")));
+      card.appendChild(el("div", "commute-card-name", roadLabel));
+      if (c) {
+        const pct = Math.min(100, Number(c.pct_of_free ?? 100));
+        const pCls = pct < 50 ? "pill-badge pill-bad" : pct < 75 ? "pill-badge pill-warn" : "pill-badge pill-ok";
+        if (pct < 50) card.classList.add("commute-card--bad");
+        else if (pct < 75) card.classList.add("commute-card--warn");
+        const row = el("div", "commute-card-row");
+        row.appendChild(el("strong", "", `${c.speed_kmh}\u00A0km/h`));
+        row.appendChild(el("span", pCls, `${trStatus(c.status)} (${pct}\u00A0%)`));
+        card.appendChild(row);
+        // Check matching road incidents by key tokens (e.g. "Kehä I", "Vt 1", "Vt 4")
+        const keyToken = roadLabel.split("—")[0].replace(/[()]/g, "").trim().toLowerCase();
+        const hit = incidents.find((inc) =>
+          `${inc.title || ""} ${inc.road || ""} ${inc.description || ""}`.toLowerCase().includes(keyToken.split(" ")[0] === "kehä" ? keyToken : keyToken.split(" ")[0])
+        );
+        if (hit) {
+          card.appendChild(el("div", "commute-card-note", `⚠️ ${hit.title || hit.road}`));
+        }
+      } else {
+        card.appendChild(el("div", "commute-card-note", t("Mittauspistettä ei saatavilla juuri nyt.", "Sensor data unavailable right now.", "Mätpunkt ej tillgänglig just nu.")));
+      }
+      cardsBox.appendChild(card);
+    });
+
+    // 2. Pinned cities
+    const cities = d.cities || [];
+    cfg.cities.forEach((cid) => {
+      const c = cities.find((x) => x.id === cid);
+      if (!c) return;
+      const pct = c.on_time_pct;
+      const card = el("article", "commute-card");
+      if (pct !== null && pct !== undefined && pct < 78) card.classList.add("commute-card--bad");
+      else if (pct !== null && pct !== undefined && pct < 90) card.classList.add("commute-card--warn");
+      card.appendChild(el("div", "commute-card-kicker", `${t("Joukkoliikenne", "City Transit", "Kollektivtrafik")} • ${c.operator || ""}`));
+      card.appendChild(el("div", "commute-card-name", c.city || cid));
+      const row = el("div", "commute-card-row");
+      const valTxt = pct !== null && pct !== undefined ? `${Number(pct).toFixed(1)}\u00A0%` : `${c.active_vehicles || 0}`;
+      row.appendChild(el("strong", "", valTxt));
+      const pCls = pct === null || pct === undefined ? "pill-badge pill-info" : pct >= 90 ? "pill-badge pill-ok" : pct >= 78 ? "pill-badge pill-warn" : "pill-badge pill-bad";
+      const badgeTxt = pct !== null && pct !== undefined
+        ? t("ajallaan", "on time", "i tid")
+        : t("vuoroa ajossa", "active", "aktiva");
+      row.appendChild(el("span", pCls, badgeTxt));
+      card.appendChild(row);
+      const worst = (c.worst_lines || [])[0];
+      if (worst && worst.delay_min >= 5) {
+        card.appendChild(el("div", "commute-card-note", t(
+          `Pahin viive: linja ${worst.line} (+${Math.round(worst.delay_min)} min)`,
+          `Top delay: line ${worst.line} (+${Math.round(worst.delay_min)} min)`,
+          `Största försening: linje ${worst.line} (+${Math.round(worst.delay_min)} min)`
+        )));
+      }
+      cardsBox.appendChild(card);
+    });
+
+    // 3. Pinned train route keyword
+    if (cfg.train && cfg.train.trim()) {
+      const q = cfg.train.trim().toLowerCase();
+      const delayed = ((d.trains && (d.trains.delayed || d.trains.top_delayed)) || []).filter((tr) =>
+        `${tr.train || ""} ${tr.route || ""} ${tr.station || ""}`.toLowerCase().includes(q)
+      );
+      const cancelled = ((d.trains && d.trains.cancelled) || []).filter((tr) =>
+        `${tr.train || ""} ${tr.route || ""}`.toLowerCase().includes(q)
+      );
+      const card = el("article", "commute-card");
+      if (cancelled.length > 0 || delayed.some((x) => (x.delay_min || 0) >= 30)) card.classList.add("commute-card--bad");
+      else if (delayed.length > 0) card.classList.add("commute-card--warn");
+      card.appendChild(el("div", "commute-card-kicker", t("Junareitti (VR)", "Train Route (VR)", "Tågrutt (VR)")));
+      card.appendChild(el("div", "commute-card-name", cfg.train.trim()));
+      const row = el("div", "commute-card-row");
+      if (!delayed.length && !cancelled.length) {
+        row.appendChild(el("strong", "", t("Ajallaan", "On time", "I tid")));
+        row.appendChild(el("span", "pill-badge pill-ok", t("Ei viiveitä", "No delays", "Inga förseningar")));
+      } else {
+        row.appendChild(el("strong", "", t(
+          `${delayed.length} myöh. / ${cancelled.length} per.`,
+          `${delayed.length} late / ${cancelled.length} canc.`,
+          `${delayed.length} sena / ${cancelled.length} inst.`
+        )));
+        const maxD = delayed.reduce((m, x) => Math.max(m, x.delay_min || 0), 0);
+        row.appendChild(el("span", maxD >= 30 || cancelled.length ? "pill-badge pill-bad" : "pill-badge pill-warn", maxD ? `+${maxD}\u00A0min` : t("Peruttu", "Cancelled", "Inställt")));
+      }
+      card.appendChild(row);
+      if (delayed[0]) {
+        card.appendChild(el("div", "commute-card-note", `${delayed[0].train} ${delayed[0].route || ""} (+${delayed[0].delay_min} min)`));
+      }
+      cardsBox.appendChild(card);
+    }
+
+    // 4. Pinned airport
+    if (cfg.airport && cfg.airport.trim()) {
+      const code = cfg.airport.trim().toUpperCase();
+      const delayed = ((d.flights && d.flights.delayed) || []).filter((f) => (f.airport || "").toUpperCase() === code);
+      const cancelled = ((d.flights && d.flights.cancelled) || []).filter((f) => (f.airport || "").toUpperCase() === code);
+      const card = el("article", "commute-card");
+      if (cancelled.length > 0) card.classList.add("commute-card--bad");
+      else if (delayed.length > 0) card.classList.add("commute-card--warn");
+      card.appendChild(el("div", "commute-card-kicker", t("Lentoasema (Finavia)", "Airport (Finavia)", "Flygplats (Finavia)")));
+      card.appendChild(el("div", "commute-card-name", code));
+      const row = el("div", "commute-card-row");
+      if (!delayed.length && !cancelled.length) {
+        row.appendChild(el("strong", "", t("Sujuvaa", "Smooth", "Smidigt")));
+        row.appendChild(el("span", "pill-badge pill-ok", t("Ajallaan", "On time", "I tid")));
+      } else {
+        row.appendChild(el("strong", "", t(
+          `${delayed.length} myöh. / ${cancelled.length} per.`,
+          `${delayed.length} late / ${cancelled.length} canc.`,
+          `${delayed.length} sena / ${cancelled.length} inst.`
+        )));
+        row.appendChild(el("span", cancelled.length ? "pill-badge pill-bad" : "pill-badge pill-warn", code));
+      }
+      card.appendChild(row);
+      cardsBox.appendChild(card);
+    }
+  }
+
+  // Wire up My Commute dialog (Invoker Commands polyfill + light-dismiss fallback)
+  const commuteDialog = document.getElementById("commute-dialog");
+  const commuteOpenBtn = document.getElementById("commute-open-btn");
+  const commuteSaveBtn = document.getElementById("commute-save-btn");
+  const commuteResetBtn = document.getElementById("commute-reset-btn");
+  const commuteClearBtn = document.getElementById("commute-clear-btn");
+
+  if (!("commandForElement" in HTMLButtonElement.prototype)) {
+    import("https://esm.run/invokers-polyfill").catch(() => {
+      // Minimal fallback if CDN is blocked offline
+      commuteOpenBtn?.addEventListener("click", () => commuteDialog?.showModal());
+      commuteDialog?.querySelectorAll('[command="close"]').forEach((btn) => {
+        btn.addEventListener("click", () => commuteDialog.close());
+      });
+    });
+  }
+
+  if (commuteDialog) {
+    // Populate picker whenever opened
+    commuteOpenBtn?.addEventListener("click", () => {
+      populateCommuteDialog(latestData || {});
+    });
+    document.getElementById("commute-filter-input")?.addEventListener("input", (e) => {
+      commuteFilterQuery = e.target.value || "";
+      renderCommutePickerChips(latestData || {});
+    });
+    document.getElementById("commute-train-input")?.addEventListener("input", updateCommuteSaveLabel);
+    document.getElementById("commute-airport-select")?.addEventListener("change", updateCommuteSaveLabel);
+    // Light-dismiss fallback for browsers without closedby (Safari)
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      commuteDialog.addEventListener("click", (event) => {
+        if (event.target !== commuteDialog) return;
+        const rect = commuteDialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) commuteDialog.close();
+      });
+    }
+  }
+
+  commuteSaveBtn?.addEventListener("click", () => {
+    const cfg = draftCommute || loadCommute();
+    const trainInp = document.getElementById("commute-train-input");
+    const airSel = document.getElementById("commute-airport-select");
+    cfg.train = trainInp ? trainInp.value.trim() : "";
+    cfg.airport = airSel ? airSel.value.trim() : "";
+    saveCommute(cfg);
+    commuteDialog?.close();
+    if (latestData) renderMyCommute(latestData);
+  });
+
+  function clearAllCommute() {
+    saveCommute({ roads: [], cities: [], train: "", airport: "" });
+    if (commuteDialog?.open) commuteDialog.close();
+    if (latestData) renderMyCommute(latestData);
+  }
+  commuteResetBtn?.addEventListener("click", clearAllCommute);
+  commuteClearBtn?.addEventListener("click", clearAllCommute);
+
+  let lastFetchMs = 0;
+  function refreshStatus() {
+    lastFetchMs = Date.now();
+    return fetchStatus();
+  }
+
+  refreshStatus();
+  setInterval(refreshStatus, 180000);
   setInterval(() => {
     if (latestData) renderSystemHealth(latestData);
   }, 30000);
 
+  // Refresh live data when returning to an installed PWA / backgrounded mobile tab
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - lastFetchMs > 150000) {
+      refreshStatus();
+    }
+  });
+
   window.addEventListener("ks-lang-change", () => {
     if (latestData) renderAll(latestData);
   });
+
+  function renderFooterVersion() {
+    const footerInner = document.querySelector("footer .container") || document.querySelector("footer");
+    if (!footerInner || footerInner.querySelector(".site-version-line")) return;
+    const sc = document.querySelector('script[src*="app.js"]');
+    const m = sc && sc.getAttribute("src") ? sc.getAttribute("src").match(/[?&]v=([^&]+)/) : null;
+    const ver = m ? m[1] : "20261213c";
+    const p = el("p", "site-version-line", `${t("Versio", "Version", "Version")} v${ver}`);
+    footerInner.appendChild(p);
+  }
+  renderFooterVersion();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
 })();

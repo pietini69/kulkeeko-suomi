@@ -19,6 +19,7 @@ compact static JSON files (`status.json`, `history.json`) for Cloudflare Pages!
 """
 
 import base64
+import concurrent.futures
 import csv
 import datetime
 import gzip
@@ -33,6 +34,7 @@ import struct
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -277,9 +279,90 @@ def load_station_names(cache_dir: Path) -> Dict[str, str]:
     return stations
 
 
-def collect_trains(station_names: Dict[str, str]) -> Dict[str, Any]:
+_FORCE_MAJEURE_CAT_CODES = {"O"}
+_FORCE_MAJEURE_DET_CODES = {"I1", "I3", "O1", "O2", "O3", "O4"}
+_LIKELY_ELIGIBLE_CAT_CODES = {"A", "H", "J", "K", "L", "M", "P", "R", "S", "T", "V"}
+_LIKELY_ELIGIBLE_DET_CODES = {"I2"}
+
+
+def load_rail_causes(cache_dir: Path) -> Tuple[Dict[int, Tuple[str, str]], Dict[int, Tuple[str, str]]]:
+    """Loads Digitraffic Rail official cause & detailed cause (code, name) pairs (cached 7 days)."""
+    cache_file = cache_dir / "rail_causes_v2_cache.json"
+    if cache_file.exists() and (time.time() - cache_file.stat().st_mtime) < 86400 * 7:
+        try:
+            d = json.loads(cache_file.read_text(encoding="utf-8"))
+            cats = {int(k): (str(v[0]), str(v[1])) for k, v in (d.get("cats") or {}).items()}
+            dets = {int(k): (str(v[0]), str(v[1])) for k, v in (d.get("dets") or {}).items()}
+            if cats or dets:
+                return cats, dets
+        except Exception:
+            pass
+    cats: Dict[int, Tuple[str, str]] = {}
+    dets: Dict[int, Tuple[str, str]] = {}
+    try:
+        raw_c = http_get("https://rata.digitraffic.fi/api/v1/metadata/cause-category-codes", timeout=10)
+        for item in json.loads(raw_c):
+            cid = item.get("id")
+            ccode = (item.get("categoryCode") or "").strip().upper()
+            cname = (item.get("categoryName") or "").strip()
+            if cid is not None and cname:
+                cats[int(cid)] = (ccode, cname)
+        raw_d = http_get("https://rata.digitraffic.fi/api/v1/metadata/detailed-cause-category-codes", timeout=10)
+        for item in json.loads(raw_d):
+            did = item.get("id")
+            dcode = (item.get("detailedCategoryCode") or "").strip().upper()
+            dname = (item.get("detailedCategoryName") or "").strip()
+            if did is not None and dname:
+                dets[int(did)] = (dcode, dname)
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps({"cats": cats, "dets": dets}, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    return cats, dets
+
+
+def _classify_vr_comp_status(cat_code: str, det_code: str) -> str:
+    """Classifies VR compensation eligibility under EU 2021/782 Art. 19(10) from Digitraffic codes."""
+    if det_code in _FORCE_MAJEURE_DET_CODES or cat_code in _FORCE_MAJEURE_CAT_CODES:
+        return "force_majeure"
+    if det_code in _LIKELY_ELIGIBLE_DET_CODES or cat_code in _LIKELY_ELIGIBLE_CAT_CODES:
+        return "likely"
+    return "unknown"
+
+
+def _extract_train_cause(
+    rows: List[Dict[str, Any]],
+    cats: Dict[int, Tuple[str, str]],
+    dets: Dict[int, Tuple[str, str]],
+) -> Tuple[str, str]:
+    """Returns (official_finnish_cause, comp_status) where comp_status in {'likely','force_majeure','unknown'}."""
+    if not cats and not dets:
+        return "", "unknown"
+    for row in reversed(rows):
+        for c in reversed(row.get("causes") or []):
+            did = c.get("detailedCategoryCodeId")
+            cid = c.get("categoryCodeId")
+            det_code, det_name = dets.get(int(did), ("", "")) if did is not None else ("", "")
+            cat_code, cat_name = cats.get(int(cid), ("", "")) if cid is not None else ("", "")
+            if cat_code == "E" or cat_name.lower().startswith("etuajassa"):
+                continue
+            status = _classify_vr_comp_status(cat_code, det_code)
+            if det_name and len(det_name) <= 52:
+                return det_name, status
+            if cat_name:
+                return cat_name, status
+            if det_name:
+                return det_name[:50].rstrip() + "…", status
+    return "", "unknown"
+
+
+def collect_trains(
+    station_names: Dict[str, str],
+    rail_causes: Optional[Tuple[Dict[int, Tuple[str, str]], Dict[int, Tuple[str, str]]]] = None,
+) -> Dict[str, Any]:
     raw = http_get("https://rata.digitraffic.fi/api/v1/live-trains", timeout=18)
     trains = json.loads(raw)
+    cause_cats, cause_dets = rail_causes if rail_causes else ({}, {})
 
     passenger_cats = {"Long-distance", "Commuter"}
     total_active = 0
@@ -315,11 +398,16 @@ def collect_trains(station_names: Dict[str, str]) -> Dict[str, Any]:
         route_str = f"{origin} – {dest}"
 
         if tr.get("cancelled"):
-            cancelled_list.append({
+            c_reason, c_status = _extract_train_cause(rows, cause_cats, cause_dets)
+            c_entry: Dict[str, Any] = {
                 "train": label,
                 "category": "Kaukoliikenne" if cat == "Long-distance" else "Lähiliikenne",
                 "route": route_str,
-            })
+            }
+            if c_reason:
+                c_entry["cause"] = c_reason
+                c_entry["comp_status"] = c_status
+            cancelled_list.append(c_entry)
             continue
 
         # Find latest passed/estimated stop with actualTime or liveEstimateTime
@@ -360,7 +448,7 @@ def collect_trains(station_names: Dict[str, str]) -> Dict[str, Any]:
         final_diff = rows[-1].get("differenceInMinutes")
         comp_delay = max(eff_delay, int(final_diff) if final_diff is not None else 0, max_delay)
 
-        item = {
+        item: Dict[str, Any] = {
             "train": label,
             "train_id": f"{ttype}{tnum}",
             "category": "Kaukoliikenne" if cat == "Long-distance" else "Lähiliikenne",
@@ -370,6 +458,11 @@ def collect_trains(station_names: Dict[str, str]) -> Dict[str, Any]:
             "max_delay_min": comp_delay,
             "running": bool(tr.get("runningCurrently")),
         }
+        if eff_delay >= 5 or comp_delay >= 60:
+            tr_cause, tr_cstatus = _extract_train_cause(rows, cause_cats, cause_dets)
+            if tr_cause:
+                item["cause"] = tr_cause
+            item["comp_status"] = tr_cstatus
 
         if eff_delay >= 5:
             delayed_trains.append(item)
@@ -1414,19 +1507,37 @@ def collect_flights() -> Dict[str, Any]:
 # 5. FMI Weather & Road Alerts RSS
 # ---------------------------------------------------------------------------
 
-def collect_fmi_alerts() -> List[Dict[str, str]]:
-    alerts = []
+def _fetch_fmi_feed(url: str) -> List[Dict[str, str]]:
+    alerts: List[Dict[str, str]] = []
+    skip_prefixes = (
+        "ei voimassa",
+        "no warnings",
+        "inga varningar",
+        "poistettu:",
+        "removed:",
+        "avlägsnad:",
+    )
     try:
-        raw = http_get("https://alerts.fmi.fi/cap/feed/rss_fi-FI.rss", timeout=8)
+        raw = http_get(url, timeout=8)
         root = ET.fromstring(raw)
-        for item in root.findall(".//item")[:8]:
+        for item in root.findall(".//item")[:10]:
             title = (item.findtext("title") or "").strip()
             link = (item.findtext("link") or "").strip()
-            if title and not title.lower().startswith("ei voimassa"):
+            low = title.lower()
+            if title and not any(low.startswith(p) for p in skip_prefixes):
                 alerts.append({"title": title, "link": link})
+                if len(alerts) >= 6:
+                    break
     except Exception:
         pass
     return alerts
+
+
+def collect_fmi_alerts() -> Tuple[List[Dict[str, str]], List[Dict[str, str]], List[Dict[str, str]]]:
+    fi = _fetch_fmi_feed("https://alerts.fmi.fi/cap/feed/rss_fi-FI.rss")
+    en = _fetch_fmi_feed("https://alerts.fmi.fi/cap/feed/rss_en-GB.rss")
+    sv = _fetch_fmi_feed("https://alerts.fmi.fi/cap/feed/rss_sv-FI.rss")
+    return fi, en, sv
 
 
 # ---------------------------------------------------------------------------
@@ -1458,9 +1569,20 @@ def init_db(db_path: Path) -> sqlite3.Connection:
             category TEXT NOT NULL,
             route TEXT NOT NULL,
             max_delay_min INTEGER NOT NULL,
+            cause TEXT DEFAULT '',
+            comp_status TEXT DEFAULT 'unknown',
             PRIMARY KEY (date_fi, train_id)
         )
     """)
+    # Safe migration for existing DBs
+    for alter_sql in (
+        "ALTER TABLE train_daily_worst ADD COLUMN cause TEXT DEFAULT ''",
+        "ALTER TABLE train_daily_worst ADD COLUMN comp_status TEXT DEFAULT 'unknown'",
+    ):
+        try:
+            conn.execute(alter_sql)
+        except sqlite3.OperationalError:
+            pass
     conn.execute("""
         CREATE TABLE IF NOT EXISTS flight_daily_eu261 (
             date_fi TEXT NOT NULL,
@@ -1518,11 +1640,22 @@ def save_snapshot_and_build_history(
 
     for tr in trains.get("top_delayed", []) + trains.get("compensation_60_min", []) + trains.get("compensation_120_min", []):
         conn.execute(
-            """INSERT INTO train_daily_worst (date_fi, train_id, train_label, category, route, max_delay_min)
-               VALUES (?, ?, ?, ?, ?, ?)
+            """INSERT INTO train_daily_worst (date_fi, train_id, train_label, category, route, max_delay_min, cause, comp_status)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(date_fi, train_id) DO UPDATE SET
-                 max_delay_min = MAX(train_daily_worst.max_delay_min, excluded.max_delay_min)""",
-            (today_fi, tr["train_id"], tr["train"], tr["category"], tr["route"], tr["max_delay_min"]),
+                 max_delay_min = MAX(train_daily_worst.max_delay_min, excluded.max_delay_min),
+                 cause = CASE WHEN excluded.cause != '' THEN excluded.cause ELSE train_daily_worst.cause END,
+                 comp_status = CASE WHEN excluded.comp_status != 'unknown' THEN excluded.comp_status ELSE train_daily_worst.comp_status END""",
+            (
+                today_fi,
+                tr["train_id"],
+                tr["train"],
+                tr["category"],
+                tr["route"],
+                tr["max_delay_min"],
+                tr.get("cause", ""),
+                tr.get("comp_status", "unknown"),
+            ),
         )
 
     for fl in (flights or {}).get("eu261", []):
@@ -1590,7 +1723,8 @@ def save_snapshot_and_build_history(
 
     # Today's worst & VR compensation summary from DB (survives even after train finishes!)
     cur_comp = conn.execute(
-        """SELECT train_label, category, route, max_delay_min FROM train_daily_worst
+        """SELECT train_label, category, route, max_delay_min, COALESCE(cause, ''), COALESCE(comp_status, 'unknown')
+           FROM train_daily_worst
            WHERE date_fi = ? AND category = 'Kaukoliikenne' AND max_delay_min >= 60
            ORDER BY max_delay_min DESC LIMIT 20""",
         (today_fi,),
@@ -1601,6 +1735,8 @@ def save_snapshot_and_build_history(
             "route": r[2],
             "max_delay_min": r[3],
             "refund_pct": 50 if r[3] >= 120 else 25,
+            "cause": r[4],
+            "comp_status": r[5],
         }
         for r in cur_comp.fetchall()
     ]
@@ -1649,21 +1785,176 @@ def save_snapshot_and_build_history(
 
 
 KEY_ROAD_CORRIDORS = [
+    # Pääkaupunkiseutu & Uusimaa (12)
     (23116, "Kehä I — Leppävaara", "Pääkaupunkiseutu"),
     (23011, "Kehä I — Vartiokylä", "Pääkaupunkiseutu"),
+    (23163, "Kehä II (St 102) — Espoo Kokinkylä", "Pääkaupunkiseutu"),
     (20035, "Kehä III — Vantaanportti", "Pääkaupunkiseutu"),
+    (23012, "Kehä III — Espoo Muurala", "Pääkaupunkiseutu"),
     (23101, "Länsiväylä (Kt 51) — Hanasaari", "Pääkaupunkiseutu"),
+    (23098, "Länsiväylä (Kt 51) — Espoo Piispansilta", "Pääkaupunkiseutu"),
     (20017, "Turunväylä (Vt 1) — Espoonsilta", "Pääkaupunkiseutu"),
     (23153, "Tuusulanväylä (Kt 45) — Oulunkylä", "Pääkaupunkiseutu"),
     (23007, "Lahdenväylä (Vt 4) — Vantaa", "Pääkaupunkiseutu"),
     (23013, "Hämeenlinnanväylä (Vt 3) — Vantaa", "Pääkaupunkiseutu"),
+    (23119, "Porvoonväylä (Vt 7) — Helsinki Itäsalmi", "Pääkaupunkiseutu"),
+    # Tampere & Pirkanmaa (4)
     (23450, "Tampereen kehätie (Vt 3) — Myllypuro", "Tampere"),
+    (23449, "Tampereen läntinen kehätie (Vt 3) — Sarankulma", "Tampere"),
+    (23435, "Vt 9 — Tampere Karkunvuori", "Tampere"),
+    (23438, "Paasikiventie (Vt 12) — Tampere", "Tampere"),
+    # Turku & Varsinais-Suomi (4)
     (23234, "Turun ohikulkutie (Kt 40) — Oriketo", "Turku"),
-    (21201, "Pohjantie (Vt 4) — Oulu Intiö", "Oulu"),
-    (23923, "Rantaväylä (Vt 4) — Jyväskylä", "Jyväskylä"),
-    (23832, "Moottoritie (Vt 5) — Kuopio Levänen", "Kuopio"),
+    (23227, "Vt 1 — Kaarina Kirismäki", "Turku"),
+    (23205, "Vt 8 — Raisio", "Turku"),
+    (23247, "Vt 1 — Salo Isokylä", "Salo"),
+    # Häme & Kaakkois-Suomi (5)
+    (23466, "Vt 3 — Hämeenlinna", "Hämeenlinna"),
     (23470, "Vt 4 — Lahti Lotila", "Lahti"),
+    (23574, "Vt 7 — Kotka Kyminlinna", "Kotka"),
+    (23595, "Vt 6 — Kouvola Puhjo", "Kouvola"),
+    (23560, "Vt 6 — Lappeenranta Karhuvuori", "Lappeenranta"),
+    # Itä-, Keski- & Länsi-Suomi (7)
+    (23633, "Vt 5 — Mikkeli Pitkäjärvi", "Mikkeli"),
+    (23730, "Vt 9 — Joensuu Noljakka", "Joensuu"),
+    (23832, "Moottoritie (Vt 5) — Kuopio Levänen", "Kuopio"),
+    (23923, "Rantaväylä (Vt 4) — Jyväskylä", "Jyväskylä"),
+    (23207, "Vt 8 — Pori", "Pori"),
+    (24057, "Vt 8 — Vaasa", "Vaasa"),
+    (24059, "Vt 19 — Seinäjoki Nurmo", "Seinäjoki"),
+    # Pohjois-Suomi (3)
+    (21201, "Pohjantie (Vt 4) — Oulu Intiö", "Oulu"),
+    (24322, "Vt 5 — Kajaani", "Kajaani"),
+    (24466, "Vt 4 — Rovaniemi Syväsenvaara", "Rovaniemi"),
 ]
+
+# 16 major urban city streets monitored via TomTom Traffic Flow API (cached 10m day / 30m night -> ~1,790 calls/day < 2,500 free limit)
+TOMTOM_URBAN_STREETS = [
+    ("Mannerheimintie — Töölö / Keskusta", "Helsinki (Keskusta)", "Helsinki", 60.1755, 24.9315),
+    ("Mechelininkatu — Kamppi / Ruoholahti", "Helsinki (Keskusta)", "Helsinki", 60.1695, 24.9222),
+    ("Hämeentie — Hakaniemi / Sörnäinen", "Helsinki (Keskusta)", "Helsinki", 60.1840, 24.9595),
+    ("Sörnäisten rantatie — Kalasatama", "Helsinki (Keskusta)", "Helsinki", 60.1846, 24.9675),
+    ("Itäväylä — Kulosaaren silta", "Helsinki (Keskusta)", "Helsinki", 60.1879, 24.9896),
+    ("Esplanadi / Kauppatori — Helsinki", "Helsinki (Keskusta)", "Helsinki", 60.1676, 24.9488),
+    ("Länsisatamankatu — Jätkäsaari", "Helsinki (Keskusta)", "Helsinki", 60.1573, 24.9182),
+    ("Pasilan silta / Ratapihantie", "Helsinki (Keskusta)", "Helsinki", 60.1986, 24.9344),
+    ("Tapiolantie — Espoo Tapiola", "Pääkaupunkiseutu", "Espoo", 60.1764, 24.8054),
+    ("Tikkurilantie — Vantaa Tikkurila", "Pääkaupunkiseutu", "Vantaa", 60.2924, 25.0394),
+    ("Kekkosentie — Tampere keskusta", "Tampere", "Tampere", 61.5037, 23.7768),
+    ("Hatanpään valtatie — Tampere", "Tampere", "Tampere", 61.4912, 23.7676),
+    ("Aninkaistenkatu / Hämeenkatu — Turku", "Turku", "Turku", 60.4547, 22.2738),
+    ("Helsinginkatu — Turku (TYKS / Kupittaa)", "Turku", "Turku", 60.4545, 22.2880),
+    ("Koulukatu — Turku keskusta", "Turku", "Turku", 60.4495, 22.2572),
+    ("Satakunnantie — Turku", "Turku", "Turku", 60.4614, 22.2485),
+    ("Kajaanintie / Merikoskenkatu — Oulu", "Oulu", "Oulu", 65.0168, 25.4758),
+    ("Vapaudenkatu — Jyväskylä keskusta", "Jyväskylä", "Jyväskylä", 62.2408, 25.7473),
+]
+
+
+def _load_tomtom_api_key(cache_dir: Path) -> str:
+    key = os.environ.get("TOMTOM_API_KEY", "").strip()
+    if key:
+        return key
+    env_file = cache_dir / "tomtom.env"
+    if env_file.exists():
+        try:
+            for line in env_file.read_text(encoding="utf-8").splitlines():
+                s = line.strip()
+                if s.startswith("TOMTOM_API_KEY="):
+                    return s.split("=", 1)[1].strip().strip('"').strip("'")
+        except Exception:
+            pass
+    return ""
+
+
+def _collect_tomtom_urban_streets(cache_dir: Path) -> List[Dict[str, Any]]:
+    api_key = _load_tomtom_api_key(cache_dir)
+    if not api_key:
+        return []
+
+    cache_file = cache_dir / "tomtom_streets_cache.json"
+    cached: Dict[str, Any] = {"fetched_ts": 0.0, "backoff_until": 0.0, "items": []}
+    if cache_file.exists():
+        try:
+            cached = json.loads(cache_file.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+
+    now_ts = time.time()
+    now_fi = datetime.datetime.now(FI_TZ)
+    ttl_sec = 660 if 6 <= now_fi.hour < 22 else 1800
+
+    if now_ts < float(cached.get("backoff_until") or 0):
+        return cached.get("items") or []
+    if cached.get("items") and (now_ts - float(cached.get("fetched_ts") or 0)) < ttl_sec:
+        return cached["items"]
+
+    def _fetch_one(spec):
+        label, region, muni, lat, lon = spec
+        url = (
+            f"https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json"
+            f"?point={lat},{lon}&unit=KMPH&key={urllib.parse.quote(api_key)}"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        fs = payload.get("flowSegmentData") or {}
+        cur = float(fs.get("currentSpeed") or 0)
+        free = float(fs.get("freeFlowSpeed") or 0)
+        closed = bool(fs.get("roadClosure"))
+        if free <= 0:
+            return None
+        pct = 0 if closed else min(100, int(round((cur / free) * 100.0)))
+        status_txt = "Suljettu" if closed else ("Ruuhka" if pct < 50 else ("Hidastunut" if pct < 70 else "Sujuva"))
+        return {
+            "label": label,
+            "region": region,
+            "municipality": muni,
+            "speed_kmh": int(round(cur)),
+            "free_speed_kmh": int(round(free)),
+            "pct_of_free": pct,
+            "status": status_txt,
+            "closed": closed,
+            "lat": lat,
+            "lon": lon,
+            "source": "tomtom",
+            "urban": True,
+        }
+
+    items: List[Dict[str, Any]] = []
+    rate_limited = False
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        futs = [pool.submit(_fetch_one, spec) for spec in TOMTOM_URBAN_STREETS]
+        for fut in futs:
+            try:
+                res = fut.result()
+                if res:
+                    items.append(res)
+            except urllib.error.HTTPError as e:
+                if e.code in (403, 429):
+                    rate_limited = True
+            except Exception:
+                pass
+
+    if rate_limited and not items:
+        cached["backoff_until"] = now_ts + 3600
+        try:
+            cache_file.write_text(json.dumps(cached, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+        return cached.get("items") or []
+
+    if items:
+        cached = {"fetched_ts": now_ts, "backoff_until": 0.0, "items": items}
+        try:
+            tmp = cache_file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(cached, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, cache_file)
+        except Exception:
+            pass
+        return items
+
+    return cached.get("items") or []
 
 
 def _format_tms_name(raw_name: str) -> str:
@@ -1755,7 +2046,471 @@ def _get_tms_detail(sid: int, cache: Dict[str, Any]) -> Tuple[Dict[str, Any], bo
         return {}, False
 
 
-def collect_roads(cache_dir: Path) -> Dict[str, Any]:
+CURATED_WEATHERCAMS = [
+    {"id": "C0151301", "label": "Kehä I — Pakila, Helsinki", "road": "Kehä I", "region": "PK-seutu", "holiday": True},
+    {"id": "C0158000", "label": "Kehä III — Tikkurila, Vantaa", "road": "Kehä III", "region": "PK-seutu", "holiday": True},
+    {"id": "C0170801", "label": "Vt 1 Turunväylä — Sinimäki, Espoo", "road": "Vt 1", "region": "PK-seutu", "holiday": True},
+    {"id": "C0167000", "label": "Kt 51 Länsiväylä — Matinkylä, Espoo", "road": "Kt 51", "region": "PK-seutu", "holiday": False},
+    {"id": "C0252900", "label": "Vt 1 — Jaani, Turku", "road": "Vt 1", "region": "Turku", "holiday": True},
+    {"id": "C0252001", "label": "Kt 40 Ohikulkutie — Kärsämäki, Turku", "road": "Kt 40", "region": "Turku", "holiday": False},
+    {"id": "C0450701", "label": "Vt 3 — Lakalaiva, Tampere", "road": "Vt 3", "region": "Tampere", "holiday": True},
+    {"id": "C0454701", "label": "Vt 9 — Linnainmaa, Tampere", "road": "Vt 9", "region": "Tampere", "holiday": True},
+    {"id": "C0453601", "label": "Vt 4 — Ahtiala, Lahti", "road": "Vt 4", "region": "Lahti", "holiday": True},
+    {"id": "C0951001", "label": "Vt 4 / Vt 9 — Vaajakoski, Jyväskylä", "road": "Vt 4", "region": "Jyväskylä", "holiday": True},
+    {"id": "C0852401", "label": "Vt 5 — Päiväranta, Kuopio", "road": "Vt 5", "region": "Kuopio", "holiday": True},
+    {"id": "C1250401", "label": "Vt 4 — Laanila, Oulu", "road": "Vt 4", "region": "Oulu", "holiday": True},
+    {"id": "C0252401", "label": "Vt 8 — Hyvelä, Pori", "road": "Vt 8", "region": "Pori", "holiday": True},
+    {"id": "C1452601", "label": "Vt 4 — Napapiiri, Rovaniemi", "road": "Vt 4", "region": "Lappi", "holiday": True},
+]
+
+_ROAD_REASON_MAP = {
+    "FREEZING_RAIN": ("Jäätävä sade", "Freezing rain", "Underkylt regn"),
+    "SNOW": ("Lumisade / pölyävä lumi", "Snowfall", "Snöfall"),
+    "SNOW_FALL": ("Lumisade", "Snowfall", "Snöfall"),
+    "SLEET": ("Räntäsade", "Sleet", "Snöblandat regn"),
+    "SLIPPERY": ("Liukas tienpinta", "Slippery road", "Halkigt väglag"),
+    "ICY": ("Jäinen tienpinta", "Icy road", "Isigt väglag"),
+    "PARTLY_ICY": ("Osittain jäinen / liukas", "Partly icy", "Delvis isigt"),
+    "COVERED_BY_SNOW": ("Luminen ajorata", "Snow-covered road", "Snötäckt vägbana"),
+    "SLUSH": ("Sohjoinen ajorata", "Slushy road", "Slask på vägen"),
+    "FROST": ("Kuuraa / musta jää", "Frost / black ice", "Frost / blixthalka"),
+    "POOR_VISIBILITY": ("Huono näkyvyys", "Poor visibility", "Dålig sikt"),
+    "STRONG_WIND": ("Kova sivutuuli", "Strong wind", "Hård vind"),
+    "RAIN": ("Vesisade / vesiliirtoriski", "Rain / aquaplaning", "Regn / vattenplaning"),
+    "WET": ("Märkä tienpinta", "Wet road", "Våt vägbana"),
+}
+
+
+def _extract_reason_key(reason_obj: Any) -> str:
+    if not isinstance(reason_obj, dict):
+        return ""
+    # Priority order: precipitation > visibility/wind > roadCondition
+    prec = str(reason_obj.get("precipitationCondition") or "").upper()
+    if "FREEZING" in prec:
+        return "FREEZING_RAIN"
+    if "SNOW" in prec:
+        return "SNOW"
+    if "SLEET" in prec:
+        return "SLEET"
+    if "RAIN" in prec and "NO_RAIN" not in prec:
+        return "RAIN"
+    vis = str(reason_obj.get("visibilityCondition") or "").upper()
+    if "POOR" in vis or "VERY_POOR" in vis:
+        return "POOR_VISIBILITY"
+    wind = str(reason_obj.get("windCondition") or "").upper()
+    if "STRONG" in wind or "VERY" in wind:
+        return "STRONG_WIND"
+    rc = str(reason_obj.get("roadCondition") or "").upper()
+    for k in ("FREEZING_RAIN", "SLUSH", "PARTLY_ICY", "ICY", "SLIPPERY", "COVERED_BY_SNOW", "FROST", "WET"):
+        if k in rc:
+            return k
+    if reason_obj.get("frictionCondition"):
+        return "SLIPPERY"
+    return ""
+
+
+def _rush_hour_demand(dt_fi: datetime.datetime) -> Tuple[int, str, str, str]:
+    """Returns (demand_score 0..45, label_fi, label_en, label_sv) for a Helsinki local datetime."""
+    wd = dt_fi.weekday()  # 0=Mon..6=Sun
+    hr = dt_fi.hour
+    m, d = dt_fi.month, dt_fi.day
+
+    # Finnish Christmas holiday travel peak (Dec 18–23 getaway, Dec 26 return)
+    if m == 12 and 18 <= d <= 23 and 9 <= hr <= 20:
+        return 34, "Joulun menoliikenne", "Christmas getaway traffic", "Jultrafikens utresa"
+    if m == 12 and d == 26 and 11 <= hr <= 20:
+        return 30, "Tapaninpäivän paluuliikenne", "Boxing Day return traffic", "Annandagens returtrafik"
+
+    # Weekday rush windows
+    if wd < 5:
+        if 7 <= hr <= 9:
+            return 26, "Aamuruuhka", "Morning rush hour", "Morgonrusning"
+        if wd == 4 and 14 <= hr <= 18:
+            return 34, "Perjantain menoliikenne", "Friday getaway rush", "Fredagsrusning"
+        if 15 <= hr <= 17:
+            return 30, "Iltapäiväruuhka", "Afternoon rush hour", "Eftermiddagsrusning"
+        if 10 <= hr <= 14 or 18 <= hr <= 19:
+            return 12, "Normaali päiväliikenne", "Normal daytime traffic", "Normal dagtrafik"
+        return 3, "Hiljainen yö-/iltaliikenne", "Quiet night/evening", "Lugn kvälls-/nattrafik"
+
+    # Weekend
+    if wd == 6 and 14 <= hr <= 19:
+        return 24, "Sunnuntain paluuliikenne", "Sunday return traffic", "Söndagens returtrafik"
+    if 10 <= hr <= 17:
+        return 12, "Viikonloppuliikenne", "Weekend traffic", "Helgtrafik"
+    return 3, "Hiljainen liikenne", "Quiet traffic", "Lugn trafik"
+
+
+def _avg_geom_lat(geom: Any) -> Optional[float]:
+    if not isinstance(geom, dict):
+        return None
+    coords = geom.get("coordinates") or []
+    gtype = geom.get("type", "")
+    pts: List[Any] = []
+    if gtype == "LineString":
+        pts = coords
+    elif gtype == "MultiLineString":
+        for line in coords:
+            if isinstance(line, list):
+                pts.extend(line)
+    elif gtype == "Point":
+        pts = [coords]
+    lats = [float(p[1]) for p in pts if isinstance(p, (list, tuple)) and len(p) >= 2]
+    return (sum(lats) / len(lats)) if lats else None
+
+
+def _lat_to_zone(lat: Optional[float]) -> str:
+    if lat is None:
+        return "south"
+    if lat < 61.6:
+        return "south"
+    if lat < 64.2:
+        return "central"
+    return "north"
+
+
+def _load_forecast_sections_meta(cache_dir: Path) -> Dict[str, Dict[str, Any]]:
+    cache_file = cache_dir / "forecast_sections_v2_cache.json"
+    if cache_file.exists() and (time.time() - cache_file.stat().st_mtime) < 86400:
+        try:
+            d = json.loads(cache_file.read_text(encoding="utf-8"))
+            if d:
+                return d
+        except Exception:
+            pass
+    meta: Dict[str, Dict[str, Any]] = {}
+    try:
+        raw = http_get(
+            "https://tie.digitraffic.fi/api/weather/v1/forecast-sections-simple",
+            timeout=15,
+            headers={"Digitraffic-User": "KulkeekoSuomi/1.0"},
+        )
+        for feat in json.loads(raw).get("features") or []:
+            p = feat.get("properties") or {}
+            sid = p.get("id")
+            if sid:
+                lat = _avg_geom_lat(feat.get("geometry"))
+                meta[str(sid)] = {
+                    "road": int(p.get("roadNumber") or 0),
+                    "desc": str(p.get("description") or ""),
+                    "zone": _lat_to_zone(lat),
+                }
+        if meta:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    return meta
+
+
+def _map_section_corridor(road_num: int, desc: str) -> Optional[str]:
+    dl = desc.lower()
+    if road_num in (50, 51, 101, 102, 45, 7) or any(k in dl for k in ("kehä", "helsinki", "espoo", "vantaa")):
+        if road_num not in (1, 3, 4):
+            return "PK-seutu / Kehät"
+    if road_num == 1:
+        return "Vt 1 (Helsinki–Turku)"
+    if road_num == 3:
+        return "Vt 3 (Helsinki–Tampere–Vaasa)"
+    if road_num == 4:
+        return "Vt 4 (Lahti–Jyväskylä–Oulu)"
+    if road_num == 5:
+        return "Vt 5 (Mikkeli–Kuopio)"
+    if road_num == 8:
+        return "Vt 8 (Turku–Pori–Vaasa)"
+    if road_num == 9:
+        return "Vt 9 (Turku–Tampere–Jyväskylä)"
+    return None
+
+
+def _cond_rank(cond: str) -> int:
+    c = (cond or "").upper()
+    if "EXTREMELY" in c or "VERY_POOR" in c:
+        return 2
+    if "POOR" in c:
+        return 1
+    return 0
+
+
+def _rank_to_code(rank: int) -> str:
+    return "very_poor" if rank >= 2 else ("poor" if rank == 1 else "normal")
+
+
+def _collect_noaa_kp(cache_dir: Path) -> Optional[float]:
+    """Fetches latest NOAA SWPC Planetary Kp index (cached 15 min)."""
+    cache_file = cache_dir / "noaa_kp_cache.json"
+    if cache_file.exists() and (time.time() - cache_file.stat().st_mtime) < 900:
+        try:
+            v = json.loads(cache_file.read_text(encoding="utf-8")).get("kp")
+            if v is not None:
+                return float(v)
+        except Exception:
+            pass
+    try:
+        raw = http_get("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json", timeout=8)
+        rows = json.loads(raw)
+        kp_val: Optional[float] = None
+        if isinstance(rows, list) and rows:
+            last = rows[-1]
+            if isinstance(last, dict) and last.get("Kp") is not None:
+                kp_val = float(last["Kp"])
+            elif isinstance(last, list) and len(last) >= 2:
+                kp_val = float(last[1])
+        if kp_val is not None:
+            kp_val = round(kp_val, 1)
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(json.dumps({"kp": kp_val, "ts": int(time.time())}), encoding="utf-8")
+            return kp_val
+    except Exception:
+        pass
+    return None
+
+
+def _collect_road_forecast(
+    cache_dir: Path,
+    live_flowing_pct: float = 100.0,
+    alerts_count: int = 0,
+) -> Dict[str, Any]:
+    """Builds 2h/4h/6h/12h driving weather & congestion risk forecast from Fintraffic/FMI."""
+    meta = _load_forecast_sections_meta(cache_dir)
+    raw = http_get(
+        "https://tie.digitraffic.fi/api/weather/v1/forecast-sections-simple/forecasts",
+        timeout=18,
+        headers={"Digitraffic-User": "KulkeekoSuomi/1.0"},
+    )
+    sections = json.loads(raw).get("forecastSections") or []
+    if not sections:
+        return {"ok": False}
+
+    fi_tz = datetime.timezone(datetime.timedelta(hours=2))
+    horizons_order = ["2h", "4h", "6h", "12h"]
+    zone_keys = ["all", "south", "central", "north"]
+
+    def _new_bucket() -> Dict[str, Any]:
+        return {
+            "total": 0, "normal": 0, "poor": 0, "very_poor": 0,
+            "clear_sky": 0, "sky_total": 0,
+            "temps": [], "rtemps": [], "winds": [], "reasons": defaultdict(int), "time": None,
+        }
+
+    # Track counts per zone ("all", "south", "central", "north") and horizon
+    buckets: Dict[str, Dict[str, Dict[str, Any]]] = {
+        z: {h: _new_bucket() for h in horizons_order} for z in zone_keys
+    }
+    corr_order = [
+        "PK-seutu / Kehät",
+        "Vt 1 (Helsinki–Turku)",
+        "Vt 3 (Helsinki–Tampere–Vaasa)",
+        "Vt 4 (Lahti–Jyväskylä–Oulu)",
+        "Vt 5 (Mikkeli–Kuopio)",
+        "Vt 8 (Turku–Pori–Vaasa)",
+        "Vt 9 (Turku–Tampere–Jyväskylä)",
+    ]
+    corr_data: Dict[str, Dict[str, Any]] = {
+        name: {
+            "h_ranks": {h: [] for h in horizons_order},
+            "temps": [],
+            "rtemps": [],
+            "reasons": defaultdict(int),
+        }
+        for name in corr_order
+    }
+
+    for sec in sections:
+        sid = str(sec.get("id") or "")
+        info = meta.get(sid) or {}
+        zone = str(info.get("zone") or "south")
+        if zone not in ("south", "central", "north"):
+            zone = "south"
+        cname = _map_section_corridor(int(info.get("road") or 0), str(info.get("desc") or ""))
+        for fc in sec.get("forecasts") or []:
+            fname = str(fc.get("forecastName") or "")
+            if fname not in buckets["all"]:
+                continue
+            cond = str(fc.get("overallRoadCondition") or "NORMAL_CONDITION")
+            rk = _cond_rank(cond)
+            rkey = _extract_reason_key(fc.get("forecastConditionReason"))
+            wsym = str(fc.get("weatherSymbol") or "").lower()
+            is_clear_sky = len(wsym) >= 4 and wsym[1:4] in ("100", "200")
+
+            for z in ("all", zone):
+                bucket = buckets[z][fname]
+                bucket["total"] += 1
+                if rk == 2:
+                    bucket["very_poor"] += 1
+                elif rk == 1:
+                    bucket["poor"] += 1
+                else:
+                    bucket["normal"] += 1
+                if wsym:
+                    bucket["sky_total"] += 1
+                    if is_clear_sky:
+                        bucket["clear_sky"] += 1
+                if bucket["time"] is None and fc.get("time"):
+                    bucket["time"] = fc.get("time")
+                if fc.get("temperature") is not None:
+                    bucket["temps"].append(float(fc["temperature"]))
+                if fc.get("roadTemperature") is not None:
+                    bucket["rtemps"].append(float(fc["roadTemperature"]))
+                if fc.get("windSpeed") is not None:
+                    bucket["winds"].append(float(fc["windSpeed"]))
+                if rkey:
+                    bucket["reasons"][rkey] += 1
+
+            if cname:
+                cd = corr_data[cname]
+                cd["h_ranks"][fname].append(rk)
+                if fname == "2h":
+                    if fc.get("temperature") is not None:
+                        cd["temps"].append(float(fc["temperature"]))
+                    if fc.get("roadTemperature") is not None:
+                        cd["rtemps"].append(float(fc["roadTemperature"]))
+                if rkey:
+                    cd["reasons"][rkey] += 1
+
+    now_fi = datetime.datetime.now(fi_tz)
+
+    def _build_zone_horizons(zone_key: str) -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        # Southern Finland has stronger urban rush-hour sensitivity than sparsely populated North
+        demand_scale = 1.05 if zone_key == "south" else (0.90 if zone_key == "central" else (0.72 if zone_key == "north" else 1.0))
+        for h in horizons_order:
+            b = buckets[zone_key][h]
+            tot = max(1, b["total"])
+            poor_pct = round(100.0 * b["poor"] / tot, 1)
+            vpoor_pct = round(100.0 * b["very_poor"] / tot, 1)
+            bad_pct = round(poor_pct + vpoor_pct, 1)
+
+            hrs_add = int(h.replace("h", ""))
+            target_dt = _parse_iso_dt(b["time"]).astimezone(fi_tz) if b["time"] and _parse_iso_dt(b["time"]) else (now_fi + datetime.timedelta(hours=hrs_add))
+            base_demand, dem_fi, dem_en, dem_sv = _rush_hour_demand(target_dt)
+            demand_pts = base_demand * demand_scale
+
+            weather_pts = min(55.0, vpoor_pct * 1.6 + poor_pct * 0.34 + (6.0 if alerts_count > 0 else 0.0))
+            live_carry = max(0.0, (100.0 - live_flowing_pct) * 0.6) if (h == "2h" and zone_key in ("all", "south")) else 0.0
+            overlap_bonus = 10.0 if (weather_pts >= 22 and demand_pts >= 22) else 0.0
+            risk_score = int(min(100, round(weather_pts + demand_pts + live_carry + overlap_bonus)))
+
+            risk_level = (
+                "severe" if risk_score >= 75 else
+                "high" if risk_score >= 52 else
+                "moderate" if risk_score >= 28 else
+                "low"
+            )
+            top_rkey = max(b["reasons"].items(), key=lambda kv: kv[1])[0] if b["reasons"] else ""
+            r_fi, r_en, r_sv = _ROAD_REASON_MAP.get(top_rkey, ("Normaali ajokeli", "Normal driving conditions", "Normalt väglag"))
+
+            out.append({
+                "horizon": h,
+                "time_fi": target_dt.strftime("%H:%M"),
+                "poor_pct": poor_pct,
+                "very_poor_pct": vpoor_pct,
+                "bad_pct": bad_pct,
+                "avg_temp_c": round(sum(b["temps"]) / len(b["temps"]), 1) if b["temps"] else None,
+                "avg_road_temp_c": round(sum(b["rtemps"]) / len(b["rtemps"]), 1) if b["rtemps"] else None,
+                "max_wind_ms": round(max(b["winds"]), 1) if b["winds"] else None,
+                "risk_score": risk_score,
+                "risk_level": risk_level,
+                "reason_fi": r_fi,
+                "reason_en": r_en,
+                "reason_sv": r_sv,
+                "traffic_fi": dem_fi,
+                "traffic_en": dem_en,
+                "traffic_sv": dem_sv,
+            })
+        return out
+
+    horizons_out = _build_zone_horizons("all")
+    regions_out = {
+        "south": {"sections": buckets["south"]["2h"]["total"], "horizons": _build_zone_horizons("south")},
+        "central": {"sections": buckets["central"]["2h"]["total"], "horizons": _build_zone_horizons("central")},
+        "north": {"sections": buckets["north"]["2h"]["total"], "horizons": _build_zone_horizons("north")},
+    }
+    peak_horizon = max(horizons_out, key=lambda x: x["risk_score"]) if horizons_out else None
+    peak_risk = peak_horizon["risk_score"] if peak_horizon else 0
+
+    corridors_out: List[Dict[str, Any]] = []
+    for name in corr_order:
+        cd = corr_data[name]
+        c_conds = {}
+        worst = 0
+        for h in ("2h", "6h", "12h"):
+            rks = cd["h_ranks"][h]
+            if not rks:
+                c_conds[h] = "normal"
+                continue
+            # Corridor is very_poor if >=20% sections very_poor; poor if >=30% poor/very_poor
+            vp_ratio = sum(1 for x in rks if x >= 2) / len(rks)
+            p_ratio = sum(1 for x in rks if x >= 1) / len(rks)
+            rk = 2 if vp_ratio >= 0.20 else (1 if p_ratio >= 0.30 else 0)
+            c_conds[h] = _rank_to_code(rk)
+            worst = max(worst, rk)
+        top_rkey = max(cd["reasons"].items(), key=lambda kv: kv[1])[0] if cd["reasons"] else ""
+        r_fi, r_en, r_sv = _ROAD_REASON_MAP.get(top_rkey, ("Normaali ajokeli", "Normal conditions", "Normalt väglag"))
+        corridors_out.append({
+            "corridor": name,
+            "cond_2h": c_conds["2h"],
+            "cond_6h": c_conds["6h"],
+            "cond_12h": c_conds["12h"],
+            "worst": _rank_to_code(worst),
+            "temp_c": round(sum(cd["temps"]) / len(cd["temps"]), 1) if cd["temps"] else None,
+            "road_temp_c": round(sum(cd["rtemps"]) / len(cd["rtemps"]), 1) if cd["rtemps"] else None,
+            "reason_fi": r_fi,
+            "reason_en": r_en,
+            "reason_sv": r_sv,
+        })
+
+    # Build live aurora & stargazing sky outlook (for NordicSky Live cross-tip)
+    sky_clear_pct: Dict[str, int] = {}
+    sky_road_bad_pct: Dict[str, float] = {}
+    for z in ("south", "central", "north"):
+        # Aggregate upcoming 2h/6h/12h sky clarity
+        c_cnt = sum(buckets[z][h]["clear_sky"] for h in ("2h", "6h", "12h"))
+        s_tot = sum(buckets[z][h]["sky_total"] for h in ("2h", "6h", "12h"))
+        sky_clear_pct[z] = int(round(100.0 * c_cnt / s_tot)) if s_tot > 0 else 0
+        # Road bad % in 6h window
+        b6 = buckets[z]["6h"]
+        sky_road_bad_pct[z] = round(100.0 * (b6["poor"] + b6["very_poor"]) / max(1, b6["total"]), 1)
+
+    best_zone = max(("south", "central", "north"), key=lambda z: sky_clear_pct[z])
+    kp_val = _collect_noaa_kp(cache_dir)
+    sky_out = {
+        "kp": kp_val,
+        "best_zone": best_zone,
+        "best_clear_pct": sky_clear_pct[best_zone],
+        "clear_pct": sky_clear_pct,
+        "best_road_smooth": sky_road_bad_pct[best_zone] < 45.0,
+    }
+
+    return {
+        "ok": True,
+        "sections_count": len(sections),
+        "peak_risk_score": peak_risk,
+        "peak_risk_level": peak_horizon["risk_level"] if peak_horizon else "low",
+        "peak_horizon": peak_horizon["horizon"] if peak_horizon else "2h",
+        "peak_time_fi": peak_horizon["time_fi"] if peak_horizon else "",
+        "horizons": horizons_out,
+        "regions": regions_out,
+        "corridors": corridors_out,
+        "sky": sky_out,
+    }
+
+
+def _build_weather_cameras() -> List[Dict[str, Any]]:
+    return [
+        {
+            "id": cam["id"],
+            "label": cam["label"],
+            "road": cam["road"],
+            "region": cam["region"],
+            "holiday": cam["holiday"],
+            "url": f"https://weathercam.digitraffic.fi/{cam['id']}.jpg",
+        }
+        for cam in CURATED_WEATHERCAMS
+    ]
+
+
+def collect_roads(cache_dir: Path, alerts_count: int = 0) -> Dict[str, Any]:
     """Collect Finnish road traffic congestion (500+ Fintraffic TMS sensors) and live traffic announcements."""
     incidents: List[Dict[str, Any]] = []
     congested: List[Dict[str, Any]] = []
@@ -1778,11 +2533,19 @@ def collect_roads(cache_dir: Path) -> Dict[str, Any]:
             ann_type = props.get("trafficAnnouncementType") or "GENERAL_TRAFFIC_ANNOUNCEMENT"
             anns = props.get("announcements") or []
             fi_ann = next((a for a in anns if a.get("language") == "FI"), anns[0] if anns else None)
+            en_ann = next((a for a in anns if a.get("language") == "EN"), None)
+            sv_ann = next((a for a in anns if a.get("language") == "SV"), None)
             if not fi_ann:
                 continue
             title = (fi_ann.get("title") or "").strip()
             loc_desc = ((fi_ann.get("location") or {}).get("description") or "").replace("\n", " ").strip()
             comment = (fi_ann.get("comment") or "").strip()
+            title_en = (en_ann.get("title") or "").strip() if en_ann else ""
+            loc_desc_en = ((en_ann.get("location") or {}).get("description") or "").replace("\n", " ").strip() if en_ann else ""
+            comment_en = (en_ann.get("comment") or "").strip() if en_ann else ""
+            title_sv = (sv_ann.get("title") or "").strip() if sv_ann else ""
+            loc_desc_sv = ((sv_ann.get("location") or {}).get("description") or "").replace("\n", " ").strip() if sv_ann else ""
+            comment_sv = (sv_ann.get("comment") or "").strip() if sv_ann else ""
             loc_det = (fi_ann.get("locationDetails") or {}).get("roadAddressLocation") or {}
             p1 = loc_det.get("primaryPoint") or {}
             p2 = loc_det.get("secondaryPoint") or {}
@@ -1798,7 +2561,7 @@ def collect_roads(cache_dir: Path) -> Dict[str, Any]:
                     updated_fi = f"{dt.day}.{dt.month}. klo {dt.strftime('%H:%M')}"
                 except Exception:
                     pass
-            incidents.append({
+            inc_obj = {
                 "title": title,
                 "kind": "Onnettomuus" if is_accident else "Liikennetiedote",
                 "is_accident": is_accident,
@@ -1808,7 +2571,20 @@ def collect_roads(cache_dir: Path) -> Dict[str, Any]:
                 "comment": comment if comment and comment != loc_desc else "",
                 "time_fi": updated_fi,
                 "sort_ts": rel_iso,
-            })
+            }
+            if title_en:
+                inc_obj["title_en"] = title_en
+            if loc_desc_en or comment_en:
+                inc_obj["description_en"] = loc_desc_en or comment_en
+            if comment_en and comment_en != loc_desc_en:
+                inc_obj["comment_en"] = comment_en
+            if title_sv:
+                inc_obj["title_sv"] = title_sv
+            if loc_desc_sv or comment_sv:
+                inc_obj["description_sv"] = loc_desc_sv or comment_sv
+            if comment_sv and comment_sv != loc_desc_sv:
+                inc_obj["comment_sv"] = comment_sv
+            incidents.append(inc_obj)
         incidents.sort(key=lambda x: (not x["is_accident"], x.get("sort_ts", "")), reverse=False)
         # Put accidents first, then newest first within each group
         acc = sorted([x for x in incidents if x["is_accident"]], key=lambda x: x.get("sort_ts", ""), reverse=True)
@@ -1932,9 +2708,45 @@ def collect_roads(cache_dir: Path) -> Dict[str, Any]:
     except Exception as e:
         print(f"  [WARN] Digitraffic TMS stations failed: {e}", flush=True)
 
+    # 3) Urban city street flow via TomTom Traffic Flow API (16 key Finnish city streets, cached 10m/30m)
+    urban_streets: List[Dict[str, Any]] = []
+    try:
+        urban_streets = _collect_tomtom_urban_streets(cache_dir)
+        for u in urban_streets:
+            corridors.append(u)
+            if u.get("closed") or int(u.get("pct_of_free", 100)) < 70:
+                congested.append({
+                    "station_id": 0,
+                    "direction": 0,
+                    "place": u["label"],
+                    "municipality": u.get("municipality", ""),
+                    "direction_label": "Suljettu!" if u.get("closed") else "Keskustakatu",
+                    "speed_kmh": u["speed_kmh"],
+                    "free_speed_kmh": u.get("free_speed_kmh"),
+                    "pct_of_free": u["pct_of_free"],
+                    "volume_h": 0,
+                    "severity": u["status"],
+                    "source": "tomtom",
+                })
+        congested.sort(key=lambda x: (x.get("pct_of_free", 100), -x.get("volume_h", 0)))
+        congested = congested[:25]
+    except Exception as e:
+        print(f"  [WARN] TomTom urban streets failed: {e}", flush=True)
+
     flowing_pct = round((flowing_dirs / total_dirs * 100.0), 1) if total_dirs > 0 else 100.0
+
+    # 4) Official 2h–12h road weather & congestion risk forecast (Fintraffic / FMI)
+    forecast: Dict[str, Any] = {"ok": False}
+    try:
+        forecast = _collect_road_forecast(cache_dir, live_flowing_pct=flowing_pct, alerts_count=alerts_count)
+    except Exception as e:
+        print(f"  [WARN] Digitraffic road weather forecast failed: {e}", flush=True)
+
+    # 5) Curated live Finnish highway weather cameras (Fintraffic CDN)
+    cameras = _build_weather_cameras()
+
     return {
-        "ok": total_dirs > 0 or len(incidents) > 0,
+        "ok": total_dirs > 0 or len(incidents) > 0 or len(urban_streets) > 0,
         "directions_tracked": total_dirs,
         "flowing_pct": flowing_pct,
         "congested_count": len(congested),
@@ -1944,6 +2756,8 @@ def collect_roads(cache_dir: Path) -> Dict[str, Any]:
         "congested": congested,
         "incidents": incidents,
         "corridors": corridors,
+        "forecast": forecast,
+        "cameras": cameras,
     }
 
 
@@ -1953,10 +2767,11 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     stations = load_station_names(db_path.parent)
+    rail_causes = load_rail_causes(db_path.parent)
 
-    print("[1/5] Collecting Digitraffic Rail (all Finnish trains)...", flush=True)
+    print("[1/5] Collecting Digitraffic Rail (all Finnish trains + delay causes)...", flush=True)
     try:
-        trains = collect_trains(stations)
+        trains = collect_trains(stations, rail_causes=rail_causes)
     except Exception as e:
         trains = {"ok": False, "error": str(e), "total_active": 0, "overall_on_time_pct": 100.0, "top_delayed": [], "cancelled": [], "compensation_60_min": [], "compensation_120_min": []}
 
@@ -1984,15 +2799,15 @@ def main() -> None:
         print(f"  [WARN] Finavia flights failed: {e}", flush=True)
         flights = {"ok": False, "error": str(e), "total_flights": 0, "on_time_pct": 100.0, "delayed_15m_count": 0, "cancelled_count": 0, "eu261_count": 0, "avg_delay_min": 0.0, "airports": [], "delayed": [], "cancelled": [], "eu261": []}
 
-    print("[6/7] Collecting FMI official weather alerts...", flush=True)
-    alerts = collect_fmi_alerts()
+    print("[6/7] Collecting FMI official weather alerts (FI/EN/SV)...", flush=True)
+    alerts, alerts_en, alerts_sv = collect_fmi_alerts()
 
-    print("[7/7] Collecting Digitraffic Road (500+ TMS congestion sensors & incidents)...", flush=True)
+    print("[7/7] Collecting Digitraffic Road (500+ TMS, 12h weather forecast & cameras)...", flush=True)
     try:
-        roads = collect_roads(db_path.parent)
+        roads = collect_roads(db_path.parent, alerts_count=len(alerts))
     except Exception as e:
         print(f"  [WARN] Digitraffic Road failed: {e}", flush=True)
-        roads = {"ok": False, "error": str(e), "directions_tracked": 0, "flowing_pct": 100.0, "congested_count": 0, "jam_count": 0, "slow_count": 0, "incidents_count": 0, "congested": [], "incidents": [], "corridors": []}
+        roads = {"ok": False, "error": str(e), "directions_tracked": 0, "flowing_pct": 100.0, "congested_count": 0, "jam_count": 0, "slow_count": 0, "incidents_count": 0, "congested": [], "incidents": [], "corridors": [], "forecast": {"ok": False}, "cameras": []}
 
     # Compute combined Finland Punctuality Index ("Suomen täsmällisyysindeksi")
     has_flights = bool(flights.get("ok") and flights.get("total_flights", 0) > 0)
@@ -2052,6 +2867,8 @@ def main() -> None:
             "roads_directions": roads.get("directions_tracked", 0),
         },
         "alerts": alerts,
+        "alerts_en": alerts_en,
+        "alerts_sv": alerts_sv,
         "trains": trains,
         "cities": cities,
         "flights": flights,
@@ -2147,6 +2964,14 @@ def main() -> None:
                     pass
             except Exception as e:
                 print(f"⚠️  Healthcheck ping failed: {e}", flush=True)
+        # Optional social disruption bot (Bluesky / Telegram / Mastodon) — never blocks collector
+        bot_script = Path(__file__).resolve().parent / "social_bot.py"
+        if bot_script.exists():
+            try:
+                import subprocess as _sp
+                _sp.run([sys.executable, str(bot_script)], timeout=25, check=False)
+            except Exception as e:
+                print(f"⚠️  Social bot hook warning: {e}", flush=True)
     else:
         print("❌ Publish failed — skipping watchdog heartbeat and exiting with error.", flush=True)
         sys.exit(1)

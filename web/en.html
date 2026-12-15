@@ -2,7 +2,7 @@
 <html lang="en" data-force-lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <title>Kulkeeko Suomi — Live Finland Trains, Flights, Buses, Ferries &amp; Road Traffic</title>
   <meta name="description" content="Real-time Finland transport dashboard for travelers &amp; commuters: live VR train delays &amp; refund watch (≥60 min), Helsinki Airport &amp; Finavia flights + EU261, 19-city buses, ferries, and Finland road traffic map.">
@@ -16,6 +16,10 @@
   <link rel="icon" type="image/png" href="/logo.png" sizes="256x256">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#080d17">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kulkeeko Suomi">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="fi_FI">
@@ -33,7 +37,7 @@
   <meta name="twitter:description" content="Live VR train delays, Helsinki Airport &amp; Finavia flights, 19-city buses, ferries, road traffic &amp; delay refund alerts.">
   <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
   <meta name="twitter:image:alt" content="Kulkeeko Suomi — Real-Time Finland Public Transport &amp; Traffic Dashboard">
-  <link rel="stylesheet" href="styles.css?v=20261207b">
+  <link rel="stylesheet" href="styles.css?v=20261214a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -91,12 +95,13 @@
     ]
   }
   </script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-11270412594"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-PHGBBLQ3F3');
+    gtag('config', 'AW-11270412594');
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
 </head>
@@ -108,12 +113,12 @@
         <span>Kulkeeko Suomi</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a href="#korvaus">Compensation</a>
+        <a href="#tieliikenne">Roads</a>
+        <a href="#kaupungit">Buses (19)</a>
         <a href="#junat">Trains</a>
         <a href="#lennot">Flights</a>
-        <a href="#kaupungit">Buses (19)</a>
-        <a href="#tieliikenne">Roads</a>
         <a href="#laivat">Ferries</a>
+        <a href="#korvaus">Compensation</a>
         <a href="#historia">History</a>
         <button type="button" id="refresh-btn" class="btn-refresh">↻ Refresh</button>
         <span class="share-wrap">
@@ -144,7 +149,7 @@
       <div class="hero-top">
         <div>
           <h1>Is Finland Moving Today?</h1>
-          <p class="subtitle">Real-time Finland transport tracker: VR trains, Finavia flights, 19-city buses, ferries, road traffic &amp; delay compensation alerts.</p>
+          <p class="subtitle">Real-time Finland transport tracker: road traffic &amp; congestion, 19-city buses, VR trains, Finavia flights, ferries &amp; delay compensation alerts.</p>
         </div>
         <div class="index-badge" aria-live="polite">
           <div id="overall-score" class="index-score status-ok">--%</div>
@@ -158,149 +163,203 @@
       <div id="fmi-alerts" class="alert-bar" hidden></div>
 
       <div class="kpi-grid">
-        <article class="kpi-card">
-          <div class="kpi-kicker">Rail Traffic (VR / Fintraffic)</div>
-          <div id="kpi-trains-pct" class="kpi-value">--%</div>
-          <div id="kpi-trains-sub" class="kpi-sub">Loading active trains...</div>
-        </article>
-        <article class="kpi-card">
-          <div class="kpi-kicker">City Buses &amp; Trams</div>
-          <div id="kpi-buses-val" class="kpi-value">--</div>
-          <div id="kpi-buses-sub" class="kpi-sub">19 Finnish cities</div>
-        </article>
-        <article class="kpi-card">
-          <div class="kpi-kicker">Air Traffic (Finavia)</div>
-          <div id="kpi-flights-pct" class="kpi-value">--%</div>
-          <div id="kpi-flights-sub" class="kpi-sub">Helsinki Airport &amp; regional airports</div>
-        </article>
-        <article class="kpi-card">
+        <button type="button" class="kpi-card" data-switch-tab="tieliikenne">
           <div class="kpi-kicker">Roads &amp; Congestion (Fintraffic)</div>
           <div id="kpi-roads-pct" class="kpi-value">--%</div>
           <div id="kpi-roads-sub" class="kpi-sub">500+ live TMS sensors &amp; traffic alerts</div>
-        </article>
-        <article class="kpi-card">
+        </button>
+        <button type="button" class="kpi-card" data-switch-tab="kaupungit">
+          <div class="kpi-kicker">City Buses &amp; Trams</div>
+          <div id="kpi-buses-val" class="kpi-value">--</div>
+          <div id="kpi-buses-sub" class="kpi-sub">19 Finnish cities</div>
+        </button>
+        <button type="button" class="kpi-card" data-switch-tab="junat">
+          <div class="kpi-kicker">Rail Traffic (VR / Fintraffic)</div>
+          <div id="kpi-trains-pct" class="kpi-value">--%</div>
+          <div id="kpi-trains-sub" class="kpi-sub">Loading active trains...</div>
+        </button>
+        <button type="button" class="kpi-card" data-switch-tab="lennot">
+          <div class="kpi-kicker">Air Traffic (Finavia)</div>
+          <div id="kpi-flights-pct" class="kpi-value">--%</div>
+          <div id="kpi-flights-sub" class="kpi-sub">Helsinki Airport &amp; regional airports</div>
+        </button>
+        <button type="button" class="kpi-card" data-switch-tab="laivat">
           <div class="kpi-kicker">Passenger Ferries (Ports)</div>
           <div id="kpi-ships-pct" class="kpi-value">--%</div>
           <div id="kpi-ships-sub" class="kpi-sub">Helsinki, Turku, Naantali, Åland, Vaasa</div>
-        </article>
-        <article class="kpi-card">
+        </button>
+        <button type="button" class="kpi-card" data-switch-tab="korvaus">
           <div class="kpi-kicker">Compensation Watch (VR &amp; EU261)</div>
           <div id="kpi-comp-val" class="kpi-value">0</div>
           <div id="kpi-comp-sub" class="kpi-sub">Trains (≥60m) &amp; flights (≥3h/cancelled) today</div>
-        </article>
+        </button>
       </div>
     </section>
 
-    <!-- VR & EU261 Delay Compensation Trackers -->
-    <section id="korvaus" class="section">
-      <div class="comp-grid">
-        <div class="comp-box">
-          <div class="section-head" style="margin-block-end: 0.45rem;">
-            <h2 class="section-title">VR Train Delay Refunds Today</h2>
-            <a href="https://www.vr.fi/en/customer-service/compensation-and-refunds" target="_blank" rel="noopener">Claim from VR →</a>
+    <!-- My Commute Personalized Favorites Bar -->
+    <section id="my-commute" class="commute-section" aria-labelledby="commute-heading">
+      <div class="commute-shell">
+        <div class="commute-header">
+          <div class="commute-title-wrap">
+            <h2 id="commute-heading" class="commute-title">My Commute</h2>
+            <p id="commute-sub" class="commute-sub">Pin your favorite highways, city buses &amp; train route in your browser — instant snapshot on every visit, no login.</p>
           </div>
-          <p class="section-note">Long-distance VR trains qualify for a <strong>25% refund</strong> (≥ 60 min delay) or <strong>50% refund</strong> (≥ 120 min delay).</p>
-          <div id="comp-list" class="comp-list"></div>
-        </div>
-
-        <div class="comp-box comp-box-flight">
-          <div class="section-head" style="margin-block-end: 0.45rem;">
-            <h2 class="section-title">Flight EU261 Claims Today</h2>
-            <a href="#eu261">Claim Guide (€250–€600) →</a>
+          <div class="commute-actions">
+            <button type="button" id="commute-open-btn" class="btn-commute" commandfor="commute-dialog" command="show-modal">⭐ Set My Commute</button>
+            <button type="button" id="commute-clear-btn" class="btn-commute btn-commute--ghost" hidden>Clear</button>
           </div>
-          <p class="section-note">Flights delayed <strong>≥ 3h</strong> or <strong>cancelled</strong> (airline fault) qualify for <strong>€250–€600</strong> standard EU261 compensation.</p>
-          <div id="flight-comp-list" class="comp-list"></div>
+        </div>
+        <div id="commute-cards" class="commute-cards" hidden></div>
+      </div>
+    </section>
+
+    <dialog id="commute-dialog" class="commute-dialog" closedby="any" aria-labelledby="commute-dialog-title">
+      <div class="commute-dialog-inner">
+        <div class="commute-dialog-head">
+          <h2 id="commute-dialog-title">Set My Commute</h2>
+          <button type="button" class="commute-close" commandfor="commute-dialog" command="close" aria-label="Close">✕</button>
+        </div>
+        <div class="commute-dialog-body">
+          <input type="search" id="commute-filter-input" class="search-input commute-filter-input" placeholder="Filter highways or cities (e.g. Kehä, Tampere, Turku, Oulu, Pori)..." aria-label="Filter highways or cities">
+          <div>
+            <h3 class="commute-group-title">Commuter Highways &amp; City Streets (53 points)</h3>
+            <div id="commute-roads-chips" class="commute-region-groups" role="group" aria-label="Select highways"></div>
+          </div>
+          <div>
+            <h3 class="commute-group-title">City Buses &amp; Trams</h3>
+            <div id="commute-cities-chips" class="commute-chip-grid" role="group" aria-label="Select cities"></div>
+          </div>
+          <div class="commute-inputs-row">
+            <label class="commute-field">
+              <span>Train route or train number (optional)</span>
+              <input type="text" id="commute-train-input" placeholder="e.g. Tampere, Turku, IC, K, P...">
+            </label>
+            <label class="commute-field">
+              <span>Airport (optional)</span>
+              <select id="commute-airport-select"></select>
+            </label>
+          </div>
+        </div>
+        <div class="commute-dialog-foot">
+          <button type="button" id="commute-reset-btn" class="btn-commute btn-commute--ghost">Reset all</button>
+          <div class="commute-actions">
+            <button type="button" class="btn-commute btn-commute--ghost" commandfor="commute-dialog" command="close">Cancel</button>
+            <button type="button" id="commute-save-btn" class="btn-commute btn-commute--primary">Save My Commute</button>
+          </div>
         </div>
       </div>
-    </section>
+    </dialog>
 
-    <aside class="ad-slot" aria-label="Advertisement" hidden></aside>
+    <!-- Primary Transport Mode Tabs -->
+    <div id="mode-tabs-anchor" class="mode-tabs-wrap">
+      <div id="mode-tabs" class="mode-tabs" role="tablist" focusgroup="tablist nomemory" aria-label="Transport modes">
+        <button type="button" role="tab" class="mode-tab" id="tab-overview" data-tab="overview" aria-selected="true" focusgroupstart>⚡ Overview</button>
+        <button type="button" role="tab" class="mode-tab" id="tab-tieliikenne" data-tab="tieliikenne" aria-selected="false">🚗 Roads <span id="tab-badge-roads" class="mode-tab-badge" hidden></span></button>
+        <button type="button" role="tab" class="mode-tab" id="tab-kaupungit" data-tab="kaupungit" aria-selected="false">🚌 Buses (19)</button>
+        <button type="button" role="tab" class="mode-tab" id="tab-junat" data-tab="junat" aria-selected="false">🚆 Trains <span id="tab-badge-trains" class="mode-tab-badge" hidden></span></button>
+        <button type="button" role="tab" class="mode-tab" id="tab-lennot" data-tab="lennot" aria-selected="false">✈️ Flights <span id="tab-badge-flights" class="mode-tab-badge" hidden></span></button>
+        <button type="button" role="tab" class="mode-tab" id="tab-laivat" data-tab="laivat" aria-selected="false">⛴️ Ferries</button>
+        <button type="button" role="tab" class="mode-tab" id="tab-korvaus" data-tab="korvaus" aria-selected="false">💶 Compensation <span id="tab-badge-comp" class="mode-tab-badge" hidden></span></button>
+        <button type="button" role="tab" class="mode-tab" id="tab-historia" data-tab="historia" aria-selected="false">📊 History</button>
+      </div>
+    </div>
 
-    <!-- Live Trains -->
-    <section id="junat" class="section">
-      <div class="section-head">
-        <h2 class="section-title">Delayed &amp; Cancelled Trains Now</h2>
-        <p id="trains-summary-note" class="section-note">Official threshold: long-distance ≤ 5 min, commuter ≤ 3 min</p>
+    <div id="mode-panels" class="mode-panels">
+      <!-- Overview Tab Panel (Default Active) -->
+      <div class="tab-panel" role="tabpanel" id="panel-overview" data-tab-panel="overview" aria-labelledby="tab-overview">
+        <section id="yleiskatsaus" class="section">
+          <div class="section-head">
+            <h2 class="section-title">Finland Live Snapshot Right Now</h2>
+            <p class="section-note">Top congestion spots, delays and compensation-eligible services at a glance — switch tabs for full tables.</p>
+          </div>
+
+          <article id="ov-forecast-card" class="forecast-banner" hidden>
+            <div class="forecast-banner-head">
+              <div>
+                <h3 class="overview-card-title">🌦️ 12h Driving Weather &amp; Congestion Risk Forecast</h3>
+                <p id="ov-forecast-sub" class="section-note">Official Fintraffic / FMI road weather forecast + rush-hour demand</p>
+              </div>
+              <button type="button" class="overview-more-btn" data-switch-tab="tieliikenne">Forecast &amp; road cameras →</button>
+            </div>
+            <div class="forecast-region-bar" role="group" aria-label="Select forecast region">
+              <button type="button" class="forecast-region-btn active" data-fc-region="all">All Finland</button>
+              <button type="button" class="forecast-region-btn" data-fc-region="south">Southern Finland</button>
+              <button type="button" class="forecast-region-btn" data-fc-region="central">Central Finland</button>
+              <button type="button" class="forecast-region-btn" data-fc-region="north">Northern Finland</button>
+            </div>
+            <div id="ov-forecast-horizons" class="forecast-horizons-grid"></div>
+          </article>
+
+          <div class="overview-grid">
+            <article class="overview-card">
+              <div class="overview-card-head">
+                <h3 class="overview-card-title">🚗 Road Traffic — Top Congestion &amp; Alerts</h3>
+                <button type="button" class="overview-more-btn" data-switch-tab="tieliikenne">All 53 corridors →</button>
+              </div>
+              <div id="ov-roads-list" class="overview-list">
+                <p class="section-note">Loading live road traffic...</p>
+              </div>
+            </article>
+
+            <article class="overview-card">
+              <div class="overview-card-head">
+                <h3 class="overview-card-title">🚆 Trains &amp; ✈️ Flights — Biggest Delays</h3>
+                <div class="commute-actions">
+                  <button type="button" class="overview-more-btn" data-switch-tab="junat">Trains →</button>
+                  <button type="button" class="overview-more-btn" data-switch-tab="lennot">Flights →</button>
+                </div>
+              </div>
+              <div id="ov-transit-list" class="overview-list">
+                <p class="section-note">Loading train &amp; flight delays...</p>
+              </div>
+            </article>
+
+            <article class="overview-card">
+              <div class="overview-card-head">
+                <h3 class="overview-card-title">🚌 Major City Buses &amp; Trams</h3>
+                <button type="button" class="overview-more-btn" data-switch-tab="kaupungit">All 19 cities →</button>
+              </div>
+              <div id="ov-cities-mini" class="overview-cities-mini">
+                <p class="section-note">Loading city transit...</p>
+              </div>
+            </article>
+
+            <article class="overview-card">
+              <div class="overview-card-head">
+                <h3 class="overview-card-title">💶 Compensation Watch Today (VR &amp; EU261)</h3>
+                <button type="button" class="overview-more-btn" data-switch-tab="korvaus">Open trackers →</button>
+              </div>
+              <div id="ov-comp-list" class="overview-list">
+                <p class="section-note">Checking eligible trains &amp; flights...</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="quick-links-strip">
+            <span class="quick-links-label">Quick links:</span>
+            <a class="quick-link-pill" href="/ruuhkakartta">🗺️ Traffic Map</a>
+            <a class="quick-link-pill" href="/ruuhkat">Road Alerts</a>
+            <a class="quick-link-pill" href="/talviajokeli-opas">Winter Driving Guide</a>
+            <a class="quick-link-pill" href="/vr-korvaus">VR Refund Guide</a>
+            <a class="quick-link-pill" href="/lentokorvaus">EU261 Guide</a>
+            <a class="quick-link-pill" href="/joululiikenne">Holiday Traffic</a>
+          </div>
+
+          <article id="ov-nordicsky-card" class="nordicsky-card" hidden>
+            <div class="nordicsky-card-body">
+              <div class="nordicsky-kicker">🌌 Night Sky &amp; Aurora • NordicSky Live</div>
+              <h3 id="ov-nordicsky-title" class="nordicsky-title">Check tonight's Northern Lights &amp; stargazing outlook</h3>
+              <p id="ov-nordicsky-sub" class="nordicsky-sub"></p>
+              <div id="ov-nordicsky-pills" class="nordicsky-pills"></div>
+            </div>
+            <a id="ov-nordicsky-cta" class="nordicsky-cta" href="https://nordicskylive.com/" target="_blank" rel="noopener">Open NordicSky Live ↗</a>
+          </article>
+        </section>
       </div>
 
-      <div class="controls-row">
-        <div class="filter-group" role="group" aria-label="Filter trains">
-          <button type="button" class="filter-btn active" data-train-filter="all">All delayed</button>
-          <button type="button" class="filter-btn" data-train-filter="Kaukoliikenne">Long-distance</button>
-          <button type="button" class="filter-btn" data-train-filter="Lähiliikenne">Commuter</button>
-          <button type="button" class="filter-btn" data-train-filter="cancelled">Cancelled</button>
-        </div>
-        <input type="search" id="train-search" class="search-input" placeholder="Search train or city (e.g. Rovaniemi, Turku, IC)..." aria-label="Search train or city">
-      </div>
-
-      <div tabindex="0" role="region" aria-labelledby="trains-caption" class="table-wrapper">
-        <table class="data-table">
-          <caption id="trains-caption">Real-time train delays in Finland (Digitraffic)</caption>
-          <thead>
-            <tr>
-              <th scope="col">Train</th>
-              <th scope="col">Route</th>
-              <th scope="col">Type</th>
-              <th scope="col">Location</th>
-              <th scope="col">Delay</th>
-            </tr>
-          </thead>
-          <tbody id="trains-tbody">
-            <tr><td colspan="5">Loading train data...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Live Flights (Finavia All Airports) -->
-    <section id="lennot" class="section">
-      <div class="section-head">
-        <h2 class="section-title">Air Traffic — Finnish Airports (Finavia)</h2>
-        <p id="flights-summary-note" class="section-note">Official aviation threshold: delayed ≥ 15 min • <a href="#eu261">EU261 Compensation Guide (€250–€600) →</a></p>
-      </div>
-
-      <div id="airports-strip" class="airports-strip" role="group" aria-label="Filter by airport"></div>
-
-      <div class="controls-row">
-        <div class="filter-group" role="group" aria-label="Filter flights">
-          <button type="button" class="filter-btn active" data-flight-filter="all">All delayed</button>
-          <button type="button" class="filter-btn" data-flight-filter="dep">Departures</button>
-          <button type="button" class="filter-btn" data-flight-filter="arr">Arrivals</button>
-          <button type="button" class="filter-btn" data-flight-filter="cancelled">Cancelled</button>
-        </div>
-        <input type="search" id="flight-search" class="search-input" placeholder="Search flight or destination (e.g. AY, Rovaniemi, London)..." aria-label="Search flight or destination">
-      </div>
-
-      <div tabindex="0" role="region" aria-labelledby="flights-caption" class="table-wrapper">
-        <table class="data-table">
-          <caption id="flights-caption">Live delayed and cancelled flights at Finnish airports (Finavia)</caption>
-          <thead>
-            <tr>
-              <th scope="col">Flight</th>
-              <th scope="col">Airport</th>
-              <th scope="col">Direction &amp; Destination</th>
-              <th scope="col">Schedule</th>
-              <th scope="col">Status / Delay</th>
-            </tr>
-          </thead>
-          <tbody id="flights-tbody">
-            <tr><td colspan="5">Loading flight data...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- All 19 Finnish Cities -->
-    <section id="kaupungit" class="section">
-      <div class="section-head">
-        <h2 class="section-title">City Buses &amp; Trams — 19 Cities</h2>
-        <p class="section-note">Helsinki, Turku, Tampere, Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Vaasa, Pori, Rauma, Kotka, Kouvola, Hämeenlinna, Lappeenranta, Mikkeli, Rovaniemi, Salo &amp; Kajaani</p>
-      </div>
-      <div id="cities-grid" class="cities-grid"></div>
-    </section>
-
-    <!-- Road Traffic Congestion & Incidents (Fintraffic Digitraffic Road) -->
-    <section id="tieliikenne" class="section">
+      <!-- Road Traffic Tab Panel -->
+      <div class="tab-panel" role="tabpanel" id="panel-tieliikenne" data-tab-panel="tieliikenne" aria-labelledby="tab-tieliikenne" hidden="until-found">
+        <section id="tieliikenne" class="section">
       <div class="section-head">
         <h2 class="section-title">Road Traffic — Live Congestion &amp; Alerts</h2>
         <p id="roads-summary-note" class="section-note">Fintraffic Digitraffic Road (500+ sensors) • <a href="/ruuhkakartta">Open Finland Traffic Map →</a> • <a href="/ruuhkat">Traffic List →</a></p>
@@ -340,14 +399,138 @@
         </div>
       </div>
 
-      <h3 class="roads-subhead roads-subhead--spaced">Major Commuter Corridors Snapshot</h3>
+      <h3 class="roads-subhead roads-subhead--spaced">Major Commuter Corridors &amp; City Streets (53 points)</h3>
+      <div id="road-region-bar" class="road-region-bar" role="group" aria-label="Filter corridors by region">
+        <button type="button" class="road-region-btn active" data-road-region="all">All (53)</button>
+        <button type="button" class="road-region-btn" data-road-region="congested">Most congested</button>
+        <button type="button" class="road-region-btn" data-road-region="hki-center">Helsinki streets</button>
+        <button type="button" class="road-region-btn" data-road-region="pks">Helsinki region</button>
+        <button type="button" class="road-region-btn" data-road-region="tampere">Tampere</button>
+        <button type="button" class="road-region-btn" data-road-region="turku">Turku</button>
+        <button type="button" class="road-region-btn" data-road-region="north">North</button>
+        <button type="button" class="road-region-btn" data-road-region="other">Other</button>
+      </div>
       <div id="roads-corridors-grid" class="corridors-grid"></div>
-    </section>
 
-    <aside class="ad-slot" aria-label="Advertisement" hidden></aside>
+      <!-- 12h Driving Weather & Congestion Risk Forecast -->
+      <div id="roads-forecast-block" class="forecast-section" hidden>
+        <div class="section-head">
+          <h3 class="roads-subhead">🌦️ 12h Driving Weather &amp; Congestion Risk Forecast (Fintraffic / FMI)</h3>
+          <p id="roads-forecast-note" class="section-note">Combines official FMI road weather forecasts (+2–12h), rush-hour windows, and live congestion.</p>
+        </div>
+        <div class="forecast-region-bar" role="group" aria-label="Select forecast region">
+          <button type="button" class="forecast-region-btn active" data-fc-region="all">All Finland</button>
+          <button type="button" class="forecast-region-btn" data-fc-region="south">Southern Finland</button>
+          <button type="button" class="forecast-region-btn" data-fc-region="central">Central Finland</button>
+          <button type="button" class="forecast-region-btn" data-fc-region="north">Northern Finland</button>
+        </div>
+        <div id="roads-forecast-horizons" class="forecast-horizons-grid"></div>
+        <div id="roads-forecast-corridors" class="forecast-corridors-grid"></div>
+      </div>
 
-    <!-- Passenger Ferries -->
-    <section id="laivat" class="section">
+      <!-- Live Finnish Highway Weather Cameras -->
+      <div id="roads-cameras-block" class="cameras-section" hidden>
+        <div class="section-head">
+          <h3 class="roads-subhead">📷 Live Highway Weather Cameras (Fintraffic)</h3>
+          <p class="section-note">Click any camera to enlarge — live road surface and traffic view.</p>
+        </div>
+        <div id="roads-cameras-grid" class="cameras-grid"></div>
+      </div>
+        </section>
+      </div>
+
+      <!-- All 19 Finnish Cities Tab Panel -->
+      <div class="tab-panel" role="tabpanel" id="panel-kaupungit" data-tab-panel="kaupungit" aria-labelledby="tab-kaupungit" hidden="until-found">
+        <section id="kaupungit" class="section">
+      <div class="section-head">
+        <h2 class="section-title">City Buses &amp; Trams — 19 Cities</h2>
+        <p class="section-note">Helsinki, Turku, Tampere, Oulu, Jyväskylä, Kuopio, Lahti, Joensuu, Vaasa, Pori, Rauma, Kotka, Kouvola, Hämeenlinna, Lappeenranta, Mikkeli, Rovaniemi, Salo &amp; Kajaani</p>
+      </div>
+      <div id="cities-grid" class="cities-grid"></div>
+        </section>
+      </div>
+
+      <!-- Live Trains Tab Panel -->
+      <div class="tab-panel" role="tabpanel" id="panel-junat" data-tab-panel="junat" aria-labelledby="tab-junat" hidden="until-found">
+        <section id="junat" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Delayed &amp; Cancelled Trains Now</h2>
+        <p id="trains-summary-note" class="section-note">Official threshold: long-distance ≤ 5 min, commuter ≤ 3 min • <a href="/vr-korvaus">VR Refund Guide →</a></p>
+      </div>
+
+      <div class="controls-row">
+        <div class="filter-group" role="group" aria-label="Filter trains">
+          <button type="button" class="filter-btn active" data-train-filter="all">All delayed</button>
+          <button type="button" class="filter-btn" data-train-filter="Kaukoliikenne">Long-distance</button>
+          <button type="button" class="filter-btn" data-train-filter="Lähiliikenne">Commuter</button>
+          <button type="button" class="filter-btn" data-train-filter="cancelled">Cancelled</button>
+        </div>
+        <input type="search" id="train-search" class="search-input" placeholder="Search train or city (e.g. Rovaniemi, Turku, IC)..." aria-label="Search train or city">
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="trains-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="trains-caption">Real-time train delays in Finland (Digitraffic)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Train</th>
+              <th scope="col">Route</th>
+              <th scope="col">Type</th>
+              <th scope="col">Location</th>
+              <th scope="col">Delay</th>
+            </tr>
+          </thead>
+          <tbody id="trains-tbody">
+            <tr><td colspan="5">Loading train data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+        </section>
+      </div>
+
+      <!-- Live Flights Tab Panel -->
+      <div class="tab-panel" role="tabpanel" id="panel-lennot" data-tab-panel="lennot" aria-labelledby="tab-lennot" hidden="until-found">
+        <section id="lennot" class="section">
+      <div class="section-head">
+        <h2 class="section-title">Air Traffic — Finnish Airports (Finavia)</h2>
+        <p id="flights-summary-note" class="section-note">Official aviation threshold: delayed ≥ 15 min • <a href="/lentokorvaus">EU261 Compensation Guide (€250–€600) →</a></p>
+      </div>
+
+      <div id="airports-strip" class="airports-strip" role="group" aria-label="Filter by airport"></div>
+
+      <div class="controls-row">
+        <div class="filter-group" role="group" aria-label="Filter flights">
+          <button type="button" class="filter-btn active" data-flight-filter="all">All delayed</button>
+          <button type="button" class="filter-btn" data-flight-filter="dep">Departures</button>
+          <button type="button" class="filter-btn" data-flight-filter="arr">Arrivals</button>
+          <button type="button" class="filter-btn" data-flight-filter="cancelled">Cancelled</button>
+        </div>
+        <input type="search" id="flight-search" class="search-input" placeholder="Search flight or destination (e.g. AY, Rovaniemi, London)..." aria-label="Search flight or destination">
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="flights-caption" class="table-wrapper">
+        <table class="data-table">
+          <caption id="flights-caption">Live delayed and cancelled flights at Finnish airports (Finavia)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Flight</th>
+              <th scope="col">Airport</th>
+              <th scope="col">Direction &amp; Destination</th>
+              <th scope="col">Schedule</th>
+              <th scope="col">Status / Delay</th>
+            </tr>
+          </thead>
+          <tbody id="flights-tbody">
+            <tr><td colspan="5">Loading flight data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+        </section>
+      </div>
+
+      <!-- Passenger Ferries Tab Panel -->
+      <div class="tab-panel" role="tabpanel" id="panel-laivat" data-tab-panel="laivat" aria-labelledby="tab-laivat" hidden="until-found">
+        <section id="laivat" class="section">
       <div class="section-head">
         <h2 class="section-title">Passenger Ferries — Finnish Ports</h2>
         <p class="section-note">Fintraffic Marine Port Calls (Helsinki, Turku, Naantali, Mariehamn, Vaasa)</p>
@@ -368,13 +551,58 @@
           </tbody>
         </table>
       </div>
-    </section>
+        </section>
+      </div>
 
-    <!-- 24h / 30d History -->
-    <section id="historia" class="section">
+      <!-- VR & EU261 Delay Compensation Trackers Tab Panel -->
+      <div class="tab-panel" role="tabpanel" id="panel-korvaus" data-tab-panel="korvaus" aria-labelledby="tab-korvaus" hidden="until-found">
+        <section id="korvaus" class="section">
+      <div class="comp-grid">
+        <div class="comp-box">
+          <div class="section-head" style="margin-block-end: 0.45rem;">
+            <h2 class="section-title">VR Train Delay Refunds Today</h2>
+            <a href="https://www.vr.fi/en/customer-service/compensation-and-refunds" target="_blank" rel="noopener">Claim from VR →</a>
+          </div>
+          <p class="section-note">Long-distance VR trains qualify for a <strong>25% refund</strong> (≥ 60 min delay) or <strong>50% refund</strong> (≥ 120 min delay).</p>
+          <div id="comp-list" class="comp-list"></div>
+        </div>
+
+        <div class="comp-box comp-box-flight">
+          <div class="section-head" style="margin-block-end: 0.45rem;">
+            <h2 class="section-title">Flight EU261 Claims Today</h2>
+            <a href="/lentokorvaus">Claim Guide (€250–€600) →</a>
+          </div>
+          <p class="section-note">Flights delayed <strong>≥ 3h</strong> or <strong>cancelled</strong> (airline fault) qualify for <strong>€250–€600</strong> standard EU261 compensation.</p>
+          <div id="flight-comp-list" class="comp-list"></div>
+        </div>
+      </div>
+
+      <div class="comp-guides-cta">
+        <a class="comp-guide-link-card" href="/vr-korvaus">
+          <div>
+            <strong>Guide: How to Claim VR Train Delay Compensation</strong>
+            <span>25% / 50% refunds, multi-tickets, missed connections &amp; direct claim form</span>
+          </div>
+          <span class="comp-guide-link-arrow">Open guide →</span>
+        </a>
+        <a class="comp-guide-link-card" href="/lentokorvaus">
+          <div>
+            <strong>Guide: EU261 Air Passenger Rights (€250–€600)</strong>
+            <span>Standard amounts, right to care &amp; how to claim 100% yourself</span>
+          </div>
+          <span class="comp-guide-link-arrow">Open guide →</span>
+        </a>
+      </div>
+        </section>
+      </div>
+
+      <!-- 24h / 30d History Tab Panel -->
+      <div class="tab-panel" role="tabpanel" id="panel-historia" data-tab-panel="historia" aria-labelledby="tab-historia" hidden="until-found">
+        <section id="historia" class="section">
       <div class="section-head">
         <h2 class="section-title">Punctuality History (24h &amp; 30d)</h2>
-        <p class="section-note">Automated 24/7 data collection — history grows continuously</p>
+        <p class="section-note">Automated 24/7 data collection — <a href="/oppaat">Guides (FI)</a>
+        <a href="/tietoa">About &amp; Open Data Sources →</a></p>
       </div>
       <div class="chart-card">
         <div id="history-chart"></div>
@@ -397,125 +625,10 @@
           </tbody>
         </table>
       </div>
-    </section>
+        </section>
+      </div>
+    </div>
 
-    <!-- Open Data Info Accordion -->
-    <section class="section" aria-labelledby="info-heading">
-      <h2 id="info-heading" class="section-title" style="margin-block-end: 1rem;">About &amp; Open Data Sources</h2>
-      <div class="accordion">
-        <details>
-          <summary>Where does the data come from and how often does it update?</summary>
-          <div class="accordion-body">
-            <p>Our background collector updates automatically every <strong>3 minutes</strong> directly from official Finnish open data APIs: <strong>Fintraffic Digitraffic</strong> (trains, road traffic &amp; marine, CC 4.0 BY), <strong>Finavia Public Flights</strong> (all Finnish airports), <strong>HSL HFP v2</strong> (Helsinki region), <strong>Turku Föli SIRI</strong>, <strong>Tampere Nysse Journeys</strong>, <strong>Waltti Open Data &amp; Digitransit</strong> (16 other cities) and the <strong>Finnish Meteorological Institute (FMI)</strong>.</p>
-          </div>
-        </details>
-        <details>
-          <summary>How is Finland's Punctuality Index calculated?</summary>
-          <div class="accordion-body">
-            <p>The index combines live punctuality using weighted shares: trains (40%, long-distance ≤ 5 min / commuter ≤ 3 min), city buses (35%, ≤ 3 min), flights (15%, &lt; 15 min) and passenger ferries (10%, &lt; 10 min).</p>
-          </div>
-        </details>
-        <details>
-          <summary>How are bus delays calculated for smaller Waltti cities?</summary>
-          <div class="accordion-body">
-            <p>Delays for Oulu, Jyväskylä, Lahti and Joensuu come directly from Waltti's official <code>GTFS-RT TripUpdate</code> feed. For 12 other cities (Kuopio, Hämeenlinna, Kotka, Kouvola, Lappeenranta, Mikkeli, Pori, Rauma, Rovaniemi, Salo, Vaasa, Kajaani), delays are calculated by matching each bus's live stop position and timestamp against the official daily GTFS timetable.</p>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <!-- VR Delay Compensation Guide -->
-    <section id="opas" class="section">
-      <div class="section-head">
-        <h2 class="section-title">Guide: How to Claim VR Train Delay Compensation</h2>
-        <a href="/vr-korvaus">Open full VR Refund Watch →</a>
-      </div>
-      <div class="guide-grid">
-        <article class="guide-card">
-          <h3>1. When are you eligible?</h3>
-          <ul>
-            <li><strong>60–119 min late at destination:</strong> 25% of the single ticket price.</li>
-            <li><strong>120 min or more late:</strong> 50% of the single ticket price.</li>
-            <li>Applies to VR long-distance tickets (InterCity, Pendolino, night trains and regional trains on a long-distance ticket). Minimum payout is €4.</li>
-          </ul>
-        </article>
-        <article class="guide-card">
-          <h3>2. How to claim in 1 minute</h3>
-          <ol>
-            <li>Check the <strong>VR Train Delay Refunds</strong> tracker above to see whether your train crossed 60 or 120 minutes.</li>
-            <li>Open the <a href="https://www.vr.fi/en/customer-service/compensation-and-refunds" target="_blank" rel="noopener">official VR claim form</a> and enter your booking reference.</li>
-            <li>Receive the refund directly to your bank account or as a VR travel voucher — claims must be submitted within 6 months of travel.</li>
-          </ol>
-        </article>
-        <article class="guide-card">
-          <h3>3. Multi-tickets &amp; missed connections</h3>
-          <p>Multi-ticket and season pass holders can also claim compensation for repeated delays. If a delayed VR train causes you to miss a connecting VR train, VR is required to arrange alternative transport to your destination. Commuter rail (HSL/VR) follows separate rules.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- EU261 Air Passenger Rights Guide -->
-    <section id="eu261" class="section">
-      <div class="section-head">
-        <h2 class="section-title">Guide: EU261 Air Passenger Rights (€250–€600)</h2>
-        <a href="/lentokorvaus">Open full EU261 Flight Claims page →</a>
-      </div>
-      <div class="guide-grid">
-        <article class="guide-card">
-          <h3>1. Standard EU261 amounts (≥ 3h delay or cancelled)</h3>
-          <ul>
-            <li><strong>Under 1,500 km</strong> (domestic Finland, Nordics, Baltics): <strong>€250</strong></li>
-            <li><strong>1,500–3,500 km</strong> (European routes): <strong>€400</strong></li>
-            <li><strong>Over 3,500 km</strong> (long-haul outside EU): <strong>€600</strong> (<em>€300 if delay is 3–4h</em>)</li>
-          </ul>
-          <p>Delay is measured at arrival at the final destination (when the aircraft door opens). Cancellations qualify when announced less than 14 days before departure.</p>
-        </article>
-        <article class="guide-card">
-          <h3>2. Right to care &amp; exceptions</h3>
-          <ul>
-            <li><strong>Eligible</strong> when the disruption is within the airline's control (technical fault, crew shortage, knock-on schedule delays).</li>
-            <li><strong>Extraordinary circumstances</strong> (severe weather, ATC strike, bird strike) exempt cash payout.</li>
-            <li><strong>Right to care always applies:</strong> during long delays (≥ 2–4h depending on distance), the airline must provide free meals, refreshments, and hotel + transfers if overnight.</li>
-          </ul>
-        </article>
-        <article class="guide-card">
-          <h3>3. Claim 100% yourself with zero fees</h3>
-          <ol>
-            <li>Keep your booking confirmation, boarding pass and receipts for any meal or hotel expenses.</li>
-            <li>File a free claim directly on the airline's website (e.g. Finnair, Norwegian, SAS, Lufthansa) — you keep <strong>100% of your compensation</strong> instead of paying 25–35% to claim agencies.</li>
-            <li>If the airline rejects a valid claim, Finland's free <a href="https://www.kkv.fi/en/consumer-affairs/travel/air-passengers-rights/" target="_blank" rel="noopener">Consumer Advisory Services (KKV) →</a> can help.</li>
-          </ol>
-        </article>
-      </div>
-    </section>
-
-    <!-- Unobtrusive Maker's Photography Apps Promo Cards -->
-    <section id="impressionforge-promo" class="section promo-stack" aria-label="PietiniArt Apps">
-      <a class="if-banner" href="https://shop.pietiniart.com/l/impressionforge" target="_blank" rel="noopener sponsored">
-        <img class="if-banner__icon" src="/impressionforge-icon.png" alt="ImpressionForge" width="64" height="64" loading="lazy" decoding="async" />
-        <div class="if-banner__body">
-          <div class="if-banner__meta">
-            <span class="if-banner__badge">Maker's App • New v2.0</span>
-            <span class="if-banner__platforms">macOS • Windows • Linux • FI / EN</span>
-          </div>
-          <h2 class="if-banner__title">ImpressionForge v2.0 — Fine-Art &amp; Experimental Photography Studio</h2>
-          <p class="if-banner__desc">Pep Ventosa, Michael Orton, Harris Shutter RGB, Time-Slice Day-to-Night, ICM &amp; Zoom Burst, David Hockney Joiner, Petzval Swirl Bokeh &amp; Analog Darkroom (Cyanotype, Wet Plate, Aerochrome IR) — in one fast native Rust app.</p>
-        </div>
-        <span class="if-banner__cta">View on Gumroad →</span>
-      </a>
-      <a class="if-banner if-banner--cyan" href="https://shop.pietiniart.com/l/focusstackforge" target="_blank" rel="noopener sponsored">
-        <img class="if-banner__icon" src="/focusstackforge-icon.png" alt="FocusStackForge" width="64" height="64" loading="lazy" decoding="async" />
-        <div class="if-banner__body">
-          <div class="if-banner__meta">
-            <span class="if-banner__badge">Maker's App • New v1.0</span>
-            <span class="if-banner__platforms">macOS • Windows • Linux • FI / EN</span>
-          </div>
-          <h2 class="if-banner__title">FocusStackForge v1.0 — Native Rust Focus Stacking Studio</h2>
-          <p class="if-banner__desc">Full Camera RAW (CR2/CR3/NEF/ARW/DNG/RAF) &amp; 16-bit TIFF support, automatic focus-breathing alignment, Depth Map (DMap), Laplacian Pyramid (PMax) &amp; interactive retouching brush — 100% offline, zero subscriptions.</p>
-        </div>
-        <span class="if-banner__cta">View on Gumroad →</span>
-      </a>
-    </section>
   </main>
 
   <footer class="site-footer">
@@ -533,16 +646,31 @@
         <a href="/lentokorvaus">EU261 Flight Claims</a>
         <a href="/ruuhkat">Road Traffic &amp; Alerts</a>
         <a href="/ruuhkakartta">Finland Traffic Map</a>
+        <a href="/talviajokeli-opas">Winter Driving Guide (FI)</a>
         <a href="/tietoa">About &amp; Data Sources</a>
         <a href="/tietosuoja">Privacy Policy (GDPR)</a>
+        <a href="https://bsky.app/profile/kulkeekosuomi.bsky.social" target="_blank" rel="noopener">🦋 Live Alerts on Bluesky</a>
+        <a href="https://mastodon.social/@kulkeekosuomi" target="_blank" rel="me noopener">🐘 Live Alerts on Mastodon</a>
+        <a href="https://t.me/kulkeekosuomi" target="_blank" rel="noopener">✈️ Live Alerts on Telegram</a>
+        <a href="https://www.facebook.com/profile.php?id=61597230432833" target="_blank" rel="noopener">📘 Kulkeeko Suomi on Facebook</a>
         <a href="https://nordicskylive.com/" target="_blank" rel="noopener">NordicSky Live — Aurora &amp; Night Sky</a>
+        <a href="https://kalaanlive.fi/en/" target="_blank" rel="noopener">Kalaan Live — Fishing in Finland</a>
         <a href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
         <a href="https://shop.pietiniart.com" target="_blank" rel="noopener">PietiniArt Shop</a>
       </div>
     </div>
   </footer>
 
-  <script src="i18n.js?v=20261207c" defer></script>
-  <script src="app.js?v=20261206g" defer></script>
+  <script src="i18n.js?v=20261211f" defer></script>
+  <dialog id="weathercam-dialog" class="cam-dialog" aria-labelledby="cam-dialog-title">
+    <div class="cam-dialog-head">
+      <strong id="cam-dialog-title">Weather Camera</strong>
+      <button type="button" id="cam-dialog-close" class="btn-icon" aria-label="Close">✕</button>
+    </div>
+    <img id="cam-dialog-img" class="cam-dialog-img" alt="">
+    <p id="cam-dialog-meta" class="section-note"></p>
+  </dialog>
+
+  <script src="app.js?v=20261214a" defer></script>
 </body>
 </html>

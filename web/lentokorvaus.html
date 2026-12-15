@@ -23,7 +23,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://kulkeekosuomi.fi/og-image.png">
-  <link rel="stylesheet" href="styles.css?v=20261206g">
+  <link rel="stylesheet" href="styles.css?v=20261214a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -42,7 +42,23 @@
         "name": "Kuinka suuri EU261-vakiokorvaus on?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Vakiokorvaus on 250 € alle 1 500 km lennoilla, 400 € 1 500–3 500 km Euroopan lennoilla ja 600 € yli 3 500 km kaukolennoilla (300 € jos myöhästyminen on 3–4 h)."
+          "text": "Vakiokorvaus on 250 € alle 1 500 km lennoilla, 400 € 1 500–3 500 km Euroopan lennoilla (sekä kaikilla yli 1 500 km EU:n sisäisillä lennoilla) ja 600 € yli 3 500 km kaukolennoilla EU:n ulkopuolelle (300 € jos myöhästyminen on 3–4 h)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Mitkä syyt ovat poikkeuksellisia olosuhteita EU261-asetuksessa?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Poikkeuksellisia olosuhteita ovat lentoyhtiön hallinnan ulkopuoliset tilanteet, kuten raju sääilmiö (lumimyräkkä, ukkonen), lennonjohtolakko, kentän sulkeminen tai lintutörmäys. Tavallinen tekninen vika, miehistöpula tai yhtiön oman henkilökunnan lakko eivät vapauta korvauksesta."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Kuuluvatko ruoka ja hotelli myös säämyöhästymisessä?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Kyllä. Lentoyhtiön huolenpitovelvollisuus (ateriat, virvokkeet, hotellimajoitus ja kuljetus lentokentän ja hotellin välillä) pätee aina viiveen ylittäessä 2–4 tuntia, vaikka myöhästymisen syy olisi poikkeuksellinen sää."
         }
       },
       {
@@ -50,18 +66,19 @@
         "name": "Kannattaako lentokorvaus hakea suoraan lentoyhtiöltä vai perintäfirmalta?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Korvaushakemus kannattaa aina tehdä ensin itse suoraan lentoyhtiön verkkosivujen lomakkeella (esim. Finnair, Norwegian, SAS), jolloin saat 100 % korvauksesta ilman välikäsien 25–35 % palkkiota."
+          "text": "Korvaushakemus kannattaa aina tehdä ensin itse suoraan lentoyhtiön verkkosivujen lomakkeella (esim. Finnair, Norwegian, SAS), jolloin saat 100 % korvauksesta ilman välikäsien 25–35 % palkkiota. Riitatilanteessa auttaa maksuton Kuluttajaneuvonta (KKV)."
         }
       }
     ]
   }
   </script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-11270412594"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-PHGBBLQ3F3');
+    gtag('config', 'AW-11270412594');
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
 </head>
@@ -73,9 +90,10 @@
         <span>Kulkeeko Suomi</span>
       </a>
       <nav class="nav-links" aria-label="Päävalikko">
-        <a href="/">← Koko tilannekuva</a>
-        <a href="/vr-korvaus">VR-korvausvahti</a>
-        <a href="/tietoa">Tietoa</a>
+        <a href="/">← Tilannekuva</a>
+        <a href="/ruuhkakartta">Ruuhkakartta</a>
+        <a href="/ruuhkat">Ruuhkalista</a>
+        <a href="/oppaat">Oppaat</a>
         <a class="btn-coffee" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Tarjoa kahvi</span></a>
       </nav>
     </div>
@@ -181,6 +199,105 @@
         </article>
       </div>
     </section>
+
+    <section class="section" aria-labelledby="eu261-opas-heading">
+      <article class="editorial-card">
+        <div class="editorial-meta">
+          <span>EU-asetus 261/2004 — Kattava matkustajan käsikirja</span>
+          <span>Päivitetty: 13.12.2026</span>
+          <span>Koskee kaikkia EU:sta lähteviä &amp; EU-yhtiöiden EU:hun saapuvia lentoja</span>
+        </div>
+        <h2 id="eu261-opas-heading">Lentomatkustajan EU261-opas: korvaussummat, poikkeukset ja haku ilman palkkioita</h2>
+        <figure class="editorial-figure">
+          <img src="/images/editorial/lento-kentta.jpg" alt="Matkustajalentokone talvisella suomalaisella lentoasemalla matkustajasillassa" width="1200" height="675" loading="lazy">
+          <figcaption>EU261-asetus suojaa kaikkia Suomesta ja muista EU-maista lähteviä matkustajalentoja — korvaushakemuksen voi tehdä suoraan lentoyhtiölle maksutta ilman 25–35 % välityspalkkioita. <em>Kuvituskuva (AI).</em></figcaption>
+        </figure>
+        <p>EU:n lentomatkustajien oikeuksia koskeva asetus (EY 261/2004) on yksi maailman vahvimmista kuluttajansuojasäännöistä. Se koskee <strong>kaikkia Suomesta tai muusta EU/ETA-maasta lähteviä lentoja</strong> lentoyhtiön kotimaasta riippumatta sekä <strong>kaikkia EU-maahan saapuvia lentoja</strong>, kun lennon operoi EU-rekisteröity lentoyhtiö (kuten Finnair, Norwegian, SAS, Lufthansa, KLM tai Ryanair).</p>
+
+        <h3>Etäisyysrajat ja esimerkkireitit Helsinki-Vantaalta</h3>
+        <p>Vakiokorvauksen ratkaisee lentoreitin isoympyräetäisyys lähtö- ja lopullisen määränpään välillä sekä <strong>saapumisaika, jolloin vähintään yksi koneen ovista avataan</strong> määränpääkentällä — ei pelkkä pyörien kosketus kiitotiehen. Yhdelle varaukselle ostetussa jatkolennossa ratkaisee saapuminen lopulliseen kohteeseen.</p>
+
+        <div tabindex="0" role="region" aria-labelledby="eu261-taulukko-cap" class="table-wrapper">
+          <table class="data-table">
+            <caption id="eu261-taulukko-cap">EU261-vakiokorvausten portaat ja tyypilliset reitit Helsinki-Vantaalta</caption>
+            <thead>
+              <tr>
+                <th scope="col">Lennon pituus</th>
+                <th scope="col">Vakiokorvaus</th>
+                <th scope="col">Esimerkkikohteet (HEL)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Enintään 1 500 km</strong></td>
+                <td><strong>250 €</strong> / matkustaja</td>
+                <td>Kotimaan lennot (Oulu, Rovaniemi, Kittilä), Tukholma, Tallinna, Riika, Kööpenhamina, Oslo, Berliini, Varsova</td>
+              </tr>
+              <tr>
+                <td><strong>1 500–3 500 km</strong> (sekä kaikki &gt; 1 500 km EU:n sisäiset lennot)</td>
+                <td><strong>400 €</strong> / matkustaja</td>
+                <td>Lontoo, Pariisi, Amsterdam, München, Milano, Barcelona, Malaga, Ateena, Kanariansaaret (EU-alue)</td>
+              </tr>
+              <tr>
+                <td><strong>Yli 3 500 km</strong> (EU:n ulkopuolelle)</td>
+                <td><strong>600 €</strong> (300 € jos viive 3–4 h)</td>
+                <td>New York, Chicago, Dallas, Tokio, Bangkok, Singapore, Soul, Doha, Dubai</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Milloin syy on lentoyhtiön vastuulla — ja milloin poikkeuksellinen olosuhde?</h3>
+        <p>Lentoyhtiön on maksettava vakiokorvaus rahana (ei pakotettuna lahjakorttina), ellei se pysty osoittamaan myöhästymisen tai peruutuksen johtuneen poikkeuksellisesta olosuhteesta, jota ei olisi voitu välttää kohtuullisin toimenpitein:</p>
+        <ul>
+          <li><strong>Oikeuttaa yleensä korvaukseen:</strong> koneen tavanomainen tekninen vika tai varaosapuute, miehistön työaikarajojen täyttyminen, lentoyhtiön oman henkilöstön (lentäjät, matkustamo) lakko, ylivaraus (<em>denied boarding</em>) tai edellisen lennon aikataulun pettäminen lentoyhtiön omasta syystä.</li>
+          <li><strong>Poikkeuksellinen olosuhde (ei rahakorvausta):</strong> ankara lumimyräkkä, jäätyvä sade tai ukkonen joka estää turvallisen lentämisen, lennonjohdon (ATC) lakko tai rajoitus, lentoaseman turvallisuusuhka, lintutörmäys tai valmistajan piilevä laajaa konetyyppiä koskeva rakennevika.</li>
+        </ul>
+
+        <div class="info-callout">
+          <p><strong>Muista huolenpitovelvollisuus aina!</strong> Vaikka myöhästyminen johtuisi lumimyrskystä eikä 250–600 € rahakorvausta maksettaisi, lentoyhtiön on tarjottava <strong>maksuttomat ateriat ja virvokkeet</strong> (2 h raja alle 1 500 km lennoilla, 3 h raja 1 500–3 500 km lennoilla, 4 h raja kaukolennoilla) sekä <strong>hotellimajoitus ja kuljetukset</strong>, jos lento siirtyy seuraavalle päivälle. Jos yhtiö ei jaa kuponkeja, osta kohtuulliset eväät ja säilytä kuitit korvattaviksi.</p>
+        </div>
+
+        <h3>Lennon peruutus ja 14 vuorokauden sääntö</h3>
+        <p>Jos lentoyhtiö peruu lennon yli 14 vuorokautta ennen lähtöä, sinulla on oikeus lipun hinnan palautukseen tai uudelleenreititykseen, mutta ei vakiokorvausta. Jos peruutus tulee <strong>7–14 vrk ennen lähtöä</strong>, korvaus kuuluu ellei tarjottu korvaava lento lähde enintään 2 h etuajassa ja saavu enintään 4 h myöhässä. Alle <strong>7 vrk ennen lähtöä</strong> tehdyssä peruutuksessa rajat tiukentuvat 1 h etuaikaan ja 2 h saapumisviiveeseen.</p>
+
+        <h3>Miksi korvaus kannattaa hakea itse suoraan lentoyhtiöltä?</h3>
+        <p>Internetissä mainostetaan aggressiivisesti kansainvälisiä korvauspalveluja, jotka ottavat onnistuneesta korvauksesta tyypillisesti <strong>25–35 % + arvonlisäveron</strong> palkkiona. Esimerkiksi neljän hengen perheen 4 × 400 € = 1 600 € korvauksesta välikäsi veisi yli 400–550 euroa muutaman minuutin lomaketyöstä.</p>
+        <ol>
+          <li>Kirjaa ylös lennon numero, päivämäärä, varauskoodi (PNR) ja todellinen saapumisaika.</li>
+          <li>Täytä lentoyhtiön oma ilmainen verkkolomake (esim. Finnairin, Norwegianin tai SAS:n asiakaspalvelusivulla) ja liitä mukaan kopiot kuiteista mahdollisista ruoka- tai hotellikuluista.</li>
+          <li>Jos lentoyhtiö kieltäytyy korvauksesta mielestäsi väärin perustein (esim. vetoaa säähän kirkkaana päivänä), ota maksutta yhteyttä <a href="https://www.kkv.fi/kuluttaja-asiat/matkustaminen/lentomatkustajan-oikeudet/" target="_blank" rel="noopener">Kilpailu- ja kuluttajaviraston (KKV) Kuluttajaneuvontaan</a> ja tarvittaessa Kuluttajariitalautakuntaan.</li>
+        </ol>
+
+        <p>Matkustatko lentoasemalle autolla tai junalla? Tarkista ajantasainen pääteiden tilanne <a href="/ruuhkakartta">Suomen ruuhkakartalta</a> ja junien täsmällisyys <a href="/vr-korvaus">VR-korvausvahdista</a>.</p>
+      </article>
+    </section>
+
+    <section class="section" aria-labelledby="eu261-faq-heading">
+      <h2 id="eu261-faq-heading" class="section-title" style="margin-block-end: 0.9rem;">Usein kysytyt kysymykset EU261-lentokorvauksesta</h2>
+      <div class="accordion">
+        <details>
+          <summary>Milloin myöhästyneestä lennosta saa EU261-korvausta?</summary>
+          <div class="accordion-body"><p>EU261-vakiokorvaus maksetaan, kun lento saapuu lopulliseen määränpäähän vähintään 3 tuntia myöhässä tai perutaan alle 14 vuorokautta ennen lähtöä, ja syy on lentoyhtiön vastuulla (esimerkiksi tekninen vika tai miehistöpula).</p></div>
+        </details>
+        <details>
+          <summary>Kuinka suuri EU261-vakiokorvaus on?</summary>
+          <div class="accordion-body"><p>Vakiokorvaus on 250 € alle 1 500 km lennoilla, 400 € 1 500–3 500 km lennoilla (sekä kaikilla yli 1 500 km EU:n sisäisillä lennoilla) ja 600 € yli 3 500 km kaukolennoilla EU:n ulkopuolelle (300 € jos saapumisviive on 3–4 h).</p></div>
+        </details>
+        <details>
+          <summary>Mitkä syyt ovat poikkeuksellisia olosuhteita EU261-asetuksessa?</summary>
+          <div class="accordion-body"><p>Poikkeuksellisia olosuhteita ovat lentoyhtiön hallinnan ulkopuoliset tilanteet, kuten raju sääilmiö, lennonjohtolakko, kentän sulkeminen tai lintutörmäys. Tavallinen tekninen vika, miehistöpula tai lentoyhtiön oman henkilökunnan lakko eivät pääsääntöisesti vapauta korvauksesta.</p></div>
+        </details>
+        <details>
+          <summary>Kuuluvatko ruoka ja hotelli myös säämyöhästymisessä?</summary>
+          <div class="accordion-body"><p>Kyllä. Lentoyhtiön huolenpitovelvollisuus (ateriat, virvokkeet, hotellimajoitus ja lentokenttäkuljetukset) pätee aina viiveen ylittäessä 2–4 tuntia, vaikka myöhästymisen syy olisi poikkeuksellinen sää.</p></div>
+        </details>
+        <details>
+          <summary>Kannattaako lentokorvaus hakea itse vai perintäfirmalta?</summary>
+          <div class="accordion-body"><p>Hakemus kannattaa aina tehdä ensin itse lentoyhtiön omalla ilmaisella lomakkeella, jolloin saat 100 % korvauksesta ilman välikäsien 25–35 % palkkiota. Riitatilanteessa Suomessa auttaa maksuton Kuluttajaneuvonta (KKV).</p></div>
+        </details>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -194,15 +311,19 @@
       <p data-en-html="<strong>Kulkeeko Suomi</strong> — Live Finland Transport Dashboard • Data: Finavia Public Flights" data-sv-html="<strong>Kulkeeko Suomi</strong> — Öppen trafiklägesbild • Data: Finavia Public Flights"><strong>Kulkeeko Suomi</strong> — Avoin joukkoliikenteen tilannekuva • Data: Finavia Public Flights</p>
       <div class="footer-links">
         <a href="/">Etusivu</a>
-        <a href="/vr-korvaus">VR-korvausvahti</a>
-        <a href="/tietoa">Tietoa palvelusta</a>
-        <a href="/tietosuoja">Tietosuojaseloste</a>
-        <a href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+        <a href="/ruuhkakartta">Suomen ruuhkakartta</a>
+        <a href="/ruuhkat">Ruuhkalista</a>
+        <a href="/oppaat">Oppaat</a>
+        <a href="/vr-korvaus">VR-korvaus</a>
+        <a href="/laivakorvaus">Laivakorvaus</a>
+        <a href="/bussiopas">Bussiopas</a>
+        <a href="/tietoa">Tietoa &amp; lähteet</a>
+        <a href="/tietosuoja">Tietosuoja</a>
       </div>
     </div>
   </footer>
 
-  <script src="i18n.js?v=20261206g" defer></script>
-  <script src="live-landing.js?v=20261206g" defer></script>
+  <script src="i18n.js?v=20261213a" defer></script>
+  <script src="live-landing.js?v=20261214a" defer></script>
 </body>
 </html>

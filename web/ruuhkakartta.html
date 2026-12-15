@@ -31,13 +31,14 @@
     crossorigin="anonymous"
     referrerpolicy="no-referrer"
   >
-  <link rel="stylesheet" href="styles.css?v=20261206g">
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PHGBBLQ3F3"></script>
+  <link rel="stylesheet" href="styles.css?v=20261214a">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-11270412594"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-PHGBBLQ3F3');
+    gtag('config', 'AW-11270412594');
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3308600724810838" crossorigin="anonymous"></script>
 </head>
@@ -51,10 +52,9 @@
         <span>Kulkeeko Suomi</span>
       </a>
       <nav class="nav-links" aria-label="Päävalikko">
-        <a href="/">← Koko tilannekuva</a>
+        <a href="/">← Tilannekuva</a>
         <a href="/ruuhkat">Ruuhkalista</a>
-        <a href="/vr-korvaus">VR-korvausvahti</a>
-        <a href="/lentokorvaus">EU261-lentokorvaus</a>
+        <a href="/oppaat">Oppaat</a>
         <button type="button" id="map-refresh-btn" class="btn-refresh">↻ Päivitä</button>
         <a class="btn-coffee" href="https://buymeacoffee.com/pnp69" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Tarjoa kahvi</span></a>
       </nav>
@@ -95,6 +95,7 @@
             <button type="button" id="filter-all" class="filter-btn" aria-pressed="true">Kaikki pisteet</button>
             <button type="button" id="filter-congested" class="filter-btn" aria-pressed="false">Vain ruuhkat (<span id="count-congested">0</span>)</button>
             <button type="button" id="filter-incidents" class="filter-btn" aria-pressed="true">Tiedotteet (<span id="count-incidents">0</span>)</button>
+            <button type="button" id="filter-street-flow" class="filter-btn" aria-pressed="true">🏙️ Katuruuhkat</button>
           </div>
           <search class="map-search-wrap">
             <label for="map-search" class="visually-hidden">Hae tietä, paikkaa tai kuntaa kartalta</label>
@@ -157,6 +158,29 @@
         </div>
       </div>
     </section>
+
+    <section class="section" aria-labelledby="kartta-opas-heading">
+      <article class="editorial-card">
+        <h2 id="kartta-opas-heading">Suomen ruuhkakartan käyttöohje ja datalähteet</h2>
+        <p>Interaktiivinen ruuhkakartta yhdistää samaan näkymään <strong>Fintrafficin valtakunnallisen tieverkon yli 500 LAM-mittauspistettä</strong>, <strong>Fintrafficin onnettomuus- ja häiriötiedotteet</strong> sekä <strong>kaupunkien keskustakatujen reaaliaikaisen ruuhkakerroksen</strong> (TomTom Traffic Flow). Kartta sopii sekä työmatkan nopeaan tarkistukseen että pitkän lomamatkan reittivalintaan.</p>
+
+        <h3>Karttamerkintöjen ja värikoodien merkitys</h3>
+        <ul>
+          <li><strong>Vihreä piste (sujuva, ≥ 75 % normaalista):</strong> Päätie vetää normaalilla nopeudella ilman jonoja. Klikkaamalla pistettä näet molempien ajosuuntien tarkan keskinopeuden (km/h) ja tuntikohtaisen liikennemäärän (autoa/h).</li>
+          <li><strong>Keltainen piste (hidastunut, 50–74 %):</strong> Ajonopeus on laskenut selvästi vapaan liikenteen tasosta esimerkiksi ruuhkan, tietyön tai lumisateen vuoksi.</li>
+          <li><strong>Punainen piste (ruuhka, &lt; 50 %):</strong> Voimakas hidastuma tai seisova jono. Kurkkaa samalla viereinen onnettomuustiedote, jotta tiedät onko kyseessä kaistasulku vai tavanomainen ruuhkahuippu.</li>
+          <li><strong>🏙️ Katuruuhkat -kerros:</strong> Kun katuruuhkat on kytketty päälle, kartta piirtää värikoodatut ruuhkaviivat myös Helsingin, Espoon, Tampereen, Turun, Oulun ja muiden kaupunkien keskustakaduille, joilla ei ole valtateiden LAM-antureita.</li>
+        </ul>
+
+        <h3>Miten LAM-mittauspisteet ja kaupunkien Katuruuhkat täydentävät toisiaan?</h3>
+        <p>Suomen tieliikenteen seurannassa on hyvä tuntea kahden karttakerroksen ero: <strong>Fintrafficin LAM-pisteet</strong> ovat maanteiden ja kehäteiden asfalttiin upotettuja tarkkoja ajoneuvolaskureita, jotka mittaavat ajosuunnittain sekä 5 minuutin keskinopeuden että tuntikohtaisen automäärän (autoa/h). Keskusta-alueiden katuverkolla LAM-pisteitä ei kuitenkaan ole, minkä vuoksi kartan <strong>🏙️ Katuruuhkat</strong> -kerros täydentää näkymän ajoneuvojen anonymisoidulla liikennevirralla Helsingissä, Espoossa, Tampereella, Turussa, Oulussa ja muissa taajamissa.</p>
+        <p>Kun vertaat molempia kerroksia yhtä aikaa, näet nopeasti ulottuuko kehätien jono jo sisääntulokadulle — tai vetääkö rinnakkainen katu paremmin kuin tukkeutunut moottoritien liittymä. Talvipakkasilla ja lumisateella kannattaa tarkistaa myös etusivun <strong>kelikamerat</strong> ja <strong>12 h ajokeliennuste</strong>, koska alhainen keskinopeus ilman kolaria kertoo usein erittäin liukkaasta tienpinnasta.</p>
+
+        <h3>Vinkit kartan nopeaan käyttöön</h3>
+        <p>Käytä yläosan <strong>aluepikavalintoja</strong> (Pääkaupunkiseutu, Tampere, Turku, Oulu, Jyväskylä, Kuopio, Lahti, Lappi) hypätäksesi suoraan haluamallesi seudulle, tai kirjoita hakukenttään tien numero (esim. <code>Vt 4</code> tai <code>Kehä I</code>). Klikkaamalla mitä tahansa riviä alla olevasta ruuhkataulukosta tai tiedotelistasta kartta zoomaa suoraan häiriöpaikkaan.</p>
+        <p>Syvenny pullonkauloihin ja kiertoreitteihin <a href="/ruuhkaopas">Suomen pääteiden ruuhkaoppaassa</a>, lue <a href="/talviajokeli-opas">Talviajokeli- ja kelikameraopas</a> tai selaa <a href="/oppaat">kaikkia 8 liikenne- ja korvausopasta</a>.</p>
+      </article>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -165,10 +189,13 @@
       <div class="footer-links">
         <a href="/">Etusivu</a>
         <a href="/ruuhkat">Ruuhkalista</a>
-        <a href="/vr-korvaus">VR-korvausvahti</a>
-        <a href="/lentokorvaus">EU261-lentokorvaus</a>
-        <a href="/tietoa">Tietoa palvelusta</a>
-        <a href="/tietosuoja">Tietosuojaseloste</a>
+        <a href="/oppaat">Oppaat</a>
+        <a href="/vr-korvaus">VR-korvaus</a>
+        <a href="/lentokorvaus">Lentokorvaus</a>
+        <a href="/laivakorvaus">Laivakorvaus</a>
+        <a href="/bussiopas">Bussiopas</a>
+        <a href="/tietoa">Tietoa &amp; lähteet</a>
+        <a href="/tietosuoja">Tietosuoja</a>
       </div>
     </div>
   </footer>
@@ -180,7 +207,7 @@
     referrerpolicy="no-referrer"
     defer
   ></script>
-  <script src="i18n.js?v=20261206g" defer></script>
-  <script src="ruuhkakartta.js?v=20261206g" defer></script>
+  <script src="i18n.js?v=20261213a" defer></script>
+  <script src="ruuhkakartta.js?v=20261211f" defer></script>
 </body>
 </html>

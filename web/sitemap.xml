@@ -16,22 +16,57 @@
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://kulkeekosuomi.fi/vr-korvaus</loc>
+    <loc>https://kulkeekosuomi.fi/ruuhkakartta</loc>
     <changefreq>hourly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://kulkeekosuomi.fi/lentokorvaus</loc>
-    <changefreq>hourly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
   </url>
   <url>
     <loc>https://kulkeekosuomi.fi/ruuhkat</loc>
     <changefreq>hourly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://kulkeekosuomi.fi/oppaat</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://kulkeekosuomi.fi/vr-korvaus</loc>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://kulkeekosuomi.fi/ruuhkakartta</loc>
+    <loc>https://kulkeekosuomi.fi/lentokorvaus</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kulkeekosuomi.fi/laivakorvaus</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kulkeekosuomi.fi/bussiopas</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kulkeekosuomi.fi/talviajokeli-opas</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kulkeekosuomi.fi/sahkoauto-talvi</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kulkeekosuomi.fi/ruuhkaopas</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://kulkeekosuomi.fi/joululiikenne</loc>
     <changefreq>hourly</changefreq>
     <priority>0.9</priority>
   </url>
