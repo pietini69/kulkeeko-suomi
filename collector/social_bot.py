@@ -37,7 +37,9 @@ STATUS_PATH = Path(os.environ.get("KULKEEKO_STATUS_JSON", "/var/lib/kulkeeko/pub
 BOT_DB_PATH = Path(os.environ.get("KULKEEKO_BOT_DB", "/var/lib/kulkeeko/social_bot.db"))
 BOT_ENV_PATH = Path(os.environ.get("KULKEEKO_BOT_ENV", "/var/lib/kulkeeko/social_bot.env"))
 MAX_DAILY_POSTS = int(os.environ.get("KULKEEKO_BOT_MAX_DAILY", "10"))
-FB_MAX_DAILY_POSTS = int(os.environ.get("KULKEEKO_FB_MAX_DAILY", "5"))
+FB_MAX_DAILY_POSTS = int(os.environ.get("KULKEEKO_FB_MAX_DAILY", "3"))
+FB_MIN_INTERVAL_SEC = int(os.environ.get("KULKEEKO_FB_MIN_INTERVAL_SEC", str(3 * 3600)))
+FB_ALLOWED_CATEGORIES = {"morning_brief", "vr_comp", "eu261", "fmi_severe"}
 MAX_PER_RUN = int(os.environ.get("KULKEEKO_BOT_MAX_PER_RUN", "2"))
 
 PASSENGER_TRAIN_PREFIXES = ("IC ", "S ", "PYO ", "HDM ", "P ")
@@ -115,6 +117,19 @@ def count_fb_posts_today(conn: sqlite3.Connection, local_date: str) -> int:
         "SELECT COUNT(*) FROM fb_posted_alerts WHERE local_date = ?", (local_date,)
     ).fetchone()
     return int(row[0]) if row else 0
+
+
+def last_fb_post_ts(conn: sqlite3.Connection) -> float:
+    row = conn.execute("SELECT MAX(posted_ts) FROM fb_posted_alerts").fetchone()
+    return float(row[0]) if (row and row[0] is not None) else 0.0
+
+
+def fb_has_category_today(conn: sqlite3.Connection, local_date: str, category: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM fb_posted_alerts WHERE local_date = ? AND category = ? LIMIT 1",
+        (local_date, category),
+    ).fetchone()
+    return row is not None
 
 
 def mark_fb_posted(conn: sqlite3.Connection, event_key: str, category: str, local_date: str) -> None:
@@ -594,27 +609,44 @@ def main() -> None:
     candidates = collect_candidate_posts(data, now_fi)
     sent = 0
     fb_sent = 0
+    last_fb_ts = last_fb_post_ts(conn)
+    morning_already_fb = fb_has_category_today(conn, date_str, "morning_brief")
+    reserve_morning_slot = (
+        now_fi.weekday() < 5
+        and not morning_already_fb
+        and (now_fi.hour < 7 or (now_fi.hour == 7 and now_fi.minute <= 50))
+    )
     for p in candidates:
         if (posted_today + sent >= MAX_DAILY_POSTS or sent >= MAX_PER_RUN) and not args.dry_run:
             break
         if not args.dry_run and recently_posted(conn, p["key"], p["cooldown"]):
             continue
-        allow_fb = (fb_posted_today + fb_sent) < FB_MAX_DAILY_POSTS
+        cat = p["category"]
+        fb_used = fb_posted_today + fb_sent
+        if cat == "morning_brief":
+            allow_fb = fb_used < FB_MAX_DAILY_POSTS
+        else:
+            effective_cap = max(1, FB_MAX_DAILY_POSTS - 1) if reserve_morning_slot else FB_MAX_DAILY_POSTS
+            cooldown_ok = (time.time() - last_fb_ts) >= FB_MIN_INTERVAL_SEC
+            allow_fb = (cat in FB_ALLOWED_CATEGORIES) and (fb_used < effective_cap) and cooldown_ok
         ok, fb_ok = broadcast(
             p["text"],
             p["card_url"],
             p["card_title"],
             p["card_desc"],
             args.dry_run,
-            category=p["category"],
+            category=cat,
             allow_facebook=allow_fb,
         )
         if ok:
             if not args.dry_run:
-                mark_posted(conn, p["key"], p["category"], date_str, p["text"])
+                mark_posted(conn, p["key"], cat, date_str, p["text"])
                 if fb_ok:
-                    mark_fb_posted(conn, p["key"], p["category"], date_str)
+                    mark_fb_posted(conn, p["key"], cat, date_str)
                     fb_sent += 1
+                    last_fb_ts = time.time()
+                    if cat == "morning_brief":
+                        reserve_morning_slot = False
                 time.sleep(1.5)
             sent += 1
 
