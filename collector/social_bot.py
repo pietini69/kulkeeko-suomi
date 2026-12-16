@@ -6,10 +6,11 @@ high-signal disruptions (VR ≥60/120m compensation, EU261 flights, major highwa
 accidents/severe congestion, FMI orange/red warnings, plus optional weekday 07:30
 morning commute snapshot) with strict deduplication and daily rate caps.
 
-Supported free open-API channels (configured via /etc/kulkeeko.env):
+Supported free open-API channels (configured via /var/lib/kulkeeko/social_bot.env):
   - Bluesky:  BSKY_HANDLE, BSKY_APP_PASSWORD
   - Telegram: TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID  (optional)
   - Mastodon: MASTODON_INSTANCE, MASTODON_TOKEN      (optional)
+  - Facebook: FB_WEBHOOK_URL (Make.com Custom Webhook -> Facebook Pages, optional)
 
 Zero external dependencies (Python 3 stdlib only).
 """
@@ -36,6 +37,7 @@ STATUS_PATH = Path(os.environ.get("KULKEEKO_STATUS_JSON", "/var/lib/kulkeeko/pub
 BOT_DB_PATH = Path(os.environ.get("KULKEEKO_BOT_DB", "/var/lib/kulkeeko/social_bot.db"))
 BOT_ENV_PATH = Path(os.environ.get("KULKEEKO_BOT_ENV", "/var/lib/kulkeeko/social_bot.env"))
 MAX_DAILY_POSTS = int(os.environ.get("KULKEEKO_BOT_MAX_DAILY", "10"))
+FB_MAX_DAILY_POSTS = int(os.environ.get("KULKEEKO_FB_MAX_DAILY", "5"))
 MAX_PER_RUN = int(os.environ.get("KULKEEKO_BOT_MAX_PER_RUN", "2"))
 
 PASSENGER_TRAIN_PREFIXES = ("IC ", "S ", "PYO ", "HDM ", "P ")
@@ -60,17 +62,17 @@ def load_bot_env() -> None:
 
 
 ROAD_URL_MAP = [
-    (r"\b(kehä\s*i|kt\s*101|tie\s*101|leppävaara|vartiokylä)\b", "https://kulkeekosuomi.fi/tie-keha-1", "#kehä1"),
-    (r"\b(kehä\s*iii|kt\s*50|tie\s*50|vantaanportti)\b", "https://kulkeekosuomi.fi/tie-keha-3", "#kehä3"),
-    (r"\b(turunväylä|vt\s*1|tie\s*1|espoonsilta)\b", "https://kulkeekosuomi.fi/tie-turunvayla", "#vt1"),
-    (r"\b(länsiväylä|kt\s*51|tie\s*51|hanasaari)\b", "https://kulkeekosuomi.fi/tie-lansivayla", "#länsiväylä"),
-    (r"\b(tuusulanväylä|kt\s*45|tie\s*45|oulunkylä)\b", "https://kulkeekosuomi.fi/tie-tuusulanvayla", "#tuusulanväylä"),
-    (r"\b(vt\s*4|tie\s*4|lahdenväylä|pohjantie|rantaväylä)\b", "https://kulkeekosuomi.fi/tie-vt-4", "#vt4"),
-    (r"\b(vt\s*3|tie\s*3|hämeenlinnanväylä|tampereen kehätie)\b", "https://kulkeekosuomi.fi/tie-vt-3", "#vt3"),
-    (r"\b(ohikulkutie|kt\s*40|oriketo|turku)\b", "https://kulkeekosuomi.fi/liikenne-turku", "#turku"),
-    (r"\btampere\b", "https://kulkeekosuomi.fi/liikenne-tampere", "#tampere"),
-    (r"\boulu\b", "https://kulkeekosuomi.fi/liikenne-oulu", "#oulu"),
-    (r"\bjyväskylä\b", "https://kulkeekosuomi.fi/liikenne-jyvaskyla", "#jyväskylä"),
+    (r"\b(kehä\s*i|kt\s*101|tie\s*101|leppävaara|vartiokylä)\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#kehä1"),
+    (r"\b(kehä\s*iii|kt\s*50|tie\s*50|vantaanportti)\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#kehä3"),
+    (r"\b(turunväylä|vt\s*1|tie\s*1|espoonsilta)\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#vt1"),
+    (r"\b(länsiväylä|kt\s*51|tie\s*51|hanasaari)\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#länsiväylä"),
+    (r"\b(tuusulanväylä|kt\s*45|tie\s*45|oulunkylä)\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#tuusulanväylä"),
+    (r"\b(vt\s*4|tie\s*4|lahdenväylä|pohjantie|rantaväylä)\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#vt4"),
+    (r"\b(vt\s*3|tie\s*3|hämeenlinnanväylä|tampereen kehätie)\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#vt3"),
+    (r"\b(ohikulkutie|kt\s*40|oriketo|turku)\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#turku"),
+    (r"\btampere\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#tampere"),
+    (r"\boulu\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#oulu"),
+    (r"\bjyväskylä\b", "https://kulkeekosuomi.fi/ruuhkakartta", "#jyväskylä"),
 ]
 
 MAJOR_ROAD_RE = re.compile(
@@ -94,8 +96,37 @@ def init_db(db_path: Path) -> sqlite3.Connection:
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS fb_posted_alerts (
+            event_key TEXT PRIMARY KEY,
+            category TEXT NOT NULL,
+            posted_ts REAL NOT NULL,
+            local_date TEXT NOT NULL
+        )
+        """
+    )
     conn.commit()
     return conn
+
+
+def count_fb_posts_today(conn: sqlite3.Connection, local_date: str) -> int:
+    row = conn.execute(
+        "SELECT COUNT(*) FROM fb_posted_alerts WHERE local_date = ?", (local_date,)
+    ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def mark_fb_posted(conn: sqlite3.Connection, event_key: str, category: str, local_date: str) -> None:
+    conn.execute(
+        """
+        INSERT INTO fb_posted_alerts(event_key, category, posted_ts, local_date)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(event_key) DO UPDATE SET posted_ts = excluded.posted_ts, local_date = excluded.local_date
+        """,
+        (event_key, category, time.time(), local_date),
+    )
+    conn.commit()
 
 
 def count_posts_today(conn: sqlite3.Connection, local_date: str) -> int:
@@ -278,22 +309,64 @@ def post_mastodon(text: str) -> bool:
         return True
 
 
-def broadcast(text: str, card_url: str, card_title: str, card_desc: str, dry_run: bool) -> bool:
+def post_facebook(text: str, card_url: str, category: str = "alert") -> bool:
+    webhook = os.environ.get("FB_WEBHOOK_URL", "").strip()
+    if not webhook:
+        return False
+    payload = json.dumps(
+        {
+            "message": text,
+            "link": card_url,
+            "category": category,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        webhook,
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        ok = 200 <= resp.status < 300
+    if ok:
+        print(f"  [Facebook OK] {text.splitlines()[0][:80]}", flush=True)
+    return ok
+
+
+def broadcast(
+    text: str,
+    card_url: str,
+    card_title: str,
+    card_desc: str,
+    dry_run: bool,
+    category: str = "alert",
+    allow_facebook: bool = True,
+) -> tuple[bool, bool]:
     if dry_run:
-        print(f"[DRY-RUN] ({len(text)} chars) -> {card_url}\n{text}\n---", flush=True)
-        return True
+        fb_note = " + Facebook" if (allow_facebook and os.environ.get("FB_WEBHOOK_URL")) else ""
+        print(f"[DRY-RUN{fb_note}] ({len(text)} chars) -> {card_url}\n{text}\n---", flush=True)
+        return True, allow_facebook
     any_ok = False
-    for name, fn in [
+    fb_ok = False
+    channels = [
         ("Bluesky", lambda: post_bluesky(text, card_url, card_title, card_desc)),
         ("Telegram", lambda: post_telegram(text)),
         ("Mastodon", lambda: post_mastodon(text)),
-    ]:
+    ]
+    if allow_facebook:
+        channels.append(("Facebook", lambda: post_facebook(text, card_url, category)))
+    for name, fn in channels:
         try:
             if fn():
                 any_ok = True
+                if name == "Facebook":
+                    fb_ok = True
         except Exception as e:
             print(f"  [{name} ERR] {e}", flush=True)
-    return any_ok
+    return any_ok, fb_ok
 
 
 # ===== Alert Detection Rules =====
@@ -319,10 +392,6 @@ def collect_candidate_posts(d: dict, now_fi: datetime.datetime) -> list[dict]:
         tier = 120 if mins >= 120 else 60
         pct = 50 if tier == 120 else 25
         url = "https://kulkeekosuomi.fi/vr-korvaus"
-        if "tampere" in low_r and "helsinki" in low_r:
-            url = "https://kulkeekosuomi.fi/junat-helsinki-tampere"
-        elif "turku" in low_r and "helsinki" in low_r:
-            url = "https://kulkeekosuomi.fi/junat-helsinki-turku"
         text = (
             f"🚆 VR-korvausraja ylittyi: {train} ({route}) +{mins} min myöhässä — "
             f"oikeus {pct} % kertalipun viivästyskorvaukseen.\n\n"
@@ -496,12 +565,14 @@ def main() -> None:
             f"Live-tilanne: {url}\n"
             "#liikenne #suomi #vr #ruuhka"
         )
-        ok = broadcast(
+        ok, _ = broadcast(
             text,
             card_url=url,
             card_title="Kulkeeko Suomi — Suomen liikenteen reaaliaikainen tilannekuva",
             card_desc="Tieliikenteen ruuhkat & kartta, 19 kaupungin bussit, VR-junat, Finavian lennot ja matkustajalaivat 3 min välein.",
             dry_run=args.dry_run,
+            category="intro",
+            allow_facebook=False,
         )
         sys.exit(0 if ok else 1)
 
@@ -515,25 +586,43 @@ def main() -> None:
 
     conn = init_db(BOT_DB_PATH)
     posted_today = count_posts_today(conn, date_str)
+    fb_posted_today = count_fb_posts_today(conn, date_str)
     if posted_today >= MAX_DAILY_POSTS and not args.dry_run:
         print(f"[social_bot] Daily cap reached ({posted_today}/{MAX_DAILY_POSTS}) — skipping.", flush=True)
         return
 
     candidates = collect_candidate_posts(data, now_fi)
     sent = 0
+    fb_sent = 0
     for p in candidates:
         if (posted_today + sent >= MAX_DAILY_POSTS or sent >= MAX_PER_RUN) and not args.dry_run:
             break
         if not args.dry_run and recently_posted(conn, p["key"], p["cooldown"]):
             continue
-        ok = broadcast(p["text"], p["card_url"], p["card_title"], p["card_desc"], args.dry_run)
+        allow_fb = (fb_posted_today + fb_sent) < FB_MAX_DAILY_POSTS
+        ok, fb_ok = broadcast(
+            p["text"],
+            p["card_url"],
+            p["card_title"],
+            p["card_desc"],
+            args.dry_run,
+            category=p["category"],
+            allow_facebook=allow_fb,
+        )
         if ok:
             if not args.dry_run:
                 mark_posted(conn, p["key"], p["category"], date_str, p["text"])
+                if fb_ok:
+                    mark_fb_posted(conn, p["key"], p["category"], date_str)
+                    fb_sent += 1
                 time.sleep(1.5)
             sent += 1
 
-    print(f"[social_bot] Done: {sent} posted (candidates={len(candidates)}, today_total={posted_today + sent}/{MAX_DAILY_POSTS}).", flush=True)
+    print(
+        f"[social_bot] Done: {sent} posted (fb={fb_posted_today + fb_sent}/{FB_MAX_DAILY_POSTS}, "
+        f"candidates={len(candidates)}, today_total={posted_today + sent}/{MAX_DAILY_POSTS}).",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
